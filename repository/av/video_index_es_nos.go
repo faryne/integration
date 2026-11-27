@@ -37,6 +37,37 @@ func (videoIndexES) FindByNos(_ context.Context, nos []string, page int, byDate 
 	return out, nil
 }
 
+// findByMakerNoMaxHits 一次最多回幾筆：一頁 MGStage 清單最多 120 部，同一個番號偶爾會撞到幾部，留足空間
+const findByMakerNoMaxHits = 1000
+
+func (videoIndexES) FindByMakerNoCandidates(_ context.Context, makerNos, noSuffixes []string) ([]av.RawVideo, error) {
+	if len(makerNos)+len(noSuffixes) == 0 {
+		return nil, nil
+	}
+	should := []map[string]any{{"terms": map[string]any{"maker_no.keyword": makerNos}}}
+	// leading wildcard 要掃整個 term dictionary，所以只給 maker_no 比不到的那幾部用；
+	// 舊資料的 no 是大寫、Go 同步過的是小寫，兩種都要比
+	for _, s := range noSuffixes {
+		for _, v := range []string{strings.ToLower(s), strings.ToUpper(s)} {
+			should = append(should, map[string]any{"wildcard": map[string]any{"no.keyword": map[string]any{"value": "*" + esdsl.WildcardEscaper.Replace(v)}}})
+		}
+	}
+	q := map[string]any{
+		"size":    findByMakerNoMaxHits,
+		"_source": []string{"vid", "no", "maker_no", "source"},
+		"query":   map[string]any{"bool": map[string]any{"should": should, "minimum_should_match": 1}},
+	}
+	r, _, err := esdsl.Search[av.RawVideo, av.RawVideo](videoIndexName(), q)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]av.RawVideo, 0, len(r.Hits.Hits))
+	for _, h := range r.Hits.Hits {
+		out = append(out, h.Source)
+	}
+	return out, nil
+}
+
 // SearchAny 每組條件轉成一個 query 放進 should（符合任一組就算），一次查完
 func (videoIndexES) SearchAny(_ context.Context, queries []av.VideoIndexQuery, page int, sort string) (search.Page[av.RawVideo], error) {
 	if len(queries) == 0 {

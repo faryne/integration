@@ -902,6 +902,11 @@ type DmmVideoBody struct {
 	BookmarkCount int `json:"bookmark_count,omitempty"`
 	// FetchedAt 即將發售排程抓明細的時間（RFC3339），判斷要不要重抓
 	FetchedAt string `json:"fetched_at,omitempty"`
+	// 以下兩個只有 MGStage 作品有（DMM 不寫，ES 裡沒有 source 就是 DMM）。
+	// ES 文件格式跟 DMM 共用這個 struct，前端與搜尋不用分兩套
+	Source string `json:"source,omitempty"`
+	// SourceTags MGStage 的ジャンル裡 FANZA 沒有的名稱：先存著不對外顯示，之後做 tag 對照再搬進 Tags
+	SourceTags []string `json:"source_tags,omitempty"`
 }
 
 type DmmVideoImage struct {

@@ -110,7 +110,8 @@ func nonEmpty(values []string) []string {
 }
 
 // avPackageLargeURL 分享卡片改用整片外盒大圖（pl.jpg）：橫式比直式封面適合社群預覽，
-// 舊作的 ps／pt 只有 147×200／90×122，pl 也有 800px 寬；網址不是 DMM 慣例格式就原樣使用
+// 舊作的 ps／pt 只有 147×200／90×122，pl 也有 800px 寬。MGStage 的直式封面是 pf_e，同路徑的 pb_e 是整片外盒；
+// 網址不是這兩種慣例就原樣使用
 func avPackageLargeURL(thumb string) string {
-	return avCoverSuffixPattern.ReplaceAllString(thumb, "pl.jpg")
+	return strings.Replace(avCoverSuffixPattern.ReplaceAllString(thumb, "pl.jpg"), "/pf_e_", "/pb_e_", 1)
 }

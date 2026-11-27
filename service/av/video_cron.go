@@ -23,7 +23,7 @@ const (
 )
 
 // errVideoDetailsMostlyFailed 清單抓得到、明細卻過半失敗，視同被擋；不然整段日期會顯示成功但其實是空的
-var errVideoDetailsMostlyFailed = errors.New("over half of video details failed, possibly blocked by DMM")
+var errVideoDetailsMostlyFailed = errors.New("over half of video details failed, possibly blocked by the source site")
 
 // VideoSyncSchedule av-dmm-video-sync 的排程：03 點補前一天整天，05、22 點同步當天，
 // 22 點是當天最後一次，同步完才發 TG 通知（10 點後陸續上架的片當天就進站，隔天凌晨再補一次不會漏）
@@ -47,7 +47,7 @@ func RunDMMVideoSync(dayFrom, dayTo string, notify bool) {
 		}
 		dayFrom, notify = day.Format(time.DateOnly), notify || now.Hour() == videoNotifyHour
 	}
-	syncDMMVideoRange(dayFrom, dayTo)
+	syncVideoRange("DMM", dayFrom, dayTo, SyncDMMVideosByDate)
 	// joyu 女優股市：新片一進站就重算基本面，不然看到網站列出新片的人可以先買、穩賺
 	RefreshMarketFundamentals(context.Background())
 	if notify {
@@ -55,12 +55,13 @@ func RunDMMVideoSync(dayFrom, dayTo string, notify bool) {
 	}
 }
 
-// syncDMMVideoRange 同步 dayFrom～dayTo（含；沒帶 dayTo 就只跑 dayFrom）的配信作品。
+// syncVideoRange 用 syncDay 逐日同步 dayFrom～dayTo（含；沒帶 dayTo 就只跑 dayFrom）的配信作品，DMM 與 MGStage 共用。
 // 單日失敗不中斷其他日期，但連續失敗 videoSyncMaxFailStreak 天就中止；最後有失敗的日期就發 TG 告警。
-func syncDMMVideoRange(dayFrom, dayTo string) {
+// name 是來源名稱（DMM／MGStage），只用在 log 與告警
+func syncVideoRange(name, dayFrom, dayTo string, syncDay func(ctx context.Context, date string) (VideoSyncResult, error)) {
 	from, to, err := videoSyncRange(dayFrom, dayTo)
 	if err != nil {
-		log.Logger().Error("DMM video sync invalid range: " + err.Error())
+		log.Logger().Error(name + " video sync invalid range: " + err.Error())
 		return
 	}
 
@@ -69,7 +70,7 @@ func syncDMMVideoRange(dayFrom, dayTo string) {
 	for d := from; !d.After(to); d = d.AddDate(0, 0, 1) {
 		date := d.Format(time.DateOnly)
 		startedAt := time.Now()
-		result, err := SyncDMMVideosByDate(context.Background(), date)
+		result, err := syncDay(context.Background(), date)
 		if err == nil && result.Failed*2 > result.Fetched {
 			err = errVideoDetailsMostlyFailed
 		}
@@ -79,19 +80,20 @@ func syncDMMVideoRange(dayFrom, dayTo string) {
 			zap.Int("indexed", result.Indexed),
 			zap.Int("failed", result.Failed),
 			zap.Int("skipped", result.Skipped),
+			zap.Int("duplicated", result.Duplicated),
 			zap.Duration("elapsed", time.Since(startedAt)),
 		}
 		if err == nil {
 			streak = 0
-			log.Logger().Info("DMM video sync finished", fields...)
+			log.Logger().Info(name+" video sync finished", fields...)
 			continue
 		}
 		failedDays = append(failedDays, fmt.Sprintf("%s：%s", date, err.Error()))
-		log.Logger().Error("DMM video sync failed: "+err.Error(), fields...)
+		log.Logger().Error(name+" video sync failed: "+err.Error(), fields...)
 		if streak++; streak >= videoSyncMaxFailStreak && d.Before(to) {
 			// 連續失敗的那幾天也要重跑，所以從這段失敗的第一天算起
 			abortNote = fmt.Sprintf("連續 %d 天失敗，已中止；排除問題後用 -dayFrom %s 重跑", streak, d.AddDate(0, 0, 1-streak).Format(time.DateOnly))
-			log.Logger().Error("DMM video sync aborted: " + abortNote)
+			log.Logger().Error(name + " video sync aborted: " + abortNote)
 			break
 		}
 	}
@@ -104,9 +106,9 @@ func syncDMMVideoRange(dayFrom, dayTo string) {
 		if t := truncateRunes(body, videoSyncAlertMaxRunes); t != body {
 			body = t + "\n…（太長已截斷，完整清單見 log）"
 		}
-		msg := "<b>DMM 影片同步失敗</b>\n\n" + html.EscapeString(body)
+		msg := "<b>" + name + " 影片同步失敗</b>\n\n" + html.EscapeString(body)
 		if err := telegram.SendMessage(context.Background(), msg); err != nil {
-			log.Logger().Error("DMM video sync alert failed: " + err.Error())
+			log.Logger().Error(name + " video sync alert failed: " + err.Error())
 		}
 	}
 }

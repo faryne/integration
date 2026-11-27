@@ -8,7 +8,6 @@ import (
 	avService "faryne.dev/service/av"
 	erogeService "faryne.dev/service/eroge"
 	"faryne.dev/service/log"
-	mgstageService "faryne.dev/service/mgstage"
 	"faryne.dev/service/nccc"
 	nekomaidService "faryne.dev/service/nekomaid"
 	nekomaidAccount "faryne.dev/service/nekomaid/account"
@@ -258,13 +257,13 @@ var cronJobs = map[string]cronGroup{
 				},
 			},
 			{
-				// MGStage PoC：列出 -dayFrom～-dayTo（沒帶就是今天）的作品，印出前 10 部的商品頁資料，不寫 DB／ES。
-				// 限日本 IP，本機要開 VPN
-				Name:     "mgstage-probe",
-				Schedule: "",
+				// MGStage 獨家作品（站內 DMM 沒有的）寫入 MySQL dmm＋ES dmmvideos：每天 04:00 同步近 3 天，錯開 DMM 03:00 那一輪。
+				// 回補用 -dayFrom／-dayTo（含）；-dryRun 1 只印出每部是新增還是站內已有，不寫入。MGStage 限日本 IP，本機要開 VPN
+				Name:     "av-mgstage-video-sync",
+				Schedule: avService.MGStageVideoSyncSchedule,
 				Enabled:  true,
 				Handler: func() {
-					mgstageService.RunProbe(commandParams.Value("dayFrom"), commandParams.Value("dayTo"))
+					avService.RunMGStageVideoSync(commandParams.Value("dayFrom"), commandParams.Value("dayTo"), commandParams.Bool("dryRun"))
 				},
 			},
 			{

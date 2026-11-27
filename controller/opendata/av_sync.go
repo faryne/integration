@@ -21,7 +21,9 @@ const (
 	customCodeAvVideoSyncCooldown output.CustomCode = "429005"
 )
 
-// DMM 內部番號只會有英數與底線（例：mdvr00448、h_491love00068），擋掉其他輸入避免汙染 Redis key
+// DMM 內部番號只會有英數與底線（例：mdvr00448、h_491love00068），擋掉其他輸入避免汙染 Redis key。
+// MGStage 作品的 no 一定有 -（abf-012），也會在這裡被擋掉：不擋的話會拿去 DMM 查、查不到，然後把 MGStage 的片標成 orphan
+// （前端也不會顯示同步按鈕，因為 MGStage 作品一定有 maker_no）
 var dmmContentIDPattern = regexp.MustCompile(`^[A-Za-z0-9_]{1,32}$`)
 
 // AvVideoSync re-fetches one video from DMM by its internal content id.

@@ -15,6 +15,8 @@ type VideoIndexQuery struct {
 	Upcoming bool
 	// ExcludeTags 有其中任一個標籤的不算（joyu 股市算部數時排除總集編）；不開放給 API 參數
 	ExcludeTags []string
+	// ExcludeSource 不算這個來源的作品（joyu 股市先排除 MGStage，避免 Prestige 專屬女優一次跳價）；不開放給 API 參數
+	ExcludeSource string
 	// Size 每頁筆數，0 用預設的 30（joyu RSS 一次要 100 筆）；不開放給 API 參數
 	Size int
 }
@@ -51,6 +53,8 @@ type VideoActressStats struct {
 type VideoStatsFilter struct {
 	Tag        string // 必須有這個標籤
 	ExcludeTag string // 不能有這個標籤
+	// ExcludeSource 不算這個來源的作品（同 VideoIndexQuery.ExcludeSource）
+	ExcludeSource string
 	// From／To 配信日區間（yyyy/MM/dd），From 含、To 不含；joyu 股市算滾動年度出片數用
 	From, To string
 }
