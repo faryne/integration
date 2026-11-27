@@ -28,8 +28,10 @@ var (
 	ErrMarkLimit   = errors.New("片單數量已達上限（5000 部）")
 )
 
-// videoNoPattern DMM 內部番號：英數與底線（例：midv00900、h_1234abc00001）
-var videoNoPattern = regexp.MustCompile(`^[a-z0-9_]{2,32}$`)
+// videoNoPattern 影片的 no（ES 文件的 no 欄位）：DMM 內部番號是英數與底線（例：midv00900、h_1234abc00001），
+// MGStage 作品是品番小寫、一定有 -（例：abf-404、406fsfst-007）。
+// 前端一律送影片的 no；格式上分不出 DMM 的官方番號（midv-900），送錯也只是片單對不到影片，不會壞資料
+var videoNoPattern = regexp.MustCompile(`^[a-z0-9_-]{2,32}$`)
 
 // normalizeVideoNo 番號一律存小寫；格式不對回空字串
 func normalizeVideoNo(no string) string {
