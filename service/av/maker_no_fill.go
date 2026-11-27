@@ -18,7 +18,8 @@ import (
 // 一次性：補 maker_no 空著的舊文件（主要是 2021 年撤出 FANZA 的 Prestige 9,591 部），從 DMM 內部番號推官方番號。
 // 規格見 DevelopDocuments/opendata/MGStage資料源_2026-11-27.md P2。
 // 推法會把數字前綴一律去掉：118abw00060 → ABW-060 是對的（118 是 DMM 的片商代碼），
-// 但素人系的前綴是官方番號的一部分（300MIUM-123），去掉就錯，所以先 dry-run 依「片商＋前綴」分組看過再決定寫入範圍
+// 但素人系的前綴是官方番號的一部分（300MIUM-123），去掉就錯，所以先 dry-run 依「片商＋前綴」分組看過再決定寫入範圍。
+// 2026-11-27 dry-run 後決定先只寫 Prestige（makerNoFillTarget），寫入見 maker_no_fill_write.go
 
 const (
 	makerNoFillBatch = 1000
@@ -37,6 +38,7 @@ type makerNoFillGroup struct {
 // makerNoFillSummary dry-run 統計
 type makerNoFillSummary struct {
 	Total, Unparsed int
+	Targets         int // 符合寫入範圍（makerNoFillTarget）的部數
 	UnparsedSamples []string
 	PrefixKinds     map[string]int // 無前綴／數字前綴／h_ 前綴
 	Suffixes        map[string]int // 序號後面的字母後綴（AI、R、D…）：多半是重製版、特殊版，推出來的番號要另外確認
@@ -57,6 +59,9 @@ func (s *makerNoFillSummary) add(v avEntity.RawVideo) {
 			s.UnparsedSamples = append(s.UnparsedSamples, v.No)
 		}
 		return
+	}
+	if _, ok := makerNoFillTarget(v); ok {
+		s.Targets++
 	}
 	prefix := dmmNoPrefix(v.No)
 	s.PrefixKinds[dmmNoPrefixKind(prefix)]++
@@ -91,38 +96,57 @@ func dmmNoPrefixKind(prefix string) string {
 	}
 }
 
-// RunFillMakerNo 排程入口（-cmd av-fill-maker-no）。目前只有 dry-run：寫入範圍要看過 dry-run 結果才決定
+// RunFillMakerNo 排程入口（-cmd av-fill-maker-no）：-dryRun 1 只印分組統計；不帶就把寫入範圍（makerNoFillTarget）的寫進 MySQL＋ES
 func RunFillMakerNo(dryRun bool) {
+	ctx := context.Background()
 	if !dryRun {
-		fmt.Println("寫入還沒實作：先跑 -dryRun 1 看分組結果，決定範圍後再補")
+		r, err := fillMakerNos(ctx)
+		fmt.Printf("寫入 %d 部；番號已被其他作品使用而略過 %d 部、同一番號重複推出而略過 %d 部\n", r.Written, r.Conflicts, r.Duplicates)
+		if err != nil {
+			log.Logger().Error("Fill maker_no failed: "+err.Error(), zap.Int("written", r.Written))
+		}
 		return
 	}
-	ctx, idx, s := context.Background(), avRepo.NewVideoIndex(), newMakerNoFillSummary()
-	for after := ""; ; {
-		rows, next, err := idx.EmptyMakerNoVideos(ctx, after, makerNoFillBatch)
-		// 游標沒前進就停，避免 ES 回應異常時無窮迴圈
-		if err == nil && len(rows) > 0 && next == after {
-			err = fmt.Errorf("cursor stuck at %q", after)
-		}
-		if err != nil {
-			log.Logger().Error("Fill maker_no dry-run failed: "+err.Error(), zap.Int("scanned", s.Total))
-			return
-		}
-		if len(rows) == 0 {
-			break
-		}
+	s := newMakerNoFillSummary()
+	err := scanEmptyMakerNo(ctx, func(rows []avEntity.RawVideo) error {
 		for _, v := range rows {
 			s.add(v)
 		}
-		after = next
-		log.Logger().Info("Fill maker_no dry-run progress", zap.Int("scanned", s.Total), zap.String("after", after))
+		return nil
+	})
+	if err != nil {
+		log.Logger().Error("Fill maker_no dry-run failed: "+err.Error(), zap.Int("scanned", s.Total))
+		return
 	}
 	printMakerNoFillSummary(s)
 }
 
+// scanEmptyMakerNo 分批掃 maker_no 空著的影片，每批交給 fn；游標沒前進就停，避免 ES 回應異常時無窮迴圈
+func scanEmptyMakerNo(ctx context.Context, fn func(rows []avEntity.RawVideo) error) error {
+	idx, scanned := avRepo.NewVideoIndex(), 0
+	for after := ""; ; {
+		rows, next, err := idx.EmptyMakerNoVideos(ctx, after, makerNoFillBatch)
+		if err != nil {
+			return err
+		}
+		if len(rows) == 0 {
+			return nil
+		}
+		if next == after {
+			return fmt.Errorf("cursor stuck at %q", after)
+		}
+		if err := fn(rows); err != nil {
+			return err
+		}
+		scanned += len(rows)
+		after = next
+		log.Logger().Info("Fill maker_no progress", zap.Int("scanned", scanned), zap.String("after", after))
+	}
+}
+
 // printMakerNoFillSummary 印出總數、前綴類型小計、前 makerNoFillTopGroups 組（依部數多到少）與解析不了的樣本
 func printMakerNoFillSummary(s *makerNoFillSummary) {
-	fmt.Printf("maker_no 空著：%d 部，番號解析不了：%d 部\n", s.Total, s.Unparsed)
+	fmt.Printf("maker_no 空著：%d 部，番號解析不了：%d 部，符合寫入範圍：%d 部\n", s.Total, s.Unparsed, s.Targets)
 	for _, kind := range []string{"無前綴", "數字前綴", "h_ 前綴"} {
 		fmt.Printf("  %s：%d 部\n", kind, s.PrefixKinds[kind])
 	}

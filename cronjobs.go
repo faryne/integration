@@ -267,7 +267,7 @@ var cronJobs = map[string]cronGroup{
 				},
 			},
 			{
-				// 一次性：maker_no 空著的舊文件從 DMM 內部番號推官方番號（MGStage 規格 P2）；目前只有 -dryRun 1（依片商＋前綴分組印出，不寫入）
+				// 一次性：maker_no 空著的舊文件從 DMM 內部番號推官方番號（MGStage 規格 P2）。-dryRun 1 依片商＋前綴分組印出；不帶就寫入（目前範圍只有 Prestige）
 				Name:     "av-fill-maker-no",
 				Schedule: "",
 				Enabled:  true,

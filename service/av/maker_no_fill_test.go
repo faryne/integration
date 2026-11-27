@@ -32,3 +32,22 @@ func TestMakerNoFillSummary(t *testing.T) {
 		t.Errorf("groups = %v", s.Groups)
 	}
 }
+
+// 寫入範圍：只有 Prestige、前綴 118、沒有字母後綴的才補
+func TestMakerNoFillTarget(t *testing.T) {
+	cases := map[string]struct {
+		v    avEntity.RawVideo
+		want string
+	}{
+		"prestige":        {avEntity.RawVideo{No: "118ABW00060", Makers: []string{"プレステージ"}}, "ABW-060"},
+		"other maker 118": {avEntity.RawVideo{No: "118apr00001", Makers: []string{"ZETTON"}}, ""},
+		"suffix":          {avEntity.RawVideo{No: "118esk00299re", Makers: []string{"プレステージ"}}, ""},
+		"other prefix":    {avEntity.RawVideo{No: "300mium00123", Makers: []string{"プレステージ"}}, ""},
+		"no maker":        {avEntity.RawVideo{No: "118abw00060"}, ""},
+	}
+	for name, c := range cases {
+		if got, _ := makerNoFillTarget(c.v); got != c.want {
+			t.Errorf("%s: got %q, want %q", name, got, c.want)
+		}
+	}
+}

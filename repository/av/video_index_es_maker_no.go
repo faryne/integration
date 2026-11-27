@@ -1,8 +1,12 @@
 package av
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
+	"strconv"
 
 	"faryne.dev/model/entity/opendata/av"
 	esdsl "faryne.dev/service/search"
@@ -41,4 +45,53 @@ func (videoIndexES) EmptyMakerNoVideos(_ context.Context, after string, size int
 		}
 	}
 	return out, next, nil
+}
+
+// SetMakerNos 只改 maker_no（bulk partial update，vid → 官方番號），其他欄位不動；寫完馬上查得到
+func (videoIndexES) SetMakerNos(ctx context.Context, makerNos map[int]string) error {
+	if len(makerNos) == 0 {
+		return nil
+	}
+	es, err := esClient()
+	if err != nil {
+		return err
+	}
+	var body bytes.Buffer
+	enc := json.NewEncoder(&body)
+	for vid, no := range makerNos {
+		if err := enc.Encode(map[string]any{"update": map[string]any{"_index": videoIndexName(), "_id": strconv.Itoa(vid)}}); err != nil {
+			return err
+		}
+		if err := enc.Encode(map[string]any{"doc": map[string]any{"maker_no": no}}); err != nil {
+			return err
+		}
+	}
+	resp, err := es.Bulk(bytes.NewReader(body.Bytes()), es.Bulk.WithContext(ctx), es.Bulk.WithRefresh("true"))
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	var r struct {
+		Errors bool `json:"errors"`
+		Items  []map[string]struct {
+			ID     string `json:"_id"`
+			Status int    `json:"status"`
+			Error  any    `json:"error"`
+		} `json:"items"`
+	}
+	if resp.IsError() {
+		raw, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("bulk update maker_no failed: %s %.300s", resp.Status(), raw)
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&r); err != nil {
+		return err
+	}
+	for _, item := range r.Items {
+		for _, it := range item {
+			if it.Status >= 300 {
+				return fmt.Errorf("bulk update maker_no vid %s failed: status=%d error=%v", it.ID, it.Status, it.Error)
+			}
+		}
+	}
+	return nil
 }
