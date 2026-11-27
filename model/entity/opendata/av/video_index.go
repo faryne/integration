@@ -67,6 +67,8 @@ type VideoPreOrder struct {
 	FetchedAt string `json:"fetched_at"`
 	// Thumb 空字串表示 DMM 還沒放封面（排程每天重抓一次，放上了就會補上）
 	Thumb string `json:"thumb"`
+	// Source 資料來源；DMM 文件沒有這個欄位（空字串），MGStage 是 mgstage。兩邊的預約同步各自只處理自己的
+	Source string `json:"source"`
 }
 
 // VideoDateCount 某一天（yyyy-MM-dd）的影片部數

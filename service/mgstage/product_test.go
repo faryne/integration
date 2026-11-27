@@ -1,6 +1,7 @@
 package mgstage
 
 import (
+	"net/url"
 	"os"
 	"slices"
 	"testing"
@@ -80,5 +81,12 @@ func TestSearchURL(t *testing.T) {
 	}
 	if _, err := searchURL("2026/11/01", "", 1); err == nil {
 		t.Error("invalid date should fail")
+	}
+}
+
+func TestReservationURL(t *testing.T) {
+	want := baseURL + "/search/cSearch.php?list_cnt=120&page=1&range=reservation&sort=new&type=top"
+	if got := listURL(url.Values{"range": {"reservation"}}, 1); got != want {
+		t.Errorf("url = %s, want %s", got, want)
 	}
 }
