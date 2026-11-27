@@ -1,9 +1,11 @@
 package av
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 	"time"
@@ -64,9 +66,9 @@ func SyncUpcomingVideos(ctx context.Context, days int) (UpcomingSyncResult, erro
 		return result, ErrVideoWritesDisabled
 	}
 	idx := avRepo.NewVideoIndex()
-	existing, err := idx.PreOrders(ctx)
+	existing, err := preOrdersBySource(ctx, idx, avEntity.VideoSourceDMM)
 	if err != nil {
-		return result, fmt.Errorf("load pre-orders: %w", err)
+		return result, err
 	}
 	client := dmm.NewDMMClient()
 	now := time.Now().In(jst)
@@ -159,7 +161,8 @@ func SyncUpcomingVideos(ctx context.Context, days int) (UpcomingSyncResult, erro
 	return result, nil
 }
 
-// RunUpcomingSyncCron 排程入口：結果與錯誤只記 log；daysParam 空字串是 30 天（手動 -cmd 可用 -days 縮短）
+// RunUpcomingSyncCron 排程入口：先跑 DMM、再跑 MGStage（MGStage 判斷重複要看得到 DMM 剛寫的預約作品），結果與錯誤只記 log；
+// daysParam 空字串是 30 天（手動 -cmd 可用 -days 縮短，只影響 DMM，MGStage 預約清單一律整份抓）
 func RunUpcomingSyncCron(daysParam string) {
 	days, err := strconv.Atoi(daysParam)
 	if err != nil {
@@ -167,8 +170,27 @@ func RunUpcomingSyncCron(daysParam string) {
 	}
 	startedAt := time.Now()
 	r, err := SyncUpcomingVideos(context.Background(), days)
+	logUpcomingResult("DMM", r, err, startedAt)
+	startedAt = time.Now()
+	r, err = SyncMGStageUpcoming(context.Background())
+	logUpcomingResult("MGStage", r, err, startedAt)
+}
+
+// preOrdersBySource 排程寫過的預約作品，只留某個來源的；DMM 文件沒有 source 欄位，空字串視為 DMM
+func preOrdersBySource(ctx context.Context, idx avRepo.VideoIndex, source string) (map[string]avEntity.VideoPreOrder, error) {
+	all, err := idx.PreOrders(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("load pre-orders: %w", err)
+	}
+	maps.DeleteFunc(all, func(_ string, d avEntity.VideoPreOrder) bool {
+		return cmp.Or(d.Source, avEntity.VideoSourceDMM) != source
+	})
+	return all, nil
+}
+
+func logUpcomingResult(name string, r UpcomingSyncResult, err error, startedAt time.Time) {
 	fields := []zap.Field{
-		zap.Int("listed", r.Listed), zap.Int("fetched", r.Fetched), zap.Int("kept", r.Kept),
+		zap.String("source", name), zap.Int("listed", r.Listed), zap.Int("fetched", r.Fetched), zap.Int("kept", r.Kept),
 		zap.Int("failed", r.Failed), zap.Int("deleted", r.Deleted), zap.Duration("elapsed", time.Since(startedAt)),
 	}
 	if err != nil {

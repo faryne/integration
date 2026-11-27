@@ -274,8 +274,8 @@ var cronJobs = map[string]cronGroup{
 				Handler:  avService.RunMarkDelistedVideosOrphan,
 			},
 			{
-				// joyu.fyi 即將發售：DMM 未來 30 天的預約作品寫進預約索引（DMM_UPCOMING_INDEX）；
-				// 非正式環境要把索引名稱換成含 test 的才會寫入，否則直接回錯誤
+				// joyu.fyi 即將發售：DMM 未來 30 天的預約作品寫進影片索引（帶 release_status／fetched_at），接著跑 MGStage 預約清單（限日本 IP，本機要開 VPN）；
+				// 非正式環境要把 DMM_VIDEO_INDEX 換成測試索引才會寫入，否則直接回錯誤
 				Name:     "av-upcoming-sync",
 				Schedule: "30 5 * * *",
 				Enabled:  true,

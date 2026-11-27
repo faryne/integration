@@ -45,11 +45,26 @@ func searchURL(from, to string, page int) (string, error) {
 	q.Set("search_word", "")
 	// MGStage 的日期格式是 2026.11.27-2026.11.27
 	q.Set("sale_start_range", strings.ReplaceAll(from, "-", ".")+"-"+strings.ReplaceAll(to, "-", "."))
+	return listURL(q, page), nil
+}
+
+// SearchReservation 列出預約中（配信開始日在未來）的品番，新到舊排序；page 從 1 開始，回傳空陣列代表沒有下一頁。
+// sale_start_range 查未來日期一律 0 筆，預約作品只能從 range=reservation 這個清單拿
+func SearchReservation(page int) ([]string, error) {
+	body, err := fetch(listURL(url.Values{"range": {"reservation"}}, page))
+	if err != nil {
+		return nil, err
+	}
+	return parseSearch(body)
+}
+
+// listURL 清單頁共用參數：新到舊、每頁 SearchPageSize 筆
+func listURL(q url.Values, page int) string {
 	q.Set("sort", "new")
 	q.Set("list_cnt", fmt.Sprint(SearchPageSize))
 	q.Set("type", "top")
 	q.Set("page", fmt.Sprint(page))
-	return baseURL + "/search/cSearch.php?" + q.Encode(), nil
+	return baseURL + "/search/cSearch.php?" + q.Encode()
 }
 
 // parseSearch 從清單頁取出每部作品的品番（商品頁網址 /product/product_detail/<品番>/ 的最後一段）

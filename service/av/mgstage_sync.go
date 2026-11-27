@@ -73,7 +73,9 @@ func SyncMGStageVideosByDate(ctx context.Context, date string, dryRun bool) (Vid
 
 // syncMGStageFresh 抓站內沒有的那幾部的商品頁寫入，並刪掉被 DMM 取代的 MGStage 文件
 func syncMGStageFresh(ctx context.Context, repo *avRepo.RepositoryDMMVideo, split mgstageSplit, result *VideoSyncResult) error {
-	products, failed := mgstage.FetchProducts(split.Fresh)
+	// 每日同步不區分查無與抓不到，一律算失敗
+	products, failed, notFound := mgstage.FetchProducts(split.Fresh)
+	failed = append(failed, notFound...)
 	result.Failed += len(failed)
 	// 重複的不抓商品頁，所以「明細過半失敗」要跟實際抓的部數比，不能跟整頁比
 	if len(failed)*2 > len(split.Fresh) {
