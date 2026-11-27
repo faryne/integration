@@ -40,7 +40,11 @@ func TestParseCommentTarget(t *testing.T) {
 	if k, v, err := parseCommentTarget("actress:xcity:22105"); err != nil || k != "actress" || v != "xcity:22105" {
 		t.Fatalf("actress: %s %s %v", k, v, err)
 	}
-	for _, in := range []string{"", "video:", "actress:dmm:1", "tag:痴女", "video:midv-900"} {
+	// MGStage 作品的 no 是品番（有 -），留言也要收
+	if k, v, err := parseCommentTarget("video:ABF-404"); err != nil || k != "video" || v != "abf-404" {
+		t.Fatalf("mgstage video: %s %s %v", k, v, err)
+	}
+	for _, in := range []string{"", "video:", "actress:dmm:1", "tag:痴女", "video:abf 404"} {
 		if _, _, err := parseCommentTarget(in); err == nil {
 			t.Fatalf("%q should be invalid", in)
 		}
