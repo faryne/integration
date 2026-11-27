@@ -82,6 +82,8 @@ type RawVideo struct {
 	Timestamp   time.Time     `json:"@timestamp"`
 	MakerNo     string        `json:"maker_no"`
 	IsOrphan    bool          `json:"is_orphan"`
+	// Source 資料來源：MGStage 作品是 mgstage，DMM 的文件沒有這個欄位（空字串）
+	Source string `json:"source"`
 	// ReleaseStatus 預約作品（即將發售索引）是 PRE_ORDER；影片索引的文件沒有這個欄位
 	ReleaseStatus string `json:"release_status"`
 	// Links 核准過的參考連結（影片修改審核）；DMM 沒有這個欄位

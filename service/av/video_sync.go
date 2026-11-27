@@ -36,6 +36,8 @@ type VideoSyncResult struct {
 	Failed  int // 明細重試後仍抓不到，略過
 	Skipped int // 明細沒有配信日，略過（避免再寫進 0001/01/01 這種資料）
 	Indexed int // 寫入 MySQL＋ES 成功
+	// Duplicated MGStage 專用：站內已經有（DMM 的同一部），略過不動
+	Duplicated int
 }
 
 // SyncDMMVideosByDate 抓指定配信日（YYYY-MM-DD）的全部作品，upsert 到 MySQL dmm 後直接寫 ES（覆蓋舊文件）。
@@ -98,13 +100,19 @@ func persistVideos(ctx context.Context, repo *avRepo.RepositoryDMMVideo, videos 
 		if err != nil {
 			return 0, err
 		}
+		// MGStage 作品的連結是商品頁；GORM 寫 "" 不會套用欄位預設值，DMM 也要明寫 source
+		source, link := avEntity.VideoSourceDMM, "https://video.dmm.co.jp/av/content/?id="+v.No
+		if v.Source == avEntity.VideoSourceMGStage {
+			source, link = v.Source, v.Url
+		}
 		// 欄位長度沿用 Laravel 建表時的限制，完整內容都在 info 裡，這裡截斷不影響 ES
 		rows = append(rows, avEntity.DMMVideo{
 			No:        strings.ToUpper(v.No),
 			Title:     truncateRunes(v.Title, 255),
-			Link:      truncateRunes("https://video.dmm.co.jp/av/content/?id="+v.No, 100),
+			Link:      truncateRunes(link, 100),
 			Thumb:     truncateRunes(v.Thumb, 100),
 			Info:      string(info),
+			Source:    source,
 			CreatedAt: now,
 			UpdatedAt: now,
 		})

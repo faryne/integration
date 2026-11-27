@@ -159,7 +159,7 @@ func marketRecentCounts(ctx context.Context, stocks []avEntity.JoyuStock, now ti
 	}
 
 	window := marketWindows(now)[marketListYears]
-	f := avEntity.VideoStatsFilter{From: window[0].Format(topicDateLayout), To: window[1].Format(topicDateLayout), ExcludeTag: topicCompilationTag}
+	f := avEntity.VideoStatsFilter{From: window[0].Format(topicDateLayout), To: window[1].Format(topicDateLayout), ExcludeTag: topicCompilationTag, ExcludeSource: marketExcludeSource}
 	byName, err := statsByActressBaseName(ctx, f, false)
 	if err != nil {
 		return nil, err

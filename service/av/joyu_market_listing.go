@@ -20,6 +20,9 @@ const (
 	marketListMinTotal   = 30
 	// marketRecentDays 基本面看的近期區間（近 90 天部數）
 	marketRecentDays = 90
+	// marketExcludeSource 上市資格與基本面都先不算 MGStage 作品：回補後 Prestige 專屬女優的部數會一次暴增、股價跟著跳。
+	// 之後要納入時改成空字串（規格：DevelopDocuments/opendata/MGStage資料源_2026-11-27.md）
+	marketExcludeSource = avEntity.VideoSourceMGStage
 )
 
 // marketCandidate 一位女優在各滾動年度的配信部數（Years[0] 是最近 12 個月）與近 90 天部數
@@ -68,7 +71,7 @@ func marketCandidates(ctx context.Context, now time.Time) ([]marketCandidate, er
 	windows := marketWindows(now)
 	byName := make([]map[string]actressVideoStats, len(windows))
 	for i, w := range windows {
-		f := avEntity.VideoStatsFilter{From: w[0].Format(topicDateLayout), To: w[1].Format(topicDateLayout), ExcludeTag: topicCompilationTag}
+		f := avEntity.VideoStatsFilter{From: w[0].Format(topicDateLayout), To: w[1].Format(topicDateLayout), ExcludeTag: topicCompilationTag, ExcludeSource: marketExcludeSource}
 		if byName[i], err = statsByActressBaseName(ctx, f, false); err != nil {
 			return nil, fmt.Errorf("market stats window %d: %w", i, err)
 		}
@@ -106,7 +109,7 @@ func marketCountsByRow(ctx context.Context, row avEntity.DMMActress, windows [][
 	out := make([]int, len(windows))
 	for i, w := range windows {
 		from, to := entity.OnlyDateFormat(w[0]), entity.OnlyDateFormat(w[1])
-		q := avEntity.VideoIndexQuery{Actresses: []avEntity.VideoActressFilter{f}, ExcludeTags: []string{topicCompilationTag}}
+		q := avEntity.VideoIndexQuery{Actresses: []avEntity.VideoActressFilter{f}, ExcludeTags: []string{topicCompilationTag}, ExcludeSource: marketExcludeSource}
 		q.StartDate, q.EndDate = &from, &to
 		s, err := avRepo.NewVideoIndex().DateStats(ctx, q)
 		if err != nil {

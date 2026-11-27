@@ -271,8 +271,15 @@ func (videoIndexES) StatsByActress(ctx context.Context, f av.VideoStatsFilter, w
 	if f.Tag != "" {
 		b["filter"] = append(b["filter"].([]any), map[string]any{"term": map[string]any{"tags.keyword": f.Tag}})
 	}
+	var mustNot []any
 	if f.ExcludeTag != "" {
-		b["must_not"] = []any{map[string]any{"term": map[string]any{"tags.keyword": f.ExcludeTag}}}
+		mustNot = append(mustNot, map[string]any{"term": map[string]any{"tags.keyword": f.ExcludeTag}})
+	}
+	if f.ExcludeSource != "" {
+		mustNot = append(mustNot, sourceTermQuery(f.ExcludeSource))
+	}
+	if len(mustNot) > 0 {
+		b["must_not"] = mustNot
 	}
 	if r := dateRange(f.From, f.To); r != nil {
 		b["filter"] = append(b["filter"].([]any), map[string]any{"range": map[string]any{"vod_date": r}})

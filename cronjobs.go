@@ -257,6 +257,16 @@ var cronJobs = map[string]cronGroup{
 				},
 			},
 			{
+				// MGStage 獨家作品（站內 DMM 沒有的）寫入 MySQL dmm＋ES dmmvideos：每天 04:00 同步近 3 天，錯開 DMM 03:00 那一輪。
+				// 回補用 -dayFrom／-dayTo（含）；-dryRun 1 只印出每部是新增還是站內已有，不寫入。MGStage 限日本 IP，本機要開 VPN
+				Name:     "av-mgstage-video-sync",
+				Schedule: avService.MGStageVideoSyncSchedule,
+				Enabled:  true,
+				Handler: func() {
+					avService.RunMGStageVideoSync(commandParams.Value("dayFrom"), commandParams.Value("dayTo"), commandParams.Bool("dryRun"))
+				},
+			},
+			{
 				// 一次性：全區間回補後仍是 logstash 舊文件的作品（DMM 已下架）標成 orphan
 				Name:     "av-dmm-video-mark-delisted",
 				Schedule: "",

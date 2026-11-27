@@ -65,6 +65,9 @@ func applyVideoConditions(input av.VideoIndexQuery, q map[string]any) {
 	if tags := nonEmpty(input.ExcludeTags); len(tags) > 0 {
 		esdsl.SetQuery(map[string]any{"bool": map[string]any{"must_not": map[string]any{"terms": map[string]any{"tags.keyword": tags}}}}, true, q)
 	}
+	if input.ExcludeSource != "" {
+		esdsl.SetQuery(map[string]any{"bool": map[string]any{"must_not": sourceTermQuery(input.ExcludeSource)}}, true, q)
+	}
 	// 出演：每位一個 must，也就是同時出演
 	for _, f := range input.Actresses {
 		esdsl.SetQuery(videoActressQuery(f), true, q)
@@ -134,6 +137,11 @@ func videoKeywordQuery(keyword string) map[string]any {
 		should = append(should, map[string]any{"wildcard": map[string]any{field + ".keyword": map[string]any{"value": pattern}}})
 	}
 	return map[string]any{"bool": map[string]any{"should": should, "minimum_should_match": 1}}
+}
+
+// sourceTermQuery 資料來源條件；DMM 的文件沒有 source 欄位，所以只能用來比 MGStage 這類有寫的來源
+func sourceTermQuery(source string) map[string]any {
+	return map[string]any{"term": map[string]any{"source.keyword": source}}
 }
 
 func videoNoQuery(no string) map[string]any {
