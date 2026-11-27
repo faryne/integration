@@ -7,6 +7,7 @@ import (
 	"faryne.dev/model/enum"
 	"faryne.dev/repository"
 	"faryne.dev/service/client"
+	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"gorm.io/plugin/dbresolver"
 )
@@ -49,4 +50,16 @@ func (r *RepositoryDMMVideo) IDsByNos(nos []string) (map[string]int, error) {
 		out[row.No] = row.ID
 	}
 	return out, nil
+}
+
+// SetMakerNos 補寫 info 裡的 maker_no（id → 官方番號）；沒有對應列的 id 直接略過（logstash 時代的文件不一定有 MySQL 列）
+func (r *RepositoryDMMVideo) SetMakerNos(makerNos map[int]string) error {
+	return r.GetDB().Transaction(func(tx *gorm.DB) error {
+		for id, no := range makerNos {
+			if err := tx.Model(&av.DMMVideo{}).Where("id = ?", id).Update("info", gorm.Expr("JSON_SET(info, '$.maker_no', ?)", no)).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
