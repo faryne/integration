@@ -8,6 +8,7 @@ import (
 	avService "faryne.dev/service/av"
 	erogeService "faryne.dev/service/eroge"
 	"faryne.dev/service/log"
+	mgstageService "faryne.dev/service/mgstage"
 	"faryne.dev/service/nccc"
 	nekomaidService "faryne.dev/service/nekomaid"
 	nekomaidAccount "faryne.dev/service/nekomaid/account"
@@ -254,6 +255,16 @@ var cronJobs = map[string]cronGroup{
 				Enabled:  true,
 				Handler: func() {
 					avService.RunDMMVideoSync(commandParams.Value("dayFrom"), commandParams.Value("dayTo"), commandParams.Bool("notify"))
+				},
+			},
+			{
+				// MGStage PoC：列出 -dayFrom～-dayTo（沒帶就是今天）的作品，印出前 10 部的商品頁資料，不寫 DB／ES。
+				// 限日本 IP，本機要開 VPN
+				Name:     "mgstage-probe",
+				Schedule: "",
+				Enabled:  true,
+				Handler: func() {
+					mgstageService.RunProbe(commandParams.Value("dayFrom"), commandParams.Value("dayTo"))
 				},
 			},
 			{
