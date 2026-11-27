@@ -267,6 +267,15 @@ var cronJobs = map[string]cronGroup{
 				},
 			},
 			{
+				// 一次性：maker_no 空著的舊文件從 DMM 內部番號推官方番號（MGStage 規格 P2）；目前只有 -dryRun 1（依片商＋前綴分組印出，不寫入）
+				Name:     "av-fill-maker-no",
+				Schedule: "",
+				Enabled:  true,
+				Handler: func() {
+					avService.RunFillMakerNo(commandParams.Bool("dryRun"))
+				},
+			},
+			{
 				// 一次性：全區間回補後仍是 logstash 舊文件的作品（DMM 已下架）標成 orphan
 				Name:     "av-dmm-video-mark-delisted",
 				Schedule: "",

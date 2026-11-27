@@ -11,6 +11,8 @@ var (
 	// DMM 內部番號：選擇性的 h_<數字> 前綴、片商代碼數字、系列字母、序號、選擇性的字母後綴
 	// （例：118abw00060、h_237nact00198、1fsfst00007、pira00019ai）
 	dmmNoPattern = regexp.MustCompile(`^(?:h_\d+)?\d*([a-z]+)(\d+)([a-z]*)$`)
+	// dmmNoPrefixPattern DMM 內部番號在系列字母之前的部分（h_237、118、空字串）
+	dmmNoPrefixPattern = regexp.MustCompile(`^(?:h_\d+)?\d*`)
 	// 官方番號（MGStage 品番、DMM maker_no）：選擇性的數字前綴、系列、-、序號、選擇性的後綴
 	// （例：ABF-012、406FSFST-007、259LUXU-1234、T28-555、PIRA-019ai）
 	makerNoPattern = regexp.MustCompile(`^\d*([A-Z][A-Z0-9]*)-(\d+)([A-Z]*)$`)
@@ -68,4 +70,9 @@ func videoMakerNoKey(makerNo, no string) (makerNoKey, bool) {
 		return k, true
 	}
 	return parseDMMNo(no)
+}
+
+// dmmNoPrefix DMM 內部番號在系列字母之前的前綴（小寫）：parseDMMNo 會丟掉它，補 maker_no 時要另外看它能不能丟
+func dmmNoPrefix(no string) string {
+	return dmmNoPrefixPattern.FindString(strings.ToLower(strings.TrimSpace(no)))
 }

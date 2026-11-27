@@ -34,6 +34,9 @@ type VideoIndex interface {
 	// FindByMakerNoCandidates maker_no 等於 makerNos 其中之一、或 no 以 noSuffixes 其中之一結尾（大小寫都認）的影片；
 	// 判斷 MGStage 作品站內是不是已經有了用（DMM 舊文件的 maker_no 可能是空的，只能比 no 的結尾）
 	FindByMakerNoCandidates(ctx context.Context, makerNos, noSuffixes []string) ([]av.RawVideo, error)
+	// EmptyMakerNoVideos maker_no 空著的影片（vid、no、makers、vod_date），依 no 排序、從游標 after 之後取 size 部，
+	// 回傳下一批的游標（一次性補 maker_no 工具用；第一批 after 傳空字串）
+	EmptyMakerNoVideos(ctx context.Context, after string, size int) ([]av.RawVideo, string, error)
 	// DateStats 符合條件的影片部數與最早／最晚配信日
 	DateStats(ctx context.Context, q av.VideoIndexQuery) (av.VideoStats, error)
 	// StatsByActress 全部影片依出演者名字分組統計；withDates 才算最早／最晚配信日
