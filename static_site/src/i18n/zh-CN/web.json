@@ -227,13 +227,14 @@
       "blocks": "屏蔽名单",
       "agent": "Skill",
       "apikey": "密钥管理",
-      "usage": "用量报表",
+      "usage": "Agent 用量报表",
       "pat": "Personal Access Token",
       "oauth": "OAuth Token",
       "mcp": "MCP 连接",
       "activity": "活动记录",
       "favorites": "我的关注",
-      "profile": "我的资料"
+      "profile": "我的资料",
+      "quota": "额度"
     },
     "groups": {
       "workspace": "我的工作台",
@@ -961,7 +962,7 @@
     "saved": "已保存",
     "saveFailed": "保存失败",
     "errors": {
-      "quotaReached": "这个项目已达资产数量或容量上限，请删除不需要的资产后再上传。",
+      "quotaReached": "账号的存储空间已达上限，请删除不需要的资产后再上传。",
       "selectImage": "请选择图片文件。",
       "upload": "资产上传失败，请稍后再试。"
     },
@@ -969,9 +970,8 @@
       "type": "只接受 JPEG／PNG／WebP／GIF 图片文件",
       "size": "单个文件不能超过 {{maxMB}}MB",
       "count": "单次最多 {{max}} 张",
-      "assetCount": "已达本项目资产数量上限",
-      "storageWithLimit": "已达本项目容量上限（{{maxMB}}MB）",
-      "storage": "已达本项目容量上限"
+      "storageWithLimit": "已达账号存储空间上限（{{maxMB}}MB）",
+      "storage": "已达账号存储空间上限"
     },
     "partialRejected": "部分文件未上传：{{reasons}}",
     "reasonSeparator": "、",
@@ -979,9 +979,7 @@
     "uploadedMetadataFailed": "已上传 {{count}} 个资产，但部分信息未保存，请在抽屉内重试。",
     "closeWhileUploading": "图片上传中，请等完成后再关闭。",
     "quota": {
-      "count": "这个项目已达资产数量上限，请删除不需要的资产后再上传。",
-      "storage": "这个项目已达容量上限{{limit}}，请删除不需要的资产后再上传。",
-      "both": "这个项目已达资产数量与容量上限{{limit}}，请删除不需要的资产后再上传。",
+      "storage": "账号的存储空间已达上限{{limit}}，请删除不需要的资产后再上传。",
       "storageLimit": "（{{maxMB}}MB）"
     },
     "hint": {
@@ -2024,5 +2022,26 @@
   },
   "popover": {
     "close": "关闭{{title}}"
+  },
+  "quota": {
+    "title": "账号额度",
+    "projects": "创作项目",
+    "storage": "存储空间",
+    "profiles": "额外笔名",
+    "count": "{{current}} / {{max}} 个",
+    "countUnlimited": "{{current}} 个 · 不限",
+    "amount": "{{current}} / {{max}}",
+    "amountUnlimited": "{{current}} · 不限",
+    "breakdownTitle": "各项目用量",
+    "columns": {
+      "project": "项目",
+      "assets": "资产数",
+      "storage": "占用空间",
+      "share": "占比"
+    },
+    "errors": {
+      "load": "读取额度失败，请稍后再试。"
+    },
+    "other": "其他"
   }
 }

@@ -11,6 +11,7 @@ import {
 } from "@mui/material";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { formatBytes } from "@/helpers/formatBytes.ts";
 import {
   useCreateStorytellerAuditArchiveQuery,
   useStorytellerAuditArchiveQuery,
@@ -42,11 +43,6 @@ function monthSpan(from: string, to: string) {
   const [fromYear, fromMonth] = from.split("-").map(Number);
   const [toYear, toMonth] = to.split("-").map(Number);
   return (toYear - fromYear) * 12 + (toMonth - fromMonth) + 1;
-}
-
-function formatBytes(bytes: number) {
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
 // StorytellerAuditArchivePanel 是活動紀錄的封存模式：選月份與篩選條件送出 Athena 查詢，

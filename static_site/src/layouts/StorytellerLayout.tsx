@@ -82,6 +82,7 @@ const workspaceHomePaths = new Set([
   "oauth",
   "mcp",
   "activity",
+  "quota",
   "notifications",
   "blocks",
   "favorites",

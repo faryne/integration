@@ -32,10 +32,6 @@ export interface StorytellerProject {
   lore_uncategorized_count?: number;
   asset_count?: number;
   asset_uncategorized_count?: number;
-  // 這個專案目前所有 Asset 檔案大小加總，跟 asset_count 同一批只有單一專案
-  // 詳情才會帶的欄位，用來跟 StorytellerAccountLimits.max_project_storage_bytes
-  // 比對。
-  asset_storage_bytes_used?: number;
   // 封面資產 public_id；cover_url 是當下簽名、有時效，不要落地存。
   cover_asset_public_id?: string;
   cover_url?: string;
@@ -50,12 +46,24 @@ export interface StorytellerProject {
 // 專案」「上傳資產」之類的按鈕在送出前先判斷要不要 disabled 用，不用等後端
 // 拒絕才知道超過上限。
 export interface StorytellerAccountLimits {
+  // 不受配額限制的帳號：各 max_* 是實質無上限的大數字，畫面顯示「不限」。
+  unlimited: boolean;
   max_projects: number;
   current_projects: number;
-  max_project_asset_count: number;
-  max_project_storage_bytes: number;
+  // 儲存空間以「整個帳號」為單位：所有專案的資產檔案大小加總。
+  max_storage_bytes: number;
+  current_storage_bytes: number;
   max_profiles: number;
   current_profiles: number;
+  // 各專案的用量明細，依佔用空間由大到小排（額度頁用）。
+  projects: StorytellerProjectUsage[];
+}
+
+export interface StorytellerProjectUsage {
+  public_id: string;
+  name: string;
+  asset_count: number;
+  storage_bytes: number;
 }
 
 export interface StorytellerAgent {

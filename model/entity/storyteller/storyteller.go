@@ -1511,10 +1511,6 @@ type ProjectOutput struct {
 	LoreUncategorizedCount  uint64 `gorm:"-" json:"lore_uncategorized_count"`
 	AssetCount              uint64 `gorm:"-" json:"asset_count"`
 	AssetUncategorizedCount uint64 `gorm:"-" json:"asset_uncategorized_count"`
-	// AssetStorageBytesUsed 是這個專案目前所有 Asset 檔案大小的加總，前端拿來
-	// 跟 /storyteller/limits 回傳的 max_project_storage_bytes 比對，決定上傳
-	// 資產的按鈕要不要 disabled。
-	AssetStorageBytesUsed uint64 `gorm:"-" json:"asset_storage_bytes_used"`
 	// CoverAssetPublicID／CoverURL 由 finalizeProjectOutputs 批次補上；CoverURL
 	// 是當下才簽的 CloudFront 網址，有時效，前端不落地存。
 	CoverAssetPublicID string `gorm:"-" json:"cover_asset_public_id,omitempty"`
@@ -1533,18 +1529,30 @@ type ProjectOutput struct {
 // 常數的命名慣例（區分帳號方案用），這裡是對外的 API 形狀，不管以後方案怎麼
 // 分，這個 struct 都不需要跟著改，service 層只是換一組數字填進來而已。
 type AccountLimitsOutput struct {
-	// MaxProjects／CurrentProjects 是帳號層級：跟哪個專案無關。
+	// Unlimited 表示這個帳號不受配額限制；此時各 MaxXxx 是實質無上限的大數字，
+	// 前端顯示「不限」而不是把那個數字印出來。
+	Unlimited bool `json:"unlimited"`
+	// MaxProjects／CurrentProjects 是可建立的專案數上限與目前專案數。
 	MaxProjects     int   `json:"max_projects"`
 	CurrentProjects int64 `json:"current_projects"`
-	// MaxProjectAssetCount／MaxProjectStorageBytes 是「每個專案」各自的上限，
-	// 對這個帳號底下每一個專案都適用同一組數字，不用依專案分別查。個別專案
-	// 目前已經用了多少，讀 ProjectOutput 的 asset_count／
-	// asset_storage_bytes_used。
-	MaxProjectAssetCount   int   `json:"max_project_asset_count"`
-	MaxProjectStorageBytes int64 `json:"max_project_storage_bytes"`
+	// MaxStorageBytes／CurrentStorageBytes 是「整個帳號」的儲存空間上限與目前用量
+	// （所有未刪除專案的 Asset 檔案大小加總）。
+	MaxStorageBytes     int64  `json:"max_storage_bytes"`
+	CurrentStorageBytes uint64 `json:"current_storage_bytes"`
 	// MaxProfiles／CurrentProfiles 是額外筆名數量上限與目前用量（不含本人身份）。
 	MaxProfiles     int   `json:"max_profiles"`
 	CurrentProfiles int64 `json:"current_profiles"`
+	// Projects 是各專案的用量明細，依佔用空間由大到小排。
+	Projects []AccountProjectUsageOutput `json:"projects"`
+}
+
+// AccountProjectUsageOutput 是額度頁「各專案用量」的一列，同時是
+// Repository.ProjectAssetUsages 的查詢結果列。
+type AccountProjectUsageOutput struct {
+	PublicID     string `gorm:"column:public_id" json:"public_id"`
+	Name         string `gorm:"column:name" json:"name"`
+	AssetCount   int64  `gorm:"column:asset_count" json:"asset_count"`
+	StorageBytes uint64 `gorm:"column:storage_bytes" json:"storage_bytes"`
 }
 
 // ProjectAuthorOutput 只在故事閱讀頁（PublicProject／SharedProject）才會帶
