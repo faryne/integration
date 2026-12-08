@@ -11,6 +11,7 @@ export type StorytellerHomeTab =
   | "oauth"
   | "mcp"
   | "activity"
+  | "quota"
   | "favorites"
   | "profile";
 
@@ -25,6 +26,7 @@ export const tabPath: Record<StorytellerHomeTab, string> = {
   oauth: "oauth",
   mcp: "mcp",
   activity: "activity",
+  quota: "quota",
   favorites: "favorites",
   profile: "profile",
 };
@@ -39,13 +41,13 @@ export interface StorytellerHomeTabGroup {
 }
 
 // 側邊欄的分組——「我的工作台」放創作相關功能，「社群」放對外的身分（我的檔案）、
-// 追蹤的作品／作者與通知，「帳號與安全」放登入與憑證的稽核紀錄，
+// 追蹤的作品／作者與通知，「帳號與安全」放登入與憑證的稽核紀錄、帳號配額用量，
 // 「開發者」放外部工具連線用的憑證與 MCP 說明（多數寫作者用不到，所以放最下面），
 // 所有群組共用同一份 activeTab／tabPath 機制。
 const allHomeTabGroups: StorytellerHomeTabGroup[] = [
   { labelKey: "web.home.groups.workspace", tabs: ["project", "agent", "apikey", "usage"] },
   { labelKey: "web.home.groups.community", tabs: ["profile", "favorites", "notifications", "blocks"] },
-  { labelKey: "web.home.groups.security", tabs: ["activity"] },
+  { labelKey: "web.home.groups.security", tabs: ["activity", "quota"] },
   { labelKey: "web.home.groups.developer", tabs: ["pat", "oauth", "mcp"] },
 ];
 

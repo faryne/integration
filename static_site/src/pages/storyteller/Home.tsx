@@ -48,6 +48,7 @@ import { StorytellerMcpPanel } from "@/pages/storyteller/McpPanel.tsx";
 import { StorytellerNotificationsPanel } from "@/pages/storyteller/Notifications.tsx";
 import { StorytellerOAuthGrantPanel } from "@/pages/storyteller/OAuthGrantPanel.tsx";
 import { StorytellerPersonalAccessTokenPanel } from "@/pages/storyteller/PersonalAccessTokenPanel.tsx";
+import { StorytellerQuotaPanel } from "@/pages/storyteller/StorytellerQuotaPanel.tsx";
 import { StorytellerAccountActivityPanel } from "@/pages/storyteller/StorytellerAccountActivityPanel.tsx";
 import { StorytellerProfileContent } from "@/pages/storyteller/Profile.tsx";
 import { StorytellerLoading } from "@/pages/storyteller/StorytellerShell.tsx";
@@ -115,7 +116,9 @@ export default function StorytellerHome() {
                   ? "mcp"
                   : location.pathname.endsWith("/my/activity")
                     ? "activity"
-                    : location.pathname.includes("/favorites")
+                    : location.pathname.endsWith("/my/quota")
+                      ? "quota"
+                      : location.pathname.includes("/favorites")
                       ? "favorites"
                       : location.pathname.includes("/profile")
                         ? "profile"
@@ -128,6 +131,7 @@ export default function StorytellerHome() {
       : activeTab === "favorites" ||
           activeTab === "profile" ||
           activeTab === "activity" ||
+          activeTab === "quota" ||
           activeTab === "notifications" ||
           activeTab === "blocks"
         ? `${STORYTELLER_APP_NAME} ${t(tabBreadcrumbKey[activeTab])}`
@@ -200,6 +204,7 @@ export default function StorytellerHome() {
         activeTab !== "favorites" &&
         activeTab !== "profile" &&
         activeTab !== "activity" &&
+        activeTab !== "quota" &&
         activeTab !== "notifications" &&
         activeTab !== "blocks" &&
         !projectsLoading &&
@@ -289,6 +294,8 @@ export default function StorytellerHome() {
                   <StorytellerAgentUsagePanel />
                 ) : activeTab === "activity" ? (
                   <StorytellerAccountActivityPanel />
+                ) : activeTab === "quota" ? (
+                  <StorytellerQuotaPanel />
                 ) : activeTab === "notifications" ? (
                   <StorytellerNotificationsPanel />
                 ) : activeTab === "blocks" ? (

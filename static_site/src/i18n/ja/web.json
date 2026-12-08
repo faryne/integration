@@ -227,13 +227,14 @@
       "blocks": "ブロックリスト",
       "agent": "Skill",
       "apikey": "API キー",
-      "usage": "使用量",
+      "usage": "Agent 使用量",
       "pat": "Personal Access Token",
       "oauth": "OAuth Token",
       "mcp": "MCP 接続",
       "activity": "アクティビティ",
       "favorites": "フォロー中",
-      "profile": "プロフィール"
+      "profile": "プロフィール",
+      "quota": "利用枠"
     },
     "groups": {
       "workspace": "ワークスペース",
@@ -961,7 +962,7 @@
     "saved": "保存済み",
     "saveFailed": "保存に失敗",
     "errors": {
-      "quotaReached": "このプロジェクトはアセット数または容量の上限に達しています。不要なアセットを削除してからアップロードしてください。",
+      "quotaReached": "アカウントの容量が上限に達しています。不要なアセットを削除してからアップロードしてください。",
       "selectImage": "画像ファイルを選択してください。",
       "upload": "アセットをアップロードできませんでした。しばらくしてからお試しください。"
     },
@@ -969,9 +970,8 @@
       "type": "JPEG／PNG／WebP／GIF の画像のみ対応しています",
       "size": "1 ファイルあたり {{maxMB}}MB までです",
       "count": "一度に {{max}} 枚までです",
-      "assetCount": "このプロジェクトのアセット数の上限に達しました",
-      "storageWithLimit": "このプロジェクトの容量上限（{{maxMB}}MB）に達しました",
-      "storage": "このプロジェクトの容量上限に達しました"
+      "storageWithLimit": "アカウントの容量上限（{{maxMB}}MB）に達しました",
+      "storage": "アカウントの容量上限に達しました"
     },
     "partialRejected": "一部のファイルはアップロードされませんでした：{{reasons}}",
     "reasonSeparator": "、",
@@ -979,9 +979,7 @@
     "uploadedMetadataFailed": "{{count}} 件のアセットをアップロードしましたが、一部の情報が保存されていません。パネル内で再試行してください。",
     "closeWhileUploading": "画像をアップロード中です。完了してから閉じてください。",
     "quota": {
-      "count": "このプロジェクトはアセット数の上限に達しています。不要なアセットを削除してからアップロードしてください。",
-      "storage": "このプロジェクトは容量の上限{{limit}}に達しています。不要なアセットを削除してからアップロードしてください。",
-      "both": "このプロジェクトはアセット数と容量の上限{{limit}}に達しています。不要なアセットを削除してからアップロードしてください。",
+      "storage": "アカウントの容量が上限{{limit}}に達しています。不要なアセットを削除してからアップロードしてください。",
       "storageLimit": "（{{maxMB}}MB）"
     },
     "hint": {
@@ -2024,5 +2022,26 @@
   },
   "popover": {
     "close": "{{title}}を閉じる"
+  },
+  "quota": {
+    "title": "アカウントの利用枠",
+    "projects": "創作プロジェクト",
+    "storage": "ストレージ",
+    "profiles": "追加のペンネーム",
+    "count": "{{current}} / {{max}} 個",
+    "countUnlimited": "{{current}} 個 · 無制限",
+    "amount": "{{current}} / {{max}}",
+    "amountUnlimited": "{{current}} · 無制限",
+    "breakdownTitle": "プロジェクト別の使用量",
+    "columns": {
+      "project": "プロジェクト",
+      "assets": "アセット数",
+      "storage": "使用容量",
+      "share": "割合"
+    },
+    "errors": {
+      "load": "利用枠を読み込めませんでした。しばらくしてからもう一度お試しください。"
+    },
+    "other": "その他"
   }
 }

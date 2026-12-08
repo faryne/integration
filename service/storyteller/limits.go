@@ -22,18 +22,11 @@ const (
 	// 前檢查目前的專案數，達到上限就擋下來。（實際檢查讀 quotaFor，見下方。）
 	FreeMaxProjects = 3
 
-	// FreeMaxProjectAssetCount 是「每個專案」底下能上傳的資產（Asset）數量
-	// 上限。跟 FreeMaxProjectStorageBytes 是同一組保護：光看容量沒辦法擋
-	// 「上傳一堆很小的檔案」這種情況，兩個一起檢查。
-	FreeMaxProjectAssetCount = 100
-
-	// FreeMaxProjectStorageBytes 是「每個專案」底下所有 Asset 檔案大小加總
-	// 的上限，直接用 storyteller_assets.file_size 加總，不用另外量測。
+	// FreeMaxStorageBytes 是「每個帳號」能佔用的儲存空間上限：帳號底下所有未刪除
+	// 專案的 Asset 檔案大小（storyteller_assets.file_size）加總，不用另外量測。
 	//
-	// 這裡刻意只做「每專案」上限，不做「帳號總量」——帳號實際上限是
-	// FreeMaxProjects * FreeMaxProjectStorageBytes 這兩個常數相乘出來的結果，
-	// 不需要另外再查一次「這個使用者全部專案的 asset 加總」。
-	FreeMaxProjectStorageBytes = 100 * 1024 * 1024 // 100 MB
+	// 配額只看容量、不限制資產數量：數量再多，佔的空間一樣會被這個數字擋住。
+	FreeMaxStorageBytes = 500 * 1024 * 1024 // 500 MB
 
 	// ------------------------------------------------------------------
 	// 以下是已經規劃、但這一輪刻意不啟用的額度——先把常數跟設計意圖留在這裡，
@@ -61,10 +54,9 @@ const (
 // 取數字，不要直接讀 FreeXxx 常數——不然不設限帳號會在漏改的那個檢查點被擋下來。
 // 欄位型別跟各檢查點比對的計數型別一致（筆數 int64、容量 uint64），省掉到處轉型。
 type AccountQuota struct {
-	MaxProjects            int64
-	MaxProjectAssetCount   int64
-	MaxProjectStorageBytes uint64
-	MaxProfiles            int64
+	MaxProjects     int64
+	MaxStorageBytes uint64
+	MaxProfiles     int64
 }
 
 // 不設限帳號用的「實質無上限」數字。不用 0／-1 之類的特殊值，是為了讓後端檢查點
@@ -86,8 +78,8 @@ const (
 // planQuotas 是各方案的配額表。之後加付費方案：補一個 AccountPlan 常數、一組 ProXxx
 // 常數、這裡加一列，檢查點完全不用動。
 var planQuotas = map[AccountPlan]AccountQuota{
-	PlanFree:      {FreeMaxProjects, FreeMaxProjectAssetCount, FreeMaxProjectStorageBytes, FreeMaxProfiles},
-	PlanUnlimited: {unlimitedCount, unlimitedCount, unlimitedStorageBytes, unlimitedCount},
+	PlanFree:      {FreeMaxProjects, FreeMaxStorageBytes, FreeMaxProfiles},
+	PlanUnlimited: {unlimitedCount, unlimitedStorageBytes, unlimitedCount},
 }
 
 // unlimitedUserIDs 是不受任何帳號配額限制的帳號（storyteller_users.user_id）。
@@ -109,12 +101,20 @@ func planFor(userID uint64) AccountPlan {
 // 推導，檢查點才不會有「忘了先查方案、結果被當成免費帳號」的漏洞。
 func quotaFor(userID uint64) AccountQuota { return planQuotas[planFor(userID)] }
 
-// AccountLimits 給 GET /storyteller/limits 用：把目前使用者用得到的配額數字跟
-// 目前用量（僅專案數，帳號層級的部分）一次組好回傳。每個專案各自的
-// asset_count／asset_storage_bytes_used 已經在 Project() 的回傳裡，這裡不重複
-// 查，避免使用者專案一多，這支要一次查完所有專案用量而變慢。
+// accountStorageBytes 是這個帳號目前佔用的儲存空間，容量檢查點共用。
+func (s *Service) accountStorageBytes(userID uint64) (total uint64, err error) {
+	usages, err := s.repo.ProjectAssetUsages(userID)
+	for _, usage := range usages {
+		total += usage.StorageBytes
+	}
+	return total, err
+}
+
+// AccountLimits 給 GET /storyteller/limits 用：把目前使用者的配額上限、目前用量、
+// 各專案的用量明細一次組好回傳（額度頁、建立專案、上傳資產共用）。專案數與容量
+// 總量都從同一支 ProjectAssetUsages 的結果算出來，不另外查。
 func (s *Service) AccountLimits(userID uint64) (*storytellerModel.AccountLimitsOutput, error) {
-	projectCount, err := s.repo.ProjectCount(userID)
+	usages, err := s.repo.ProjectAssetUsages(userID)
 	if err != nil {
 		return nil, err
 	}
@@ -123,12 +123,17 @@ func (s *Service) AccountLimits(userID uint64) (*storytellerModel.AccountLimitsO
 		return nil, err
 	}
 	quota := quotaFor(userID)
-	return &storytellerModel.AccountLimitsOutput{
-		MaxProjects:            int(quota.MaxProjects),
-		CurrentProjects:        projectCount,
-		MaxProjectAssetCount:   int(quota.MaxProjectAssetCount),
-		MaxProjectStorageBytes: int64(quota.MaxProjectStorageBytes),
-		MaxProfiles:            int(quota.MaxProfiles),
-		CurrentProfiles:        profileCount,
-	}, nil
+	output := &storytellerModel.AccountLimitsOutput{
+		Unlimited:       planFor(userID) == PlanUnlimited,
+		MaxProjects:     int(quota.MaxProjects),
+		CurrentProjects: int64(len(usages)),
+		MaxStorageBytes: int64(quota.MaxStorageBytes),
+		MaxProfiles:     int(quota.MaxProfiles),
+		CurrentProfiles: profileCount,
+		Projects:        usages,
+	}
+	for _, usage := range usages {
+		output.CurrentStorageBytes += usage.StorageBytes
+	}
+	return output, nil
 }

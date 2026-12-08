@@ -17,6 +17,7 @@ import type { AlertColor } from "@mui/material";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { formatBytes } from "@/helpers/formatBytes.ts";
 import { CustomSnackbar } from "@/components/common/CustomSnackbar.tsx";
 import { StorytellerConfirmNameDialog } from "@/components/storyteller/StorytellerConfirmNameDialog.tsx";
 import { formatStorytellerDate } from "@/data/storytellerDate.ts";
@@ -44,12 +45,6 @@ export interface WorkspaceAssetInput {
   alt_text: string;
   description: string;
   metadata: Record<string, unknown>;
-}
-
-function formatAssetFileSize(size: number) {
-  if (size < 1024) return `${size} B`;
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
-  return `${(size / 1024 / 1024).toFixed(1)} MB`;
 }
 
 function MetadataRow({ label, value }: { label: string; value: ReactNode }) {
@@ -336,7 +331,7 @@ export function AssetDetailPanel({
           />
           <MetadataRow
             label={t("writer:assets.fileSize")}
-            value={formatAssetFileSize(asset.file_size)}
+            value={formatBytes(asset.file_size)}
           />
           {dimensionLabel && (
             <MetadataRow

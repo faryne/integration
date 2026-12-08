@@ -14,7 +14,6 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   useStorytellerAccountLimits,
-  useStorytellerProject,
   useUpdateStorytellerAsset,
   useUploadStorytellerAssets,
 } from "@/apis/storyteller.ts";
@@ -131,7 +130,6 @@ export function StorytellerAssetUploadDrawer({
   const { t } = useTranslation();
   const uploadAssets = useUploadStorytellerAssets(projectPublicId);
   const updateAsset = useUpdateStorytellerAsset(projectPublicId);
-  const { data: project } = useStorytellerProject(projectPublicId);
   const { data: accountLimits } = useStorytellerAccountLimits();
   const [items, setItems] = useState<UploadItem[]>([]);
   const itemsRef = useRef<UploadItem[]>([]);
@@ -142,23 +140,17 @@ export function StorytellerAssetUploadDrawer({
   const [closing, setClosing] = useState(false);
   const maxMB = Math.floor(STORYTELLER_IMAGE_PAGE_MAX_BYTES / 1024 / 1024);
 
-  // 專案的資產數量／容量上限——items 裡還沒 confirm 的檔案也要算進「已經打算用掉
-  // 的額度」，不然使用者可以在同一次抽屜工作階段裡分批選檔案繞過限制，選到後面
+  // 帳號的儲存空間上限——items 裡還沒 confirm 的檔案也要算進「已經打算用掉的
+  // 額度」，不然使用者可以在同一次抽屜工作階段裡分批選檔案繞過限制，選到後面
   // 才在 confirm 那一步被後端擋下來，體驗比在選擇當下就先擋掉還差。
   const stagedBytes = items.reduce((sum, item) => sum + item.file.size, 0);
-  const usedAssetCount = (project?.asset_count ?? 0) + items.length;
-  const usedStorageBytes = (project?.asset_storage_bytes_used ?? 0) + stagedBytes;
-  const maxAssetCount = accountLimits?.max_project_asset_count;
-  const maxStorageBytes = accountLimits?.max_project_storage_bytes;
-  const remainingAssetSlots =
-    maxAssetCount === undefined
-      ? Infinity
-      : Math.max(0, maxAssetCount - usedAssetCount);
+  const usedStorageBytes = (accountLimits?.current_storage_bytes ?? 0) + stagedBytes;
+  const maxStorageBytes = accountLimits?.max_storage_bytes;
   const remainingStorageBytes =
     maxStorageBytes === undefined
       ? Infinity
       : Math.max(0, maxStorageBytes - usedStorageBytes);
-  const quotaExceeded = remainingAssetSlots <= 0 || remainingStorageBytes <= 0;
+  const quotaExceeded = remainingStorageBytes <= 0;
   const maxStorageMB =
     maxStorageBytes !== undefined
       ? Math.floor(maxStorageBytes / 1024 / 1024)
@@ -266,38 +258,35 @@ export function StorytellerAssetUploadDrawer({
     const images = accepted.slice(0, STORYTELLER_IMAGE_PAGE_MAX_COUNT);
     const overCount = accepted.length > STORYTELLER_IMAGE_PAGE_MAX_COUNT;
 
-    // 專案的資產數量／容量上限也在選擇檔案這一刻先擋一次，不要等使用者選好、
+    // 帳號的儲存空間上限也在選擇檔案這一刻先擋一次，不要等使用者選好、
     // 填完 metadata 才在 confirm 那一步被後端拒絕——這裡只是先擋，後端才是
     // 真正權威的檢查（實際檔案大小要 S3 HeadObject 完才準）。
-    const withinAssetCount = images.slice(0, remainingAssetSlots);
-    const overAssetCount = images.length > withinAssetCount.length;
     let stagedForThisSelection = 0;
-    const withinStorage = withinAssetCount.filter((file) => {
+    const withinStorage = images.filter((file) => {
       if (stagedForThisSelection + file.size > remainingStorageBytes) {
         return false;
       }
       stagedForThisSelection += file.size;
       return true;
     });
-    const overStorage = withinAssetCount.length > withinStorage.length;
+    const overStorage = images.length > withinStorage.length;
     const finalImages = withinStorage;
 
     if (finalImages.length === 0) {
       onNotify(
-        overAssetCount || overStorage
+        overStorage
           ? t("web.assetUpload.errors.quotaReached")
           : t("web.assetUpload.errors.selectImage"),
         "error",
       );
       return;
     }
-    if (rejectedType || rejectedSize || overCount || overAssetCount || overStorage) {
+    if (rejectedType || rejectedSize || overCount || overStorage) {
       const reasons = [
         rejectedType && t("web.assetUpload.reasons.type"),
         rejectedSize && t("web.assetUpload.reasons.size", { maxMB }),
         overCount &&
           t("web.assetUpload.reasons.count", { max: STORYTELLER_IMAGE_PAGE_MAX_COUNT }),
-        overAssetCount && t("web.assetUpload.reasons.assetCount"),
         overStorage &&
           (maxStorageMB !== undefined
             ? t("web.assetUpload.reasons.storageWithLimit", { maxMB: maxStorageMB })
@@ -476,22 +465,13 @@ export function StorytellerAssetUploadDrawer({
         <Stack spacing={2} sx={{ p: 2, flex: 1, overflow: "auto" }}>
           {quotaExceeded && (
             <Alert severity="warning">
-              {/* 數量／容量哪一項滿了決定文案；容量上限有值才帶 MB */}
-              {t(
-                `web.assetUpload.quota.${
-                  remainingAssetSlots <= 0 && remainingStorageBytes <= 0
-                    ? "both"
-                    : remainingAssetSlots <= 0
-                      ? "count"
-                      : "storage"
-                }`,
-                {
-                  limit:
-                    maxStorageMB !== undefined
-                      ? t("web.assetUpload.quota.storageLimit", { maxMB: maxStorageMB })
-                      : "",
-                },
-              )}
+              {/* 容量上限有值才帶 MB */}
+              {t("web.assetUpload.quota.storage", {
+                limit:
+                  maxStorageMB !== undefined
+                    ? t("web.assetUpload.quota.storageLimit", { maxMB: maxStorageMB })
+                    : "",
+              })}
             </Alert>
           )}
           <StorytellerAssetDropzone

@@ -6,6 +6,7 @@ import (
 
 	storytellerModel "faryne.dev/model/entity/storyteller"
 	"gorm.io/gorm"
+	"gorm.io/plugin/dbresolver"
 )
 
 func (r *Repository) Assets(projectID uint64, collectionID *uint64, uncategorizedOnly bool, assetType, keyword string, offset, limit int) ([]storytellerModel.Asset, int64, error) {
@@ -237,18 +238,32 @@ func (r *Repository) AssetCollectionAssetCounts(collectionIDs []uint64) (map[uin
 
 // AssetProjectCounts 給工作台側邊欄「全部資產」「未分類」用，理由同
 // LoreProjectCounts——這兩個虛擬節點不對應任何一筆 AssetCollection 資料列。
-// totalBytes 是同一批 row 的 file_size 加總，順便給帳號配額檢查
-// （service/storyteller/limits.go）跟 Service.Project() 的用量顯示共用，
-// 不用另外為了配額檢查再開一支幾乎一樣的查詢。
-func (r *Repository) AssetProjectCounts(projectID uint64) (total int64, uncategorized int64, totalBytes uint64, err error) {
+func (r *Repository) AssetProjectCounts(projectID uint64) (total int64, uncategorized int64, err error) {
 	var row struct {
 		Total         int64
 		Uncategorized int64
-		TotalBytes    uint64
 	}
 	err = r.db.Model(&storytellerModel.Asset{}).
-		Select("COUNT(*) AS total, SUM(CASE WHEN collection_id IS NULL THEN 1 ELSE 0 END) AS uncategorized, COALESCE(SUM(file_size), 0) AS total_bytes").
+		Select("COUNT(*) AS total, SUM(CASE WHEN collection_id IS NULL THEN 1 ELSE 0 END) AS uncategorized").
 		Where("project_id = ? AND is_deleted = 0 AND deleted_at IS NULL", projectID).
 		Scan(&row).Error
-	return row.Total, row.Uncategorized, row.TotalBytes, err
+	return row.Total, row.Uncategorized, err
+}
+
+// ProjectAssetUsages 回傳這個帳號每個未刪除專案的資產數與佔用空間（沒有資產的專案
+// 也會列出，數字為 0），依佔用空間由大到小排。帳號容量配額檢查與額度頁共用這一支：
+// 帳號總量就是各列加總。
+//
+// 已刪除專案的資產不計入——使用者看不到也刪不掉，算進去會變成無法釋放的額度。
+// 強制走 primary：上傳確認是「剛寫完一筆就要讀總量」，讀到落後的 replica 會少算。
+func (r *Repository) ProjectAssetUsages(userID uint64) ([]storytellerModel.AccountProjectUsageOutput, error) {
+	rows := []storytellerModel.AccountProjectUsageOutput{}
+	err := r.db.Clauses(dbresolver.Write).Table("storyteller_projects AS p").
+		Select("p.public_id, p.name, COUNT(a.id) AS asset_count, COALESCE(SUM(a.file_size), 0) AS storage_bytes").
+		Joins("LEFT JOIN storyteller_assets AS a ON a.user_id = p.user_id AND a.project_id = p.id AND a.is_deleted = 0 AND a.deleted_at IS NULL").
+		Where("p.user_id = ? AND p.deleted_at IS NULL", userID).
+		Group("p.id").
+		Order("storage_bytes DESC, p.id DESC").
+		Scan(&rows).Error
+	return rows, err
 }

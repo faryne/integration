@@ -273,7 +273,7 @@ export function useStorytellerProjects() {
   });
 }
 
-// 帳號配額快照（目前可建立的專案數、每個專案的資產數量／容量上限）。額度變更
+// 帳號配額快照（專案數、帳號儲存空間、額外筆名的上限與用量，含各專案明細）。額度變更
 // 不頻繁，staleTime 拉長一點，不用每次切頁都重打；建立專案／上傳資產成功後
 // 各自的 mutation 會手動 invalidate 這個 query key，確保用量即時更新。
 export function useStorytellerAccountLimits() {

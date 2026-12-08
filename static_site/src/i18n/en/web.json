@@ -227,13 +227,14 @@
       "blocks": "Blocked users",
       "agent": "Skills",
       "apikey": "API keys",
-      "usage": "Usage",
+      "usage": "Agent usage",
       "pat": "Personal Access Token",
       "oauth": "OAuth Token",
       "mcp": "MCP connection",
       "activity": "Activity",
       "favorites": "Following",
-      "profile": "My profile"
+      "profile": "My profile",
+      "quota": "Quota"
     },
     "groups": {
       "workspace": "Workspace",
@@ -961,7 +962,7 @@
     "saved": "Saved",
     "saveFailed": "Save failed",
     "errors": {
-      "quotaReached": "This project has reached its asset count or storage limit. Delete assets you no longer need before uploading.",
+      "quotaReached": "Your account has reached its storage limit. Delete assets you no longer need before uploading.",
       "selectImage": "Please choose image files.",
       "upload": "Asset upload failed. Please try again later."
     },
@@ -969,9 +970,8 @@
       "type": "only JPEG, PNG, WebP or GIF images are accepted",
       "size": "each file must be under {{maxMB}}MB",
       "count": "up to {{max}} files at a time",
-      "assetCount": "the project's asset count limit was reached",
-      "storageWithLimit": "the project's storage limit ({{maxMB}}MB) was reached",
-      "storage": "the project's storage limit was reached"
+      "storageWithLimit": "your account's storage limit ({{maxMB}}MB) was reached",
+      "storage": "your account's storage limit was reached"
     },
     "partialRejected": "Some files weren't uploaded: {{reasons}}",
     "reasonSeparator": "; ",
@@ -979,9 +979,7 @@
     "uploadedMetadataFailed": "Uploaded {{count}} assets, but some details weren't saved. Retry in the panel.",
     "closeWhileUploading": "Images are still uploading. Please wait until they finish.",
     "quota": {
-      "count": "This project has reached its asset count limit. Delete assets you no longer need before uploading.",
-      "storage": "This project has reached its storage limit{{limit}}. Delete assets you no longer need before uploading.",
-      "both": "This project has reached its asset count and storage limits{{limit}}. Delete assets you no longer need before uploading.",
+      "storage": "Your account has reached its storage limit{{limit}}. Delete assets you no longer need before uploading.",
       "storageLimit": " ({{maxMB}}MB)"
     },
     "hint": {
@@ -2024,5 +2022,26 @@
   },
   "popover": {
     "close": "Close {{title}}"
+  },
+  "quota": {
+    "title": "Account quota",
+    "projects": "Projects",
+    "storage": "Storage",
+    "profiles": "Additional pen names",
+    "count": "{{current}} / {{max}}",
+    "countUnlimited": "{{current}} · Unlimited",
+    "amount": "{{current}} / {{max}}",
+    "amountUnlimited": "{{current}} · Unlimited",
+    "breakdownTitle": "Usage by project",
+    "columns": {
+      "project": "Project",
+      "assets": "Assets",
+      "storage": "Storage used",
+      "share": "Share"
+    },
+    "errors": {
+      "load": "Couldn't load your quota. Try again later."
+    },
+    "other": "Other"
   }
 }

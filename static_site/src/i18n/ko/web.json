@@ -227,13 +227,14 @@
       "blocks": "차단 목록",
       "agent": "Skill",
       "apikey": "API 키",
-      "usage": "사용량",
+      "usage": "Agent 사용량",
       "pat": "Personal Access Token",
       "oauth": "OAuth Token",
       "mcp": "MCP 연결",
       "activity": "활동 기록",
       "favorites": "팔로잉",
-      "profile": "내 프로필"
+      "profile": "내 프로필",
+      "quota": "할당량"
     },
     "groups": {
       "workspace": "작업 공간",
@@ -961,7 +962,7 @@
     "saved": "저장됨",
     "saveFailed": "저장 실패",
     "errors": {
-      "quotaReached": "이 프로젝트는 에셋 개수 또는 용량 한도에 도달했습니다. 필요 없는 에셋을 삭제한 뒤 업로드하세요.",
+      "quotaReached": "계정 용량이 한도에 도달했습니다. 필요 없는 에셋을 삭제한 뒤 업로드하세요.",
       "selectImage": "이미지 파일을 선택하세요.",
       "upload": "에셋을 업로드하지 못했습니다. 잠시 후 다시 시도하세요."
     },
@@ -969,9 +970,8 @@
       "type": "JPEG／PNG／WebP／GIF 이미지만 지원합니다",
       "size": "파일당 {{maxMB}}MB를 넘을 수 없습니다",
       "count": "한 번에 최대 {{max}}장까지입니다",
-      "assetCount": "이 프로젝트의 에셋 개수 한도에 도달했습니다",
-      "storageWithLimit": "이 프로젝트의 용량 한도({{maxMB}}MB)에 도달했습니다",
-      "storage": "이 프로젝트의 용량 한도에 도달했습니다"
+      "storageWithLimit": "계정 용량 한도({{maxMB}}MB)에 도달했습니다",
+      "storage": "계정 용량 한도에 도달했습니다"
     },
     "partialRejected": "일부 파일이 업로드되지 않았습니다: {{reasons}}",
     "reasonSeparator": ", ",
@@ -979,9 +979,7 @@
     "uploadedMetadataFailed": "에셋 {{count}}개를 업로드했지만 일부 정보가 저장되지 않았습니다. 패널에서 다시 시도하세요.",
     "closeWhileUploading": "이미지를 업로드하는 중입니다. 완료된 뒤 닫아 주세요.",
     "quota": {
-      "count": "이 프로젝트는 에셋 개수 한도에 도달했습니다. 필요 없는 에셋을 삭제한 뒤 업로드하세요.",
-      "storage": "이 프로젝트는 용량 한도{{limit}}에 도달했습니다. 필요 없는 에셋을 삭제한 뒤 업로드하세요.",
-      "both": "이 프로젝트는 에셋 개수와 용량 한도{{limit}}에 도달했습니다. 필요 없는 에셋을 삭제한 뒤 업로드하세요.",
+      "storage": "계정 용량이 한도{{limit}}에 도달했습니다. 필요 없는 에셋을 삭제한 뒤 업로드하세요.",
       "storageLimit": "({{maxMB}}MB)"
     },
     "hint": {
@@ -2024,5 +2022,26 @@
   },
   "popover": {
     "close": "{{title}} 닫기"
+  },
+  "quota": {
+    "title": "계정 할당량",
+    "projects": "창작 프로젝트",
+    "storage": "저장 공간",
+    "profiles": "추가 필명",
+    "count": "{{current}} / {{max}}개",
+    "countUnlimited": "{{current}}개 · 무제한",
+    "amount": "{{current}} / {{max}}",
+    "amountUnlimited": "{{current}} · 무제한",
+    "breakdownTitle": "프로젝트별 사용량",
+    "columns": {
+      "project": "프로젝트",
+      "assets": "에셋 수",
+      "storage": "사용 용량",
+      "share": "비율"
+    },
+    "errors": {
+      "load": "할당량을 불러오지 못했습니다. 잠시 후 다시 시도하세요."
+    },
+    "other": "기타"
   }
 }

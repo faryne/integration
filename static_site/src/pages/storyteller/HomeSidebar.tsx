@@ -1,6 +1,7 @@
 import AutoStoriesIcon from "@mui/icons-material/AutoStories";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import CableIcon from "@mui/icons-material/Cable";
+import DataUsageOutlinedIcon from "@mui/icons-material/DataUsageOutlined";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import KeyIcon from "@mui/icons-material/Key";
@@ -45,6 +46,7 @@ const tabIcons: Record<StorytellerHomeTab, ReactNode> = {
   oauth: <VerifiedUserOutlinedIcon fontSize="small" />,
   mcp: <CableIcon fontSize="small" />,
   activity: <HistoryOutlinedIcon fontSize="small" />,
+  quota: <DataUsageOutlinedIcon fontSize="small" />,
   favorites: <FavoriteIcon fontSize="small" />,
   profile: <PersonIcon fontSize="small" />,
 };
