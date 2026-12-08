@@ -5,11 +5,14 @@ LOG_FILE ?= ./apidev.log
 BUILD_VERSION ?= $(shell date '+%Y-%m-%d.%H%M%S')
 GO_LDFLAGS := -X main.buildVersion=$(BUILD_VERSION)
 
+# rsync 加 --progress：傳 binary 時顯示百分比、速度與剩餘時間。
+# 不用 -P（等於 --partial --progress）：傳到一半中斷會在主機留下不完整的執行檔。
+# 也不用 --info=progress2：macOS 內建的 rsync（openrsync）不支援。
 build-linux:
-	GOOS=linux GOARCH=amd64 go build -ldflags "$(GO_LDFLAGS)" -o apidev . && rsync -av apidev makefile ubuntu@nekomimi.maid.tw:~/server-apidev && rm apidev
+	GOOS=linux GOARCH=amd64 go build -ldflags "$(GO_LDFLAGS)" -o apidev . && rsync -av --progress apidev makefile ubuntu@nekomimi.maid.tw:~/server-apidev && rm apidev
 
 build-linux-arm:
-	GOOS=linux GOARCH=arm64 go build -ldflags "$(GO_LDFLAGS)" -o apidev-arm64 . && rsync -av apidev-arm64 makefile ubuntu@nekomimi.maid.tw:~/server-apidev && rm apidev-arm64
+	GOOS=linux GOARCH=arm64 go build -ldflags "$(GO_LDFLAGS)" -o apidev-arm64 . && rsync -av --progress apidev-arm64 makefile ubuntu@nekomimi.maid.tw:~/server-apidev && rm apidev-arm64
 
 build-frontend:
 	cd static_site; \
