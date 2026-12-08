@@ -47,8 +47,8 @@ func (s *Service) CreateAuthorProfile(userID uint64, input storytellerModel.Auth
 	if err != nil {
 		return nil, err
 	}
-	if count >= int64(FreeMaxProfiles) {
-		return nil, fmt.Errorf("額外筆名數量已達上限（%d 個）", FreeMaxProfiles)
+	if maxProfiles := quotaFor(userID).MaxProfiles; count >= maxProfiles {
+		return nil, fmt.Errorf("額外筆名數量已達上限（%d 個）", maxProfiles)
 	}
 	row := &storytellerModel.AuthorProfile{
 		UserID:           userID,

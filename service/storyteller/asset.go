@@ -141,8 +141,8 @@ func (s *Service) PresignAssetUpload(ctx context.Context, userID uint64, project
 	if err != nil {
 		return nil, err
 	}
-	if existingCount+int64(len(input.Files)) > FreeMaxProjectAssetCount {
-		return nil, fmt.Errorf("這個專案的資產數量已達上限（%d 個），請刪除不需要的資產後再上傳", FreeMaxProjectAssetCount)
+	if maxCount := quotaFor(project.UserID).MaxProjectAssetCount; existingCount+int64(len(input.Files)) > maxCount {
+		return nil, fmt.Errorf("這個專案的資產數量已達上限（%d 個），請刪除不需要的資產後再上傳", maxCount)
 	}
 	client, err := initS3Client(ctx)
 	if err != nil {
@@ -285,17 +285,19 @@ func (s *Service) ConfirmAssetUpload(userID uint64, projectPublicID string, inpu
 	if err != nil {
 		return nil, err
 	}
-	if existingCount+1 > FreeMaxProjectAssetCount {
+	// 配額跟著專案擁有者走（不是看誰在操作），之後開放協作者上傳也不會算錯人
+	quota := quotaFor(project.UserID)
+	if existingCount+1 > quota.MaxProjectAssetCount {
 		deleteStorytellerPendingObject(ctx, client, key,
 			zap.String("reason", "asset_upload_quota_count_exceeded"),
 		)
-		return nil, fmt.Errorf("這個專案的資產數量已達上限（%d 個），請刪除不需要的資產後再上傳", FreeMaxProjectAssetCount)
+		return nil, fmt.Errorf("這個專案的資產數量已達上限（%d 個），請刪除不需要的資產後再上傳", quota.MaxProjectAssetCount)
 	}
-	if existingBytes+fileSize > FreeMaxProjectStorageBytes {
+	if existingBytes+fileSize > quota.MaxProjectStorageBytes {
 		deleteStorytellerPendingObject(ctx, client, key,
 			zap.String("reason", "asset_upload_quota_storage_exceeded"),
 		)
-		return nil, fmt.Errorf("這個專案的資產容量已達上限（%d MB），請刪除不需要的資產後再上傳", FreeMaxProjectStorageBytes/1024/1024)
+		return nil, fmt.Errorf("這個專案的資產容量已達上限（%d MB），請刪除不需要的資產後再上傳", quota.MaxProjectStorageBytes/1024/1024)
 	}
 	metadata := normalizeAssetMetadata(input.Metadata)
 	if err := fillImageSizeMetadata(ctx, client, key, metadata); err != nil {
@@ -411,13 +413,13 @@ func (s *Service) ConfirmAssetReplace(userID uint64, projectPublicID, assetPubli
 	} else {
 		usageExcludingCurrentFile = 0
 	}
-	if usageExcludingCurrentFile+fileSize > FreeMaxProjectStorageBytes {
+	if maxBytes := quotaFor(project.UserID).MaxProjectStorageBytes; usageExcludingCurrentFile+fileSize > maxBytes {
 		deleteStorytellerPendingObject(ctx, client, key,
 			zap.String("reason", "asset_replace_quota_storage_exceeded"),
 			zap.Uint64("asset_id", asset.ID),
 			zap.String("asset_public_id", asset.PublicID),
 		)
-		return nil, fmt.Errorf("這個專案的資產容量已達上限（%d MB），請刪除不需要的資產後再替換", FreeMaxProjectStorageBytes/1024/1024)
+		return nil, fmt.Errorf("這個專案的資產容量已達上限（%d MB），請刪除不需要的資產後再替換", maxBytes/1024/1024)
 	}
 	metadata := storytellerModel.AssetMetadata{}
 	if err := fillImageSizeMetadata(ctx, client, key, metadata); err != nil {
