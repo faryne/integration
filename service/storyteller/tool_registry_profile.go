@@ -47,7 +47,7 @@ func storytellerProfileMCPOnlyToolSpecs() []ToolSpec {
 				if err != nil {
 					return nil, err
 				}
-				result := map[string]interface{}{"profiles": profilesForMCP(extras), "max_profiles": FreeMaxProfiles}
+				result := map[string]interface{}{"profiles": profilesForMCP(extras), "max_profiles": quotaFor(userID).MaxProfiles}
 				self, err := service.repo.UserProfile(userID)
 				if err != nil && !repository.IsRecordNotFound(err) {
 					return nil, err

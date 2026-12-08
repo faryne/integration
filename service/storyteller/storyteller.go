@@ -217,8 +217,8 @@ func (s *Service) CreateProject(userID uint64, input storytellerModel.ProjectReq
 	if err != nil {
 		return nil, err
 	}
-	if projectCount >= FreeMaxProjects {
-		return nil, fmt.Errorf("已達專案數量上限（%d 個），請刪除舊專案後再建立新的", FreeMaxProjects)
+	if maxProjects := quotaFor(userID).MaxProjects; projectCount >= maxProjects {
+		return nil, fmt.Errorf("已達專案數量上限（%d 個），請刪除舊專案後再建立新的", maxProjects)
 	}
 	slug, err := s.uniqueProjectSlug(userID, safeProjectSlug(input.Name), 0)
 	if err != nil {
