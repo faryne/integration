@@ -67,6 +67,9 @@ type NotificationPayload struct {
 	CommentExcerpt string             `json:"comment_excerpt,omitempty"`
 	ParentExcerpt  string             `json:"parent_excerpt,omitempty"`
 	Posts          []NotificationPost `json:"posts,omitempty"`
+	// 討論版（discussion.*）：所在的討論串；前端用它跟作品欄位組出「前往討論」的連結
+	DiscussionPublicID string `json:"discussion_public_id,omitempty"`
+	DiscussionTitle    string `json:"discussion_title,omitempty"`
 	// Deleted 不存 DB：輸出時發現貼文或留言已刪除才設為 true，前端改顯示「已刪除」、不給連結
 	Deleted bool `json:"deleted,omitempty"`
 	// DeleteReason：動態／留言通知是輸出時才判斷（不存 DB），已刪除且是站方移除時帶理由 slug（貼文優先於留言）；

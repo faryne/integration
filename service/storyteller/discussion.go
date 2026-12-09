@@ -250,11 +250,6 @@ func normalizeDiscussionThread(title, body string) (string, string, error) {
 	return title, body, err
 }
 
-// notifyDiscussion 是討論版通知的接口：v1 依決定先不發任何通知，之後補實作時只改這裡
-// （開串通知作者、回覆通知發串者與被回覆的人等規則見規格文件）。
-func (s *Service) notifyDiscussion(_ *storytellerModel.DiscussionThread, _ *storytellerModel.Comment) {
-}
-
 func (s *Service) CreateDiscussionThread(viewerID uint64, projectPublicID, shareToken string, input storytellerModel.DiscussionThreadRequest) (*storytellerModel.DiscussionThreadOutput, error) {
 	project, err := s.discussionProject(projectPublicID, shareToken, viewerID)
 	if err != nil {
@@ -289,7 +284,7 @@ func (s *Service) CreateDiscussionThread(viewerID uint64, projectPublicID, share
 	if err := s.repo.CreateDiscussionThread(row); err != nil {
 		return nil, err
 	}
-	s.notifyDiscussion(row, nil)
+	s.notifyDiscussion(project, row, nil, nil, nil)
 	return &storytellerModel.DiscussionThreadOutput{PublicID: row.PublicID, Title: row.Title}, nil
 }
 
@@ -420,6 +415,6 @@ func (s *Service) CreateDiscussionComment(viewerID uint64, threadPublicID, share
 	if err := s.repo.TouchDiscussionThread(thread.ID); err != nil {
 		return nil, err
 	}
-	s.notifyDiscussion(thread, row)
+	s.notifyDiscussion(project, thread, row, parent, replyTo)
 	return &storytellerModel.CommentOutput{PublicID: row.PublicID}, nil
 }

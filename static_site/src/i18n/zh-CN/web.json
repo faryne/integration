@@ -1289,7 +1289,9 @@
       "postedMany": " 发了 {{count}} 条新动态",
       "repliedToYou": " 回复了你的评论",
       "commentedPenName": " 评论了你的笔名 {{name}} 的动态",
-      "commented": " 评论了你的动态"
+      "commented": " 评论了你的动态",
+      "discussionCreated": " 在《{{project}}》开了新讨论「{{title}}」",
+      "discussionCommented": " 回复了你的讨论「{{title}}」"
     },
     "detail": {
       "notFound": "找不到这条通知",
@@ -1324,7 +1326,8 @@
         "goRevoke": "前往撤销授权",
         "goDeleteToken": "前往删除 Token",
         "viewActivity": "查看活动记录"
-      }
+      },
+      "openDiscussion": "前往讨论"
     },
     "post": {
       "postsDeleted": "这些动态已经删除。",

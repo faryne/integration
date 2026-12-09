@@ -31,6 +31,7 @@ import {
   CommentNotificationBody,
   PostedNotificationBody,
 } from "./StorytellerNotificationPost.tsx";
+import { DiscussionNotificationBody } from "./StorytellerNotificationDiscussion.tsx";
 import {
   NotificationLeading,
   NotificationTags,
@@ -144,6 +145,8 @@ function NotificationBody({
       return <CommentNotificationBody n={n} />;
     case "moderation":
       return <ModerationBody n={n} />;
+    case "discussion":
+      return <DiscussionNotificationBody n={n} />;
     default:
       return <GenericBody n={n} />;
   }

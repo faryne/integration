@@ -1289,7 +1289,9 @@
       "postedMany": " 發了 {{count}} 則新動態",
       "repliedToYou": " 回覆了你的留言",
       "commentedPenName": " 留言了你的筆名 {{name}} 的貼文",
-      "commented": " 留言了你的貼文"
+      "commented": " 留言了你的貼文",
+      "discussionCreated": " 在《{{project}}》開了新討論「{{title}}」",
+      "discussionCommented": " 回覆了你的討論「{{title}}」"
     },
     "detail": {
       "notFound": "找不到這則通知",
@@ -1324,7 +1326,8 @@
         "goRevoke": "前往撤銷授權",
         "goDeleteToken": "前往刪除 Token",
         "viewActivity": "查看活動紀錄"
-      }
+      },
+      "openDiscussion": "前往討論"
     },
     "post": {
       "postsDeleted": "這些動態已經刪除。",

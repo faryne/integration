@@ -10,6 +10,7 @@ import {
   removedByStaffText,
 } from "@/helpers/moderationReasons.ts";
 import { steamloomPath } from "@/helpers/steamloom.ts";
+import { readerDiscussionsPath } from "@/helpers/storytellerReaderPaths.ts";
 import type {
   StorytellerNotification,
   StorytellerNotificationKindDefinition,
@@ -32,6 +33,7 @@ const knownViews: StorytellerNotificationView[] = [
   "posted",
   "comment",
   "moderation",
+  "discussion",
 ];
 
 // 前端只依「呈現方式」分支，不寫死 kind；註冊表查不到或 view 不認識的一律當 generic
@@ -152,6 +154,22 @@ export function notificationHeadline(
         sub: p.deleted
           ? deletedText("comment", p.delete_reason)
           : t("web.notification.quote", { text: p.comment_excerpt ?? "" }),
+      };
+    case "discussion":
+      return {
+        actor: notificationActorName(n),
+        text:
+          n.kind === "discussion.created"
+            ? t("web.notification.headline.discussionCreated", {
+                project: p.project_name,
+                title: p.discussion_title,
+              })
+            : n.kind === "discussion.replied"
+              ? t("web.notification.headline.repliedToYou")
+              : t("web.notification.headline.discussionCommented", {
+                  title: p.discussion_title,
+                }),
+        sub: t("web.notification.quote", { text: p.body ?? "" }),
       };
     case "moderation":
       // 標題是後端寫入的「你的留言已由站方移除」，原因依 slug 在前端對照
@@ -285,6 +303,14 @@ export function notificationDaysLeft(n: StorytellerNotification) {
 
 export const notificationPath = (publicId?: string) =>
   steamloomPath(publicId ? `my/notifications/${publicId}` : "my/notifications");
+
+// 討論版通知要去的地方：作品的討論分頁，帶 thread 參數讓那一串自動展開
+export function notificationDiscussionPath(n: StorytellerNotification) {
+  const projectPath = notificationProjectPath(n);
+  return projectPath && n.payload.discussion_public_id
+    ? `${readerDiscussionsPath(projectPath)}?thread=${encodeURIComponent(n.payload.discussion_public_id)}`
+    : null;
+}
 
 export function notificationProjectPath(n: StorytellerNotification) {
   const { project_public_id, project_slug } = n.payload;

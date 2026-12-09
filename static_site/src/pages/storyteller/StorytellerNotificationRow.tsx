@@ -1,3 +1,4 @@
+import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
 import GavelOutlinedIcon from "@mui/icons-material/GavelOutlined";
 import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import AutoStoriesOutlinedIcon from "@mui/icons-material/AutoStoriesOutlined";
@@ -48,6 +49,7 @@ const viewIcons: Record<StorytellerNotificationView, ReactNode> = {
   posted: <DynamicFeedOutlinedIcon fontSize="small" />,
   comment: <ChatBubbleOutlineIcon fontSize="small" />,
   moderation: <GavelOutlinedIcon fontSize="small" />,
+  discussion: <ForumOutlinedIcon fontSize="small" />,
 };
 
 const viewColor = (theme: Theme, view: StorytellerNotificationView) =>
