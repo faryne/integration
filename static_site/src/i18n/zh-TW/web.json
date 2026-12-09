@@ -1082,7 +1082,8 @@
     "sort": {
       "latest": "最新回覆",
       "newest": "最新發起"
-    }
+    },
+    "threadDeleted": "這個討論串已刪除。"
   },
   "social": {
     "deletedUser": "已不存在的使用者",

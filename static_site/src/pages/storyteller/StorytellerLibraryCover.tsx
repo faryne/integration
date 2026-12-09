@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
-import { storytellerReaderPath } from "@/data/storyteller.ts";
+import { storytellerReaderEntryPath } from "@/data/storyteller.ts";
 import { storytellerCoverObjectPosition } from "@/helpers/storytellerCover.ts";
 import type { StorytellerProject } from "@/types/storyteller.ts";
 
@@ -14,7 +14,7 @@ export function StorytellerLibraryCover({
   return (
     <Box
       component={RouterLink}
-      to={storytellerReaderPath(project)}
+      to={storytellerReaderEntryPath(project)}
       aria-label={project.name}
       sx={{
         display: "block",

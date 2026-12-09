@@ -20,7 +20,7 @@ import { useStorytellerLibraryBookmarks } from "@/apis/storyteller/readerHome.ts
 import { CustomEmptyState } from "@/components/common/CustomEmptyState.tsx";
 import { CustomSnackbar } from "@/components/common/CustomSnackbar.tsx";
 import { StorytellerMascotDialog } from "@/components/storyteller/StorytellerMascotDialog.tsx";
-import { storytellerReaderPath } from "@/data/storyteller.ts";
+import { storytellerReaderEntryPath } from "@/data/storyteller.ts";
 import { readerStoryPath } from "@/helpers/storytellerReaderPaths.ts";
 import { StorytellerLibraryCover } from "@/pages/storyteller/StorytellerLibraryCover.tsx";
 import { StorytellerLoading } from "@/pages/storyteller/StorytellerShell.tsx";
@@ -44,7 +44,7 @@ function BookmarkGroup({
   const deleteBookmark = useDeleteStorytellerStoryBookmark(project.public_id);
   const [removing, setRemoving] =
     useState<StorytellerStoryBookmarkWithStory | null>(null);
-  const basePath = storytellerReaderPath(project);
+  const basePath = storytellerReaderEntryPath(project);
 
   return (
     <Paper variant="outlined" sx={{ borderRadius: 1 }}>
@@ -74,12 +74,16 @@ function BookmarkGroup({
         const pageDeleted = isImage && (bookmark.page_sort ?? -1) < 0;
         const stale =
           !isImage && bookmark.story_version_id !== bookmark.latest_story_version_id;
-        // 圖像書籤用網址的 # 直接開到那一頁；文字書籤只能開到那一話，
-        // 精確的行要進閱讀頁後從側欄的書籤點（閱讀頁目前只能在頁內跳行）
+        // 圖像書籤用網址的 # 直接開到那一頁；文字書籤帶 ?line=行號，閱讀頁會捲到那一行
+        // （見 useReaderBookmarkTarget）。內容改過的書籤再帶 v=當時的版本，行號才對得上
         const storyPath = readerStoryPath(basePath, bookmark.story_public_id);
         const target = isImage
           ? `${storyPath}#${encodeURIComponent(bookmark.line_id)}`
-          : storyPath;
+          : `${storyPath}?line=${encodeURIComponent(bookmark.line_id)}${
+              stale && bookmark.story_version_id
+                ? `&v=${bookmark.story_version_id}`
+                : ""
+            }`;
         return (
           <Box key={bookmark.id}>
             <Divider />

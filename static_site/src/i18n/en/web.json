@@ -1082,7 +1082,8 @@
     "sort": {
       "latest": "Latest reply",
       "newest": "Newest"
-    }
+    },
+    "threadDeleted": "This discussion has been deleted."
   },
   "social": {
     "deletedUser": "Deleted user",

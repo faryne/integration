@@ -1,5 +1,6 @@
 import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
 import {
+  Alert,
   Box,
   Button,
   Chip,
@@ -11,7 +12,8 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
-import { useDiscussionThreads } from "@/apis/storyteller.ts";
+import axios from "axios";
+import { useDiscussionThread, useDiscussionThreads } from "@/apis/storyteller.ts";
 import { LoginPromptDialog } from "@/components/auth/LoginPromptDialog.tsx";
 import { CustomEmptyState } from "@/components/common/CustomEmptyState.tsx";
 import { CustomSnackbar } from "@/components/common/CustomSnackbar.tsx";
@@ -47,9 +49,29 @@ export function ReaderDiscussionBoard({
   });
   const threads = query.data?.pages.flatMap((page) => page.items) ?? [];
   const viewer = query.data?.pages[0]?.viewer;
+  // 從通知或分享連結帶 ?thread= 進來、但那一串不在列表上：另外查一次這一串，
+  // 查不到（404）就是已經被刪除，要明講，不然讀者只會看到一個沒有展開任何東西的列表
+  const linkedThreadId = searchParams.get("thread") ?? undefined;
+  const linkedMissing =
+    Boolean(linkedThreadId) &&
+    !query.isLoading &&
+    !threads.some((thread) => thread.public_id === linkedThreadId);
+  const linkedThread = useDiscussionThread(
+    linkedMissing ? linkedThreadId : undefined,
+    context.share,
+  );
+  const linkedDeleted =
+    linkedMissing &&
+    axios.isAxiosError(linkedThread.error) &&
+    linkedThread.error.response?.status === 404;
 
   return (
     <Stack spacing={1.5}>
+      {linkedDeleted && (
+        <Alert severity="warning" variant="outlined">
+          {t("web.discussion.threadDeleted")}
+        </Alert>
+      )}
       <Stack
         direction="row"
         justifyContent="space-between"

@@ -1,6 +1,7 @@
 import i18n from "i18next";
 import {
   readerProjectBasePath,
+  readerShareBasePath,
   readerStoryPath,
 } from "@/helpers/storytellerReaderPaths.ts";
 
@@ -69,6 +70,19 @@ export function storytellerReaderPath(project: {
   slug: string;
 }) {
   return readerProjectBasePath(`${project.public_id}-${project.slug}`);
+}
+
+// 讀者從自己的列表（書架、書籤總覽）進作品的入口：僅限連結的作品沒有分享 token 進不去，
+// 所以走分享連結；其餘走一般的作品網址。章節、討論等子路徑兩種入口底下都一樣。
+export function storytellerReaderEntryPath(project: {
+  public_id: string;
+  slug: string;
+  visibility?: string;
+  share_token?: string;
+}) {
+  return project.visibility === "unlisted" && project.share_token
+    ? readerShareBasePath(project.share_token)
+    : storytellerReaderPath(project);
 }
 
 // storytellerSearchResultPath 組出搜尋結果單篇作品的閱讀連結；文字故事與圖像作品共用 story/:id。

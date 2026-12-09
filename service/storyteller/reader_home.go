@@ -13,10 +13,27 @@ import (
 // libraryAuthorExcerptRunes 是作者列上貼文摘要的長度上限。
 const libraryAuthorExcerptRunes = 120
 
-// libraryReadable：書架只列讀者點下去真的能讀的作品。
-// 僅限連結（unlisted）要帶分享 token 才進得去，書架給不出能用的連結，所以跟私人一樣不列。
-func libraryReadable(project *storytellerModel.Project) bool {
-	return project.DeletedAt == nil && !project.IsDeleted && project.Visibility == storytellerModel.ProjectVisibilityPublic
+// libraryReadable：書架與書籤總覽只列讀者點下去真的能讀的作品。
+//   - 公開作品：一律可以。
+//   - 僅限連結（unlisted）：要追蹤中才列——追蹤是從分享連結進去按的，代表讀者本來就有連結；
+//     只是讀過、沒追蹤的不列，避免光靠閱讀紀錄就把僅限連結的作品攤在列表上。
+//   - 私人、已刪除：不列。
+func libraryReadable(project *storytellerModel.Project, followed bool) bool {
+	if project.DeletedAt != nil || project.IsDeleted {
+		return false
+	}
+	return project.Visibility == storytellerModel.ProjectVisibilityPublic ||
+		(followed && project.Visibility == storytellerModel.ProjectVisibilityUnlisted)
+}
+
+// libraryProjectOutputs 組書架／書籤總覽用的作品卡資訊。列表只需要名稱、封面、作者這些，
+// 把 projectOutputs 順帶撈出來的整份章節（含內文）拿掉，回應才不會跟著作品數與篇幅膨脹。
+func (s *Service) libraryProjectOutputs(projects []storytellerModel.Project) ([]storytellerModel.ProjectOutput, error) {
+	outputs, err := s.projectOutputs(projects, false)
+	for i := range outputs {
+		outputs[i].Stories, outputs[i].Volumes = nil, nil
+	}
+	return outputs, err
 }
 
 // LibraryWorks 回傳書架的作品列：追蹤中的作品與讀過的作品的聯集，一部一列。
@@ -34,9 +51,10 @@ func (s *Service) LibraryWorks(userID uint64) ([]storytellerModel.LibraryWorkOut
 	projects := make([]storytellerModel.Project, 0, len(followed))
 	isFollowed := map[uint64]bool{}
 	seen := map[uint64]bool{}
+	// 自己的作品一律不進自己的書架（就算追蹤了，或用閱讀頁校稿留下閱讀紀錄）
 	for i := range followed {
 		seen[followed[i].ID] = true
-		if libraryReadable(&followed[i]) {
+		if followed[i].UserID != userID && libraryReadable(&followed[i], true) {
 			isFollowed[followed[i].ID] = true
 			projects = append(projects, followed[i])
 		}
@@ -55,8 +73,7 @@ func (s *Service) LibraryWorks(userID uint64) ([]storytellerModel.LibraryWorkOut
 		return nil, err
 	}
 	for i := range extras {
-		// 自己的作品不進自己的書架：作者用閱讀頁校稿也會留下閱讀紀錄
-		if libraryReadable(&extras[i]) && extras[i].UserID != userID {
+		if extras[i].UserID != userID && libraryReadable(&extras[i], false) {
 			projects = append(projects, extras[i])
 		}
 	}
@@ -73,7 +90,7 @@ func (s *Service) LibraryWorks(userID uint64) ([]storytellerModel.LibraryWorkOut
 	for _, story := range stories {
 		storiesByProject[story.ProjectID] = append(storiesByProject[story.ProjectID], story)
 	}
-	outputs, err := s.projectOutputs(projects, false)
+	outputs, err := s.libraryProjectOutputs(projects)
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +213,8 @@ func (s *Service) LibraryAuthors(userID uint64) ([]storytellerModel.LibraryAutho
 }
 
 // LibraryBookmarks 回傳書籤總覽：讀者所有的書籤，依作品分組（最近加書籤的作品在前）。
-// 只列讀者現在還讀得到的作品，規則跟書架一致。
+// 只列讀者現在還讀得到的作品：規則跟書架一致，另外自己的作品一律讀得到
+// （書架不列自己的作品，但自己在自己作品上加的書籤還是要找得到）。
 func (s *Service) LibraryBookmarks(userID uint64) ([]storytellerModel.LibraryBookmarkGroupOutput, error) {
 	ids, err := s.repo.BookmarkProjectIDs(userID)
 	if err != nil {
@@ -206,6 +224,14 @@ func (s *Service) LibraryBookmarks(userID uint64) ([]storytellerModel.LibraryBoo
 	if err != nil {
 		return nil, err
 	}
+	followed, err := s.repo.FavoriteProjects(userID)
+	if err != nil {
+		return nil, err
+	}
+	isFollowed := make(map[uint64]bool, len(followed))
+	for i := range followed {
+		isFollowed[followed[i].ID] = true
+	}
 	// ProjectsByIDs 不保證順序，照 ids（最近加書籤在前）重排，順便濾掉讀不到的作品
 	byID := make(map[uint64]storytellerModel.Project, len(rows))
 	for _, row := range rows {
@@ -213,11 +239,11 @@ func (s *Service) LibraryBookmarks(userID uint64) ([]storytellerModel.LibraryBoo
 	}
 	projects := make([]storytellerModel.Project, 0, len(rows))
 	for _, id := range ids {
-		if project, ok := byID[id]; ok && libraryReadable(&project) {
+		if project, ok := byID[id]; ok && (project.UserID == userID || libraryReadable(&project, isFollowed[id])) {
 			projects = append(projects, project)
 		}
 	}
-	outputs, err := s.projectOutputs(projects, false)
+	outputs, err := s.libraryProjectOutputs(projects)
 	if err != nil {
 		return nil, err
 	}
