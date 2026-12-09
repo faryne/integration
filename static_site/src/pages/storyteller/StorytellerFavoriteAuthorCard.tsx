@@ -13,7 +13,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router-dom";
 import {
@@ -30,16 +30,19 @@ type Notify = (message: string, severity?: "success" | "error") => void;
 // 追蹤的作家卡片：作者頁「追蹤的作家」、筆名頁「此筆名追蹤的作家」、工作台「我的追蹤」共用。
 // - canToggleVisibility：本人身份的追蹤才有公開／隱藏（以筆名做的追蹤本來就不公開）
 // - unfollowAs：以哪個筆名做的追蹤；有值才顯示「取消追蹤」（先跳 confirm）
+// - footer：統計標籤與按鈕之間的額外內容（書架用來放作者最新一則貼文）
 export function StorytellerFavoriteAuthorCard({
   author,
   canToggleVisibility = false,
   unfollowAs,
   onNotify,
+  footer,
 }: {
   author: StorytellerFavoriteAuthor;
   canToggleVisibility?: boolean;
   unfollowAs?: string;
   onNotify: Notify;
+  footer?: ReactNode;
 }) {
   const { t } = useTranslation();
   const saveVisibility = useSaveFavoriteAuthorVisibility(author.pen_name);
@@ -137,6 +140,7 @@ export function StorytellerFavoriteAuthorCard({
           <Chip size="small" label={t("web.community.followerCount", { count: author.follower_count })} />
           {hidden && <Chip size="small" color="warning" label={t("web.community.hidden")} />}
         </Stack>
+        {footer}
         <Stack direction="row" spacing={1} sx={{ mt: "auto" }}>
           {author.pen_name && (
             <Button

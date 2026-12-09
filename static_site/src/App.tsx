@@ -391,7 +391,12 @@ const storytellerRoutes = (
         path={"notifications/:notificationId"}
         element={<StorytellerHome />}
       />
-      <Route path={"favorites"} element={<StorytellerHome />} />
+      <Route path={"library"} element={<StorytellerHome />} />
+      {/* 「我的追蹤」已併入書架；舊網址只保留轉址 */}
+      <Route
+        path={"favorites"}
+        element={<Navigate to={steamloomPath("my/library")} replace />}
+      />
       <Route path={"profile"} element={<StorytellerHome />} />
     </Route>
     {/* OAuth 授權同意頁：steamloom.works/oauth/authorize 是 authorization_endpoint */}
@@ -417,7 +422,7 @@ const storytellerRoutes = (
         這兩條舊的獨立路由只保留轉址，避免外部書籤或舊連結失效。 */}
     <Route
       path={"favorites"}
-      element={<Navigate to={steamloomPath("my/favorites")} replace />}
+      element={<Navigate to={steamloomPath("my/library")} replace />}
     />
     <Route
       path={"profile"}

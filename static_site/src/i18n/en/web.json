@@ -52,9 +52,18 @@
     "logout": "Sign out",
     "menu": {
       "workspace": "My workspace",
-      "favorites": "Following",
       "profile": "My profile",
-      "admin": "Admin"
+      "admin": "Admin",
+      "library": "Library"
+    },
+    "role": {
+      "label": "Workspace role",
+      "creator": "Write",
+      "reader": "Read",
+      "switchTo": {
+        "creator": "Switch to writing",
+        "reader": "Switch to reading"
+      }
     }
   },
   "appearance": {
@@ -232,15 +241,16 @@
       "oauth": "OAuth Token",
       "mcp": "MCP connection",
       "activity": "Activity",
-      "favorites": "Following",
       "profile": "My profile",
-      "quota": "Quota"
+      "quota": "Quota",
+      "library": "Library"
     },
     "groups": {
       "workspace": "Workspace",
       "community": "Community",
       "security": "Account & security",
-      "developer": "Developer"
+      "developer": "Developer",
+      "reading": "Reading"
     },
     "cards": {
       "mascotAlt": "Shuoshuo",
@@ -633,15 +643,6 @@
     "noFavoriteAuthors": "No public followed authors",
     "privateFavoriteAuthorsDescription": "Authors followed from notifications use the pen name that received the follow. Those follows are listed here and are visible only to you.",
     "favoriteAuthorsDescription": "Authors followed by this author will appear here.",
-    "favoritesAria": "Following category",
-    "works": "Works",
-    "authors": "Authors",
-    "loadingFavoriteWorks": "Loading followed works…",
-    "favoritesFailed": "Could not load your following list. Check your sign-in and try again.",
-    "noFollowedWorks": "No followed works",
-    "noFollowedWorksDescription": "Projects you follow from a reading page will appear here.",
-    "noFollowedAuthors": "No followed authors",
-    "noFollowedAuthorsDescription": "Authors you follow from a reading page will appear here.",
     "makePublic": "Make public",
     "makePrivate": "Hide publicly",
     "madePublic": "Now public",
@@ -2043,5 +2044,64 @@
       "load": "Couldn't load your quota. Try again later."
     },
     "other": "Other"
+  },
+  "library": {
+    "tabs": {
+      "works": "Works",
+      "authors": "Authors"
+    },
+    "filters": {
+      "all": "All",
+      "updated": "Updated",
+      "reading": "Reading",
+      "unread": "Not started",
+      "done": "Finished"
+    },
+    "tags": {
+      "updated": "Updated",
+      "done": "Finished",
+      "followed": "Following",
+      "hidden": "Private"
+    },
+    "update": "New: {{title}}",
+    "updateMore": "New: {{title}} ({{count}} chapters)",
+    "readAt": "Read up to {{title}}",
+    "actions": {
+      "readNew": "Read new",
+      "continue": "Continue",
+      "start": "Start reading",
+      "reread": "Read again"
+    },
+    "menu": {
+      "more": "More",
+      "follow": "Follow",
+      "unfollow": "Unfollow",
+      "makePublic": "Make this follow public",
+      "makePrivate": "Make this follow private"
+    },
+    "unfollowConfirm": {
+      "title": "Unfollow \"{{name}}\"?",
+      "keep": "Keep following",
+      "confirm": "Unfollow"
+    },
+    "messages": {
+      "followed": "Following",
+      "unfollowed": "Unfollowed",
+      "madePublic": "Now public",
+      "madePrivate": "Now private",
+      "failed": "That didn't work. Try again later."
+    },
+    "empty": {
+      "works": "No works in your library yet",
+      "filtered": "No matching works",
+      "authors": "You aren't following any authors yet"
+    },
+    "author": {
+      "fresh": "New post",
+      "viewPost": "View post"
+    },
+    "errors": {
+      "load": "Couldn't load your library. Try again later."
+    }
   }
 }

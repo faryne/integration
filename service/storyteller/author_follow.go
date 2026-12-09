@@ -137,9 +137,16 @@ func (s *Service) DeleteAuthorFavorite(userID uint64, authorPenName, as string) 
 
 // FavoriteAuthors 是本人自己的追蹤列表：本人與筆名的追蹤都列，筆名追蹤帶 As。
 func (s *Service) FavoriteAuthors(userID uint64) ([]storytellerModel.FavoriteAuthorOutput, error) {
+	_, outputs, err := s.favoriteAuthorRows(userID)
+	return outputs, err
+}
+
+// favoriteAuthorRows 回傳本人追蹤的作者：追蹤列與對外輸出兩份 slice 一一對齊
+// （書架要用追蹤列裡的作者身份去撈最新貼文）。
+func (s *Service) favoriteAuthorRows(userID uint64) ([]storytellerModel.AuthorFavorite, []storytellerModel.FavoriteAuthorOutput, error) {
 	favorites, err := s.repo.FavoriteAuthors(userID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	followerIDs := make([]uint64, 0)
 	for _, favorite := range favorites {
@@ -149,8 +156,9 @@ func (s *Service) FavoriteAuthors(userID uint64) ([]storytellerModel.FavoriteAut
 	}
 	extras, err := s.repo.AuthorProfilesByIDs(followerIDs)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
+	rows := make([]storytellerModel.AuthorFavorite, 0, len(favorites))
 	outputs := make([]storytellerModel.FavoriteAuthorOutput, 0, len(favorites))
 	for _, favorite := range favorites {
 		as := ""
@@ -164,12 +172,12 @@ func (s *Service) FavoriteAuthors(userID uint64) ([]storytellerModel.FavoriteAut
 		}
 		output, err := s.favoriteAuthorOutput(favorite.AuthorUserID, favorite.AuthorProfileID)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		output.Hidden, output.As = favorite.Hidden, as
-		outputs = append(outputs, *output)
+		rows, outputs = append(rows, favorite), append(outputs, *output)
 	}
-	return outputs, nil
+	return rows, outputs, nil
 }
 
 // PublicFavoriteAuthors 是作者頁的「追蹤的作家」分頁：

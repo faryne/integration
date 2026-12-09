@@ -52,9 +52,18 @@
     "logout": "로그아웃",
     "menu": {
       "workspace": "내 작업 공간",
-      "favorites": "팔로잉",
       "profile": "내 프로필",
-      "admin": "관리자"
+      "admin": "관리자",
+      "library": "서재"
+    },
+    "role": {
+      "label": "작업 공간 역할",
+      "creator": "창작",
+      "reader": "읽기",
+      "switchTo": {
+        "creator": "창작으로 전환",
+        "reader": "읽기로 전환"
+      }
     }
   },
   "appearance": {
@@ -232,15 +241,16 @@
       "oauth": "OAuth Token",
       "mcp": "MCP 연결",
       "activity": "활동 기록",
-      "favorites": "팔로잉",
       "profile": "내 프로필",
-      "quota": "할당량"
+      "quota": "할당량",
+      "library": "서재"
     },
     "groups": {
       "workspace": "작업 공간",
       "community": "커뮤니티",
       "security": "계정 및 보안",
-      "developer": "개발자"
+      "developer": "개발자",
+      "reading": "읽기"
     },
     "cards": {
       "mascotAlt": "슈오슈오",
@@ -633,15 +643,6 @@
     "noFavoriteAuthors": "공개된 팔로우 작가가 없습니다",
     "privateFavoriteAuthorsDescription": "알림에서 맞팔할 때 알림을 받은 필명이 사용됩니다. 이 목록은 본인만 볼 수 있습니다.",
     "favoriteAuthorsDescription": "이 작가가 팔로우한 작가가 여기에 표시됩니다.",
-    "favoritesAria": "팔로우 분류",
-    "works": "작품",
-    "authors": "작가",
-    "loadingFavoriteWorks": "팔로우한 작품 불러오는 중…",
-    "favoritesFailed": "팔로우 목록을 불러오지 못했습니다. 로그인 상태를 확인하세요.",
-    "noFollowedWorks": "팔로우한 작품이 없습니다",
-    "noFollowedWorksDescription": "읽기 페이지에서 팔로우한 프로젝트가 여기에 표시됩니다.",
-    "noFollowedAuthors": "팔로우한 작가가 없습니다",
-    "noFollowedAuthorsDescription": "읽기 페이지에서 팔로우한 작가가 여기에 표시됩니다.",
     "makePublic": "공개",
     "makePrivate": "비공개",
     "madePublic": "공개로 설정했습니다",
@@ -2043,5 +2044,64 @@
       "load": "할당량을 불러오지 못했습니다. 잠시 후 다시 시도하세요."
     },
     "other": "기타"
+  },
+  "library": {
+    "tabs": {
+      "works": "작품",
+      "authors": "작가"
+    },
+    "filters": {
+      "all": "전체",
+      "updated": "업데이트",
+      "reading": "읽는 중",
+      "unread": "읽기 전",
+      "done": "완독"
+    },
+    "tags": {
+      "updated": "업데이트",
+      "done": "완독",
+      "followed": "팔로우 중",
+      "hidden": "비공개"
+    },
+    "update": "새 글: {{title}}",
+    "updateMore": "새 글: {{title}} (총 {{count}}화)",
+    "readAt": "{{title}}까지 읽음",
+    "actions": {
+      "readNew": "새 글 읽기",
+      "continue": "이어 읽기",
+      "start": "읽기 시작",
+      "reread": "다시 읽기"
+    },
+    "menu": {
+      "more": "더 보기",
+      "follow": "팔로우",
+      "unfollow": "팔로우 취소",
+      "makePublic": "이 팔로우 공개",
+      "makePrivate": "이 팔로우 비공개"
+    },
+    "unfollowConfirm": {
+      "title": "《{{name}}》 팔로우를 취소할까요?",
+      "keep": "계속 팔로우",
+      "confirm": "팔로우 취소"
+    },
+    "messages": {
+      "followed": "팔로우했습니다",
+      "unfollowed": "팔로우를 취소했습니다",
+      "madePublic": "공개했습니다",
+      "madePrivate": "비공개로 설정했습니다",
+      "failed": "작업에 실패했습니다. 잠시 후 다시 시도하세요."
+    },
+    "empty": {
+      "works": "서재에 아직 작품이 없습니다",
+      "filtered": "조건에 맞는 작품이 없습니다",
+      "authors": "아직 팔로우한 작가가 없습니다"
+    },
+    "author": {
+      "fresh": "새 게시글",
+      "viewPost": "게시글 보기"
+    },
+    "errors": {
+      "load": "서재를 불러오지 못했습니다. 잠시 후 다시 시도하세요."
+    }
   }
 }

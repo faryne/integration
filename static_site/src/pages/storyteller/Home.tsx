@@ -34,8 +34,12 @@ import {
   HomeMobileNav,
   HomeSidebar,
 } from "@/pages/storyteller/HomeSidebar.tsx";
+import { useStorytellerWorkspaceRole } from "@/layouts/storytellerWorkspaceRole.tsx";
 import {
   isStorytellerHomeTabEnabled,
+  roleHasTab,
+  roleHomeTab,
+  storytellerHomeTabFromPath,
   tabBreadcrumbKey,
   tabPath,
   type StorytellerHomeTab,
@@ -43,11 +47,11 @@ import {
 import { StorytellerAgentUsagePanel } from "@/pages/storyteller/AgentUsagePanel.tsx";
 import { StorytellerAuthorBlocksPanel } from "@/pages/storyteller/AuthorBlocksPanel.tsx";
 import { StorytellerApiKeyPanel } from "@/pages/storyteller/ApiKeyManagement.tsx";
-import { StorytellerFavoritesContent } from "@/pages/storyteller/Favorites.tsx";
 import { StorytellerMcpPanel } from "@/pages/storyteller/McpPanel.tsx";
 import { StorytellerNotificationsPanel } from "@/pages/storyteller/Notifications.tsx";
 import { StorytellerOAuthGrantPanel } from "@/pages/storyteller/OAuthGrantPanel.tsx";
 import { StorytellerPersonalAccessTokenPanel } from "@/pages/storyteller/PersonalAccessTokenPanel.tsx";
+import { StorytellerLibraryPanel } from "@/pages/storyteller/StorytellerLibraryPanel.tsx";
 import { StorytellerQuotaPanel } from "@/pages/storyteller/StorytellerQuotaPanel.tsx";
 import { StorytellerAccountActivityPanel } from "@/pages/storyteller/StorytellerAccountActivityPanel.tsx";
 import { StorytellerProfileContent } from "@/pages/storyteller/Profile.tsx";
@@ -96,39 +100,23 @@ export default function StorytellerHome() {
       location.pathname.endsWith("/edit"));
   const showBleedEditor = isProjectFormRoute || isAgentFormRoute;
 
-  const activeTab: StorytellerHomeTab = location.pathname.includes(
-    "/my/notifications",
-  )
-    ? "notifications"
-    : location.pathname.endsWith("/my/blocks")
-      ? "blocks"
-      : location.pathname.includes("/agent")
-        ? "agent"
-        : location.pathname.includes("/api-keys")
-          ? "apikey"
-          : location.pathname.includes("/usage")
-            ? "usage"
-            : location.pathname.endsWith("/my/pat")
-              ? "pat"
-              : location.pathname.endsWith("/my/oauth")
-                ? "oauth"
-                : location.pathname.includes("/mcp")
-                  ? "mcp"
-                  : location.pathname.endsWith("/my/activity")
-                    ? "activity"
-                    : location.pathname.endsWith("/my/quota")
-                      ? "quota"
-                      : location.pathname.includes("/favorites")
-                      ? "favorites"
-                      : location.pathname.includes("/profile")
-                        ? "profile"
-                        : "project";
+  const { role, resolved, setRole } = useStorytellerWorkspaceRole();
+  // /my 本身沒有對應的分頁（pathTab 為 null），下面會依角色轉到該角色的首頁分頁
+  const pathTab = storytellerHomeTabFromPath(location.pathname);
+  const activeTab: StorytellerHomeTab = pathTab ?? roleHomeTab[role];
+  // 網址優先於角色：直接開了不屬於目前角色的分頁（通知連結、舊書籤、別人貼的網址），
+  // 就把角色切過去，而不是把人轉走——這樣既有連結一條都不會壞
+  const roleMismatch =
+    Boolean(session) && resolved && pathTab !== null && !roleHasTab(role, pathTab);
+  useEffect(() => {
+    if (roleMismatch) setRole(role === "creator" ? "reader" : "creator");
+  }, [roleMismatch, role, setRole]);
 
   const homeTitle = isProjectFormRoute
     ? `${t("web.common.create")} ${STORYTELLER_APP_NAME} ${t("web.home.tabs.project")}`
     : isAgentFormRoute
       ? `${params.agentId ? t("web.common.edit") : t("web.common.create")} ${STORYTELLER_APP_NAME} Skill`
-      : activeTab === "favorites" ||
+      : activeTab === "library" ||
           activeTab === "profile" ||
           activeTab === "activity" ||
           activeTab === "quota" ||
@@ -194,6 +182,13 @@ export default function StorytellerHome() {
     );
   }
 
+  // /my 本身：角色確定後才轉，避免先落到創作專案再跳去書架
+  if (pathTab === null && resolved) {
+    return (
+      <Navigate to={steamloomPath(`my/${tabPath[roleHomeTab[role]]}`)} replace />
+    );
+  }
+
   return (
     <WorkspaceChrome
       title={t("web.home.workspace")}
@@ -201,7 +196,7 @@ export default function StorytellerHome() {
       showHomeCrumb={false}
       trail={[t(tabBreadcrumbKey[activeTab])]}
       action={
-        activeTab !== "favorites" &&
+        activeTab !== "library" &&
         activeTab !== "profile" &&
         activeTab !== "activity" &&
         activeTab !== "quota" &&
@@ -300,8 +295,8 @@ export default function StorytellerHome() {
                   <StorytellerNotificationsPanel />
                 ) : activeTab === "blocks" ? (
                   <StorytellerAuthorBlocksPanel />
-                ) : activeTab === "favorites" ? (
-                  <StorytellerFavoritesContent />
+                ) : activeTab === "library" ? (
+                  <StorytellerLibraryPanel />
                 ) : activeTab === "profile" ? (
                   <StorytellerProfileContent />
                 ) : activeTab === "pat" ? (

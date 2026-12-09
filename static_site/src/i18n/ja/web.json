@@ -52,9 +52,18 @@
     "logout": "ログアウト",
     "menu": {
       "workspace": "マイワークスペース",
-      "favorites": "フォロー中",
       "profile": "プロフィール",
-      "admin": "管理画面"
+      "admin": "管理画面",
+      "library": "本棚"
+    },
+    "role": {
+      "label": "ワークスペースの役割",
+      "creator": "創作",
+      "reader": "読書",
+      "switchTo": {
+        "creator": "創作に切り替え",
+        "reader": "読書に切り替え"
+      }
     }
   },
   "appearance": {
@@ -232,15 +241,16 @@
       "oauth": "OAuth Token",
       "mcp": "MCP 接続",
       "activity": "アクティビティ",
-      "favorites": "フォロー中",
       "profile": "プロフィール",
-      "quota": "利用枠"
+      "quota": "利用枠",
+      "library": "本棚"
     },
     "groups": {
       "workspace": "ワークスペース",
       "community": "コミュニティ",
       "security": "アカウントとセキュリティ",
-      "developer": "開発者"
+      "developer": "開発者",
+      "reading": "読む"
     },
     "cards": {
       "mascotAlt": "シュオシュオ",
@@ -633,15 +643,6 @@
     "noFavoriteAuthors": "公開されているフォロー作者はいません",
     "privateFavoriteAuthorsDescription": "通知からフォローを返すと、その通知を受け取ったペンネームが使われます。ここに表示される情報は自分だけが確認できます。",
     "favoriteAuthorsDescription": "この作者がフォローしている作者がここに表示されます。",
-    "favoritesAria": "フォロー分類",
-    "works": "作品",
-    "authors": "作者",
-    "loadingFavoriteWorks": "フォロー中の作品を読み込み中…",
-    "favoritesFailed": "フォロー一覧を読み込めませんでした。ログイン状態を確認してください。",
-    "noFollowedWorks": "フォロー中の作品はありません",
-    "noFollowedWorksDescription": "閲覧ページでフォローしたプロジェクトがここに表示されます。",
-    "noFollowedAuthors": "フォロー中の作者はいません",
-    "noFollowedAuthorsDescription": "閲覧ページでフォローした作者がここに表示されます。",
     "makePublic": "公開する",
     "makePrivate": "非公開にする",
     "madePublic": "公開しました",
@@ -2043,5 +2044,64 @@
       "load": "利用枠を読み込めませんでした。しばらくしてからもう一度お試しください。"
     },
     "other": "その他"
+  },
+  "library": {
+    "tabs": {
+      "works": "作品",
+      "authors": "作者"
+    },
+    "filters": {
+      "all": "すべて",
+      "updated": "更新あり",
+      "reading": "読書中",
+      "unread": "未読",
+      "done": "読了"
+    },
+    "tags": {
+      "updated": "更新あり",
+      "done": "読了",
+      "followed": "フォロー中",
+      "hidden": "非公開"
+    },
+    "update": "新着：{{title}}",
+    "updateMore": "新着：{{title}}（全 {{count}} 話）",
+    "readAt": "{{title}} まで読みました",
+    "actions": {
+      "readNew": "新着を読む",
+      "continue": "続きを読む",
+      "start": "読み始める",
+      "reread": "読み返す"
+    },
+    "menu": {
+      "more": "その他",
+      "follow": "フォロー",
+      "unfollow": "フォロー解除",
+      "makePublic": "このフォローを公開",
+      "makePrivate": "このフォローを非公開"
+    },
+    "unfollowConfirm": {
+      "title": "「{{name}}」のフォローを解除しますか？",
+      "keep": "フォローを続ける",
+      "confirm": "フォロー解除"
+    },
+    "messages": {
+      "followed": "フォローしました",
+      "unfollowed": "フォローを解除しました",
+      "madePublic": "公開しました",
+      "madePrivate": "非公開にしました",
+      "failed": "操作に失敗しました。しばらくしてからもう一度お試しください。"
+    },
+    "empty": {
+      "works": "本棚にはまだ作品がありません",
+      "filtered": "該当する作品がありません",
+      "authors": "フォロー中の作者はまだいません"
+    },
+    "author": {
+      "fresh": "新着投稿",
+      "viewPost": "投稿を見る"
+    },
+    "errors": {
+      "load": "本棚を読み込めませんでした。しばらくしてからもう一度お試しください。"
+    }
   }
 }
