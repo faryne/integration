@@ -392,6 +392,7 @@ const storytellerRoutes = (
         element={<StorytellerHome />}
       />
       <Route path={"library"} element={<StorytellerHome />} />
+      <Route path={"bookmarks"} element={<StorytellerHome />} />
       {/* 「我的追蹤」已併入書架；舊網址只保留轉址 */}
       <Route
         path={"favorites"}

@@ -243,7 +243,8 @@
       "activity": "활동 기록",
       "profile": "내 프로필",
       "quota": "할당량",
-      "library": "서재"
+      "library": "서재",
+      "bookmarks": "북마크"
     },
     "groups": {
       "workspace": "작업 공간",
@@ -2102,6 +2103,27 @@
     },
     "errors": {
       "load": "서재를 불러오지 못했습니다. 잠시 후 다시 시도하세요."
+    }
+  },
+  "bookmarks": {
+    "count": "북마크 {{count}}개",
+    "page": "{{page}}쪽",
+    "stale": "내용이 업데이트됨",
+    "pageDeleted": "삭제된 페이지",
+    "go": "열기",
+    "remove": "북마크 삭제",
+    "removeConfirm": {
+      "title": "이 북마크를 삭제할까요?",
+      "keep": "유지",
+      "confirm": "삭제"
+    },
+    "messages": {
+      "removed": "북마크를 삭제했습니다",
+      "failed": "작업에 실패했습니다. 잠시 후 다시 시도하세요."
+    },
+    "empty": "아직 북마크가 없습니다",
+    "errors": {
+      "load": "북마크를 불러오지 못했습니다. 잠시 후 다시 시도하세요."
     }
   }
 }

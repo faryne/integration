@@ -91,6 +91,7 @@ const workspaceHomePaths = new Set([
   "notifications",
   "blocks",
   "library",
+  "bookmarks",
   "profile",
 ]);
 

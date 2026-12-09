@@ -51,6 +51,7 @@ import { StorytellerMcpPanel } from "@/pages/storyteller/McpPanel.tsx";
 import { StorytellerNotificationsPanel } from "@/pages/storyteller/Notifications.tsx";
 import { StorytellerOAuthGrantPanel } from "@/pages/storyteller/OAuthGrantPanel.tsx";
 import { StorytellerPersonalAccessTokenPanel } from "@/pages/storyteller/PersonalAccessTokenPanel.tsx";
+import { StorytellerBookmarksPanel } from "@/pages/storyteller/StorytellerBookmarksPanel.tsx";
 import { StorytellerLibraryPanel } from "@/pages/storyteller/StorytellerLibraryPanel.tsx";
 import { StorytellerQuotaPanel } from "@/pages/storyteller/StorytellerQuotaPanel.tsx";
 import { StorytellerAccountActivityPanel } from "@/pages/storyteller/StorytellerAccountActivityPanel.tsx";
@@ -117,6 +118,7 @@ export default function StorytellerHome() {
     : isAgentFormRoute
       ? `${params.agentId ? t("web.common.edit") : t("web.common.create")} ${STORYTELLER_APP_NAME} Skill`
       : activeTab === "library" ||
+          activeTab === "bookmarks" ||
           activeTab === "profile" ||
           activeTab === "activity" ||
           activeTab === "quota" ||
@@ -197,6 +199,7 @@ export default function StorytellerHome() {
       trail={[t(tabBreadcrumbKey[activeTab])]}
       action={
         activeTab !== "library" &&
+        activeTab !== "bookmarks" &&
         activeTab !== "profile" &&
         activeTab !== "activity" &&
         activeTab !== "quota" &&
@@ -297,6 +300,8 @@ export default function StorytellerHome() {
                   <StorytellerAuthorBlocksPanel />
                 ) : activeTab === "library" ? (
                   <StorytellerLibraryPanel />
+                ) : activeTab === "bookmarks" ? (
+                  <StorytellerBookmarksPanel />
                 ) : activeTab === "profile" ? (
                   <StorytellerProfileContent />
                 ) : activeTab === "pat" ? (

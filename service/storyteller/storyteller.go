@@ -1576,7 +1576,13 @@ func (s *Service) ProjectStoryBookmarks(userID uint64, projectPublicID string) (
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.repo.ProjectStoryBookmarks(userID, project.ID)
+	return s.storyBookmarkOutputs(userID, project.ID)
+}
+
+// storyBookmarkOutputs 組出讀者在某部作品底下的所有書籤（含文字預覽、圖像頁縮圖）。
+// 閱讀頁側欄與書籤總覽（LibraryBookmarks）共用；呼叫端要先確認讀者看得到這部作品。
+func (s *Service) storyBookmarkOutputs(userID, projectID uint64) ([]storytellerModel.StoryBookmarkOutput, error) {
+	rows, err := s.repo.ProjectStoryBookmarks(userID, projectID)
 	if err != nil {
 		return nil, err
 	}
@@ -1606,7 +1612,7 @@ func (s *Service) ProjectStoryBookmarks(userID uint64, projectPublicID string) (
 		}
 		content, ok := contentByStoryID[rows[i].StoryID]
 		if !ok {
-			story, err := s.repo.Story(project.ID, rows[i].StoryPublicID)
+			story, err := s.repo.Story(projectID, rows[i].StoryPublicID)
 			if err != nil {
 				return nil, err
 			}

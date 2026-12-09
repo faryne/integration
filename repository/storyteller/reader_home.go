@@ -49,3 +49,17 @@ func (r *Repository) LatestAuthorPosts(keys []storytellerModel.AuthorIdentityKey
 	err := r.db.Where("id IN (?)", latestIDs).Find(&rows).Error
 	return rows, err
 }
+
+// BookmarkProjectIDs 回傳這個帳號有書籤的作品 id，依「最近加書籤的作品在前」排。
+// 已刪除章節上的書籤不算（跟 ProjectStoryBookmarks 的條件一致）。
+func (r *Repository) BookmarkProjectIDs(userID uint64) ([]uint64, error) {
+	ids := make([]uint64, 0)
+	err := r.db.
+		Table("storyteller_story_bookmarks AS bookmarks").
+		Joins("INNER JOIN storyteller_stories AS stories ON stories.id = bookmarks.story_id").
+		Where("bookmarks.user_id = ? AND stories.is_deleted = 0 AND stories.deleted_at IS NULL", userID).
+		Group("stories.project_id").
+		Order("MAX(bookmarks.created_at) DESC, stories.project_id DESC").
+		Pluck("stories.project_id", &ids).Error
+	return ids, err
+}

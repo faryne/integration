@@ -243,7 +243,8 @@
       "activity": "活動紀錄",
       "profile": "我的檔案",
       "quota": "額度",
-      "library": "書架"
+      "library": "書架",
+      "bookmarks": "書籤"
     },
     "groups": {
       "workspace": "我的工作台",
@@ -2102,6 +2103,27 @@
     },
     "errors": {
       "load": "讀取書架失敗，請稍後再試。"
+    }
+  },
+  "bookmarks": {
+    "count": "{{count}} 個書籤",
+    "page": "第 {{page}} 頁",
+    "stale": "內容已更新",
+    "pageDeleted": "頁面已刪除",
+    "go": "前往",
+    "remove": "移除書籤",
+    "removeConfirm": {
+      "title": "移除這個書籤？",
+      "keep": "保留",
+      "confirm": "移除"
+    },
+    "messages": {
+      "removed": "已移除書籤",
+      "failed": "操作失敗，請稍後再試。"
+    },
+    "empty": "還沒有書籤",
+    "errors": {
+      "load": "讀取書籤失敗，請稍後再試。"
     }
   }
 }

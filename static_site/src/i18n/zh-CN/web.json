@@ -243,7 +243,8 @@
       "activity": "活动记录",
       "profile": "我的资料",
       "quota": "额度",
-      "library": "书架"
+      "library": "书架",
+      "bookmarks": "书签"
     },
     "groups": {
       "workspace": "我的工作台",
@@ -2102,6 +2103,27 @@
     },
     "errors": {
       "load": "读取书架失败，请稍后再试。"
+    }
+  },
+  "bookmarks": {
+    "count": "{{count}} 个书签",
+    "page": "第 {{page}} 页",
+    "stale": "内容已更新",
+    "pageDeleted": "页面已删除",
+    "go": "前往",
+    "remove": "移除书签",
+    "removeConfirm": {
+      "title": "移除这个书签？",
+      "keep": "保留",
+      "confirm": "移除"
+    },
+    "messages": {
+      "removed": "已移除书签",
+      "failed": "操作失败，请稍后再试。"
+    },
+    "empty": "还没有书签",
+    "errors": {
+      "load": "读取书签失败，请稍后再试。"
     }
   }
 }
