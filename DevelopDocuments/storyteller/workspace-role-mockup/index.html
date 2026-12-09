@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>工作台角色切換與讀者側 Mockup</title>
+<style>
+/* 色票、外框沿用 author-timeline-mockup，這裡只保留這份用得到的部分 */
+:root {
+  color-scheme: dark;
+  --bg: #0d0f14; --paper: #151820; --paper-2: #1b1f29; --paper-3: #232834;
+  --text: #f1f2f6; --muted: #9aa2b1; --disabled: #687080; --line: #2d3340;
+  --primary: #aa91ff; --primary-soft: rgba(170, 145, 255, 0.14);
+  --success: #66d5a0; --danger: #ff7f8b; --warning: #f4bd67; --blue: #69a9ff;
+  --shadow: 0 18px 60px rgba(0, 0, 0, 0.36);
+}
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f6fa; --paper: #ffffff; --paper-2: #f9f9fc; --paper-3: #eff1f6;
+  --text: #20232b; --muted: #687080; --disabled: #979eaa; --line: #dfe2e9;
+  --primary: #6951bd; --primary-soft: rgba(105, 81, 189, 0.11);
+  --success: #23845a; --danger: #c83f50; --warning: #a96712; --blue: #276fc5;
+  --shadow: 0 18px 60px rgba(45, 48, 58, 0.16);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; font-family: Inter, "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+button { font: inherit; color: inherit; cursor: pointer; }
+h1, h2, h3, p { margin: 0; }
+
+/* Mockup 控制列（不屬於產品 UI） */
+.prototype-bar { min-height: 54px; padding: 9px 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #101219; border-bottom: 1px solid #2d3340; color: #f1f2f6; position: sticky; top: 0; z-index: 50; flex-wrap: wrap; }
+.prototype-bar > div:first-child { display: flex; gap: 10px; align-items: baseline; }
+.prototype-bar span { color: #9aa2b1; font-size: 12px; }
+.prototype-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.prototype-chip { border: 1px solid #3c4351; border-radius: 8px; padding: 6px 9px; background: #1a1e27; color: #dfe2e9; font-size: 12px; }
+.prototype-chip.active { color: #d9d0ff; border-color: #7561c6; background: rgba(170, 145, 255, 0.16); }
+.prototype-separator { width: 1px; height: 22px; background: #3c4351; margin: 0 3px; }
+.note-bar { padding: 8px 18px; background: #14171f; border-bottom: 1px solid #2d3340; font-size: 12px; color: #9aa2b1; }
+
+/* App 外框 */
+.stage { padding: 24px; display: grid; place-items: start center; }
+.app-shell { width: min(1180px, 100%); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+body.mobile .app-shell { width: 390px; }
+.site-header { height: 58px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--paper); border-bottom: 1px solid var(--line); }
+body.mobile .site-header { padding: 0 12px; }
+.brand { font: 900 20px Georgia, serif; white-space: nowrap; }
+.header-actions { display: flex; align-items: center; gap: 12px; }
+body.mobile .header-actions { gap: 8px; }
+.icon-btn { border: 0; background: transparent; font-size: 17px; padding: 4px; position: relative; }
+.icon-btn .count { position: absolute; top: -4px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; display: grid; place-items: center; border-radius: 999px; background: var(--danger); color: #fff; font-size: 10px; font-weight: 900; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--paper-3); display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+.btn { min-height: 34px; padding: 6px 16px; border: 0; border-radius: 8px; background: #715bc4; color: #fff; font-weight: 800; font-size: 13px; white-space: nowrap; }
+.btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); font-weight: 700; }
+.btn.sm { min-height: 30px; padding: 4px 12px; font-size: 12.5px; }
+
+/* 角色切換：兩段式，選中的那段填色 */
+.role-switch { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper-2); }
+.role-switch button { border: 0; background: transparent; padding: 5px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.role-switch button.on { background: var(--primary-soft); color: var(--primary); }
+body.mobile .role-switch button { padding: 5px 9px; }
+body.mobile .role-switch .lbl { display: none; }
+
+.crumbs { padding: 11px 20px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); display: flex; gap: 7px; flex-wrap: wrap; }
+.crumbs b { color: var(--primary); }
+.workspace { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 560px; }
+body.mobile .workspace { grid-template-columns: 1fr; }
+.sidebar { background: var(--paper); border-right: 1px solid var(--line); padding: 14px 10px; }
+body.mobile .sidebar { display: none; }
+.mobile-nav { display: none; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 800; background: var(--paper); }
+body.mobile .mobile-nav { display: block; }
+.group-label { font-size: 11.5px; color: var(--muted); padding: 10px 10px 4px; }
+.nav-item { width: 100%; text-align: left; border: 0; background: transparent; padding: 8px 10px; border-radius: 6px; font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.nav-item.on { background: var(--primary-soft); color: var(--primary); box-shadow: inset 3px 0 0 var(--primary); }
+.nav-item .new { margin-left: auto; font-size: 10px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--primary); color: var(--primary); }
+.main { padding: 22px 24px 40px; min-width: 0; }
+body.mobile .main { padding: 14px 12px 28px; }
+.main h2 { font-size: 18px; margin-bottom: 14px; }
+
+/* 共用 */
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+.muted { color: var(--muted); }
+.tiny { font-size: 11.5px; color: var(--disabled); }
+.tag { display: inline-block; padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 10.5px; font-weight: 700; vertical-align: middle; white-space: nowrap; }
+.tag.done { color: var(--success); border-color: color-mix(in srgb, var(--success) 50%, var(--line)); }
+.tag.stale { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 50%, var(--line)); }
+.tag.work { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 50%, var(--line)); }
+.tag.post { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 50%, var(--line)); }
+.cover { flex: none; width: 64px; height: 88px; border-radius: 6px; display: grid; place-items: center; color: #fff; font: 900 22px Georgia, serif; }
+.cover.sm { width: 40px; height: 54px; font-size: 15px; }
+.face { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 14px; }
+.bar { height: 6px; border-radius: 3px; background: var(--paper-3); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--primary); border-radius: 3px; }
+.list { display: grid; gap: 12px; }
+.row { padding: 14px 16px; display: flex; gap: 14px; align-items: center; }
+body.mobile .row { padding: 12px; gap: 10px; }
+.row .grow { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.title { font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 手機寬度放不下作品名＋標籤，讓它換行，不要把標籤切掉 */
+body.mobile .title { white-space: normal; }
+.snippet { font-size: 13.5px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.tabs button { border: 0; background: transparent; padding: 9px 14px; font-size: 13.5px; font-weight: 700; color: var(--muted); border-bottom: 2px solid transparent; }
+.tabs button.on { color: var(--primary); border-bottom-color: var(--primary); }
+.section-head { padding: 12px 16px; display: flex; gap: 12px; align-items: center; border-bottom: 1px solid var(--line); }
+.sub-row { padding: 11px 16px; display: flex; gap: 12px; align-items: center; border-bottom: 1px solid var(--line); }
+.sub-row:last-child { border-bottom: 0; }
+.thumb { flex: none; width: 46px; height: 46px; border-radius: 6px; background: var(--paper-3); display: grid; place-items: center; font-size: 11px; color: var(--muted); }
+.x { border: 0; background: transparent; color: var(--muted); font-size: 15px; padding: 4px 6px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 12px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.chip.on { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+.placeholder { padding: 48px 20px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 10px; font-size: 13.5px; }
+</style>
+</head>
+<body>
+<div class="prototype-bar">
+  <div><b>工作台角色切換與讀者側</b><span>Mockup · 上方這兩列是控制列，不屬於產品畫面</span></div>
+  <div class="prototype-controls">
+    <button class="prototype-chip" data-device="desktop">桌機</button>
+    <button class="prototype-chip" data-device="mobile">手機</button>
+    <span class="prototype-separator"></span>
+    <button class="prototype-chip" data-theme="dark">深色</button>
+    <button class="prototype-chip" data-theme="light">淺色</button>
+  </div>
+</div>
+<div class="note-bar">切換角色請直接點產品頂欄的「創作／閱讀」開關；側欄分頁可以點。標「新」的是這次要新增的頁面，其餘分頁是既有頁面（這裡只放佔位）。「書架」把原本的我的追蹤、繼續閱讀、追蹤動態併成一頁；「有更新」只算追蹤中的作品。「我的留言」不另開頁（活動紀錄已有），改成補討論版的回覆通知。</div>
+
+<div class="stage"><div class="app-shell" id="app"></div></div>
+
+<script>
+// ---- 狀態：角色、目前分頁、我的留言頁內的子分頁 ----
+const state = { role: "reader", tab: "library", libTab: "works", libFilter: "all", device: "desktop", theme: "dark" };
+
+// 各角色的側欄分組；isNew 表示這次新增的分頁
+const groups = {
+  reader: [
+    { label: "閱讀", tabs: [
+      { id: "library", icon: "📖", name: "書架", isNew: true },
+      { id: "bookmarks", icon: "🔖", name: "書籤", isNew: true },
+    ] },
+    { label: "社群", tabs: [
+      { id: "notifications", icon: "🔔", name: "通知" },
+      { id: "profile", icon: "👤", name: "我的檔案" },
+      { id: "blocks", icon: "⊘", name: "封鎖名單" },
+    ] },
+    { label: "帳號與安全", tabs: [{ id: "activity", icon: "↺", name: "活動紀錄" }] },
+  ],
+  creator: [
+    { label: "我的工作台", tabs: [{ id: "project", icon: "📚", name: "創作專案" }] },
+    { label: "社群", tabs: [
+      { id: "profile", icon: "👤", name: "我的檔案" },
+      { id: "notifications", icon: "🔔", name: "通知" },
+      { id: "blocks", icon: "⊘", name: "封鎖名單" },
+    ] },
+    { label: "帳號與安全", tabs: [
+      { id: "activity", icon: "↺", name: "活動紀錄" },
+      { id: "quota", icon: "◔", name: "額度" },
+    ] },
+    { label: "開發者", tabs: [
+      { id: "pat", icon: "⋯", name: "Personal Access Token" },
+      { id: "oauth", icon: "🛡", name: "OAuth Token" },
+      { id: "mcp", icon: "⇅", name: "MCP 連接" },
+    ] },
+  ],
+};
+const homeTab = { reader: "library", creator: "project" };
+const allTabs = (role) => groups[role].flatMap((g) => g.tabs);
+const tabName = () => allTabs(state.role).find((t) => t.id === state.tab)?.name ?? "";
+const cover = (ch, hue, sm) => `<div class="cover${sm ? " sm" : ""}" style="background:hsl(${hue} 45% 38%)">${ch}</div>`;
+const face = (ch, hue) => `<div class="face" style="background:hsl(${hue} 45% 42%)">${ch}</div>`;
+
+// ---- 兩個新頁面 ----
+const pages = {
+  // 書架：把「我的追蹤」「繼續閱讀」「追蹤動態」併成一頁。
+  // 一部作品只出現一列，同時帶三件事：有沒有追蹤、讀到哪、有沒有新內容。
+  // 排序：有更新的在最上面，其次依最近閱讀時間。作者另放一個子分頁，新貼文直接掛在作者那一列。
+  library: () => {
+    const works = [
+      // [封面字, 色相, 作品, 作者, 追蹤中, 進度%(null=還沒讀), 讀到哪, 上次閱讀, 新內容(null=沒有), 新內容時間]
+      ["霧", 262, "霧港巡禮", "汐見", true, 62, "第 12 話　燈塔下的約定", "2 小時前", "第 13 話　退潮之後", "2 小時前"],
+      ["星", 205, "星圖繪師", "懷錶兔", true, 40, "第 7 話　失準的羅盤", "3 天前", "第 8 話　北天星官", "昨天"],
+      // 這部讀過但沒追蹤：其實有新的一話，但「有更新」只算追蹤中的作品，所以這裡不標。
+      // 另外「有更新」只算章節、而且要是上次閱讀之後才發佈的；設定的更新不算
+      ["齒", 28, "齒輪與薔薇", "阿槐", false, 18, "第 3 話　發條鳥", "昨天", null, ""],
+      ["潮", 180, "潮間帶手記", "夜鷺", true, null, "", "", null, ""],
+      ["夜", 320, "夜行列車", "汐見", true, 100, "最終話　終點站", "上週", null, ""],
+    ];
+    const statusOf = ([, , , , , p, , , update]) => update ? "updated" : p === null ? "unread" : p === 100 ? "done" : "reading";
+    const filters = [["all", "全部"], ["updated", "有更新"], ["reading", "閱讀中"], ["unread", "還沒讀"], ["done", "已讀完"]];
+    const authors = [
+      ["汐", 262, "汐見", "第 13 話寫到一半把結局整個推翻重來，燈塔那段你們應該會想打我。下週會補一篇設定講潮汐表。", "5 小時前", true],
+      ["阿", 28, "阿槐", "齒輪與薔薇下週停更一次，去趕同人場的稿。", "2 天前", true],
+      ["懷", 205, "懷錶兔", "星官表整理完了，謝謝幫忙對照的人。", "3 週前", false],
+    ];
+    const tabs = `<div class="tabs"><button class="${state.libTab === "works" ? "on" : ""}" data-libtab="works">作品</button><button class="${state.libTab === "authors" ? "on" : ""}" data-libtab="authors">作者</button></div>`;
+    if (state.libTab === "authors") {
+      return `<h2>書架</h2>${tabs}<div class="list">${authors.map(([c, h, name, text, when, fresh]) => `
+        <div class="card row" style="align-items:flex-start">${face(c, h)}
+          <div class="grow"><div class="title">${name} ${fresh ? '<span class="tag post">有新貼文</span>' : ""}</div>
+            <div class="snippet muted">${text}</div><div class="tiny">${when}</div></div>
+          <button class="btn sm ${fresh ? "" : "ghost"}">看貼文</button><button class="x" title="更多：取消追蹤、公開／不公開">⋯</button>
+        </div>`).join("")}</div>`;
+    }
+    const shown = works.filter((w) => state.libFilter === "all" || statusOf(w) === state.libFilter);
+    return `<h2>書架</h2>${tabs}
+      <div class="chips">${filters.map(([id, label]) => `<button class="chip ${state.libFilter === id ? "on" : ""}" data-libfilter="${id}">${label}</button>`).join("")}</div>
+      <div class="list">${shown.map((w) => {
+        const [c, h, t, a, followed, p, at, when, update, updateWhen] = w;
+        const action = update ? ["讀新的", ""] : p === null ? ["開始讀", ""] : p === 100 ? ["重讀", "ghost"] : ["接著讀", ""];
+        return `<div class="card row">${cover(c, h)}
+          <div class="grow">
+            <div class="title">${t} ${update ? '<span class="tag work">有更新</span>' : ""} ${p === 100 ? '<span class="tag done">已讀完</span>' : ""} ${followed ? '<span class="tag">追蹤中</span>' : ""}</div>
+            <div class="muted" style="font-size:12.5px">${a}</div>
+            ${update ? `<div style="font-size:13px">新：${update}　<span class="tiny">${updateWhen}</span></div>` : ""}
+            ${p === null ? "" : `<div style="font-size:13px" class="${update ? "muted" : ""}">讀到 ${at}</div>
+            <div style="display:flex;align-items:center;gap:10px"><div class="bar" style="flex:1"><i style="width:${p}%"></i></div><span class="tiny">${p}%　${when}</span></div>`}
+          </div>
+          <button class="btn sm ${action[1]}">${action[0]}</button><button class="x" title="更多：${followed ? "取消追蹤、公開／不公開" : "追蹤"}">⋯</button>
+        </div>`;
+      }).join("") || '<div class="placeholder">沒有符合的作品</div>'}</div>`;
+  },
+
+  // 書籤：依作品分組，底下逐章列出；文字書籤給一行預覽，圖像書籤給縮圖；內容改版後標「已過期」
+  bookmarks: () => `<h2>書籤</h2><div class="list">${[
+    ["霧", 262, "霧港巡禮", "汐見", [
+      ["第 12 話　燈塔下的約定", "「你要是敢在退潮前回來，我就把燈塔的鑰匙丟進海裡。」", ""],
+      ["第 7 話　碼頭的貓", "她把那封沒寄出去的信摺成船，放進了排水溝。", "stale"],
+    ]],
+    ["夜", 320, "夜行列車", "汐見", [["第 2 話　餐車", "第 5 頁", "img"]]],
+  ].map(([c, h, t, a, items]) => `
+    <div class="card">
+      <div class="section-head">${cover(c, h, true)}<div class="grow" style="flex:1;min-width:0"><div class="title">${t}</div><div class="tiny">${a}　${items.length} 個書籤</div></div></div>
+      ${items.map(([ch, line, flag]) => `
+        <div class="sub-row">${flag === "img" ? '<div class="thumb">圖</div>' : ""}
+          <div class="grow" style="flex:1;min-width:0;display:grid;gap:4px">
+            <div style="font-size:13px;font-weight:700">${ch} ${flag === "stale" ? '<span class="tag stale">內容已更新</span>' : ""}</div>
+            <div class="snippet muted">${line}</div>
+          </div>
+          <button class="btn sm ghost">前往</button><button class="x" title="移除書籤（會先跳確認）">✕</button>
+        </div>`).join("")}
+    </div>`).join("")}</div>`,
+};
+
+// ---- 畫面 ----
+function render() {
+  document.documentElement.dataset.theme = state.theme;
+  document.body.classList.toggle("mobile", state.device === "mobile");
+  document.querySelectorAll("[data-device]").forEach((b) => b.classList.toggle("active", b.dataset.device === state.device));
+  document.querySelectorAll("[data-theme].prototype-chip").forEach((b) => b.classList.toggle("active", b.dataset.theme === state.theme));
+  const page = pages[state.tab]
+    ? pages[state.tab]()
+    : `<h2>${tabName()}</h2><div class="placeholder">既有頁面，這次不改內容</div>`;
+  document.getElementById("app").innerHTML = `
+    <header class="site-header">
+      <div class="brand">SteamLoom</div>
+      <div class="header-actions">
+        <div class="role-switch" role="group" aria-label="工作台角色">
+          <button class="${state.role === "creator" ? "on" : ""}" data-role="creator">✎<span class="lbl">創作</span></button>
+          <button class="${state.role === "reader" ? "on" : ""}" data-role="reader">📖<span class="lbl">閱讀</span></button>
+        </div>
+        ${state.role === "creator" ? `<button class="btn">＋${state.device === "mobile" ? "" : " 建立創作專案"}</button>` : ""}
+        <button class="icon-btn">🔔<span class="count">6</span></button>
+        <div class="avatar">F</div>
+      </div>
+    </header>
+    <div class="crumbs"><span>SteamLoom</span><span>›</span><b>我的工作台</b><span>›</span><span>${tabName()}</span></div>
+    <div class="mobile-nav">☰　工作台導覽 · ${tabName()}</div>
+    <div class="workspace">
+      <aside class="sidebar">${groups[state.role].map((g) => `
+        <div class="group-label">${g.label}</div>
+        ${g.tabs.map((t) => `<button class="nav-item ${t.id === state.tab ? "on" : ""}" data-tab="${t.id}"><span>${t.icon}</span>${t.name}${t.isNew ? '<span class="new">新</span>' : ""}</button>`).join("")}`).join("")}
+      </aside>
+      <main class="main">${page}</main>
+    </div>`;
+}
+
+document.addEventListener("click", (event) => {
+  const el = event.target.closest("[data-role],[data-tab],[data-libtab],[data-libfilter],[data-device],[data-theme]");
+  if (!el) return;
+  if (el.dataset.role) {
+    state.role = el.dataset.role;
+    // 切換角色後：目前分頁在新角色還有就留在原地，沒有就回到該角色的首頁分頁
+    if (!allTabs(state.role).some((t) => t.id === state.tab)) state.tab = homeTab[state.role];
+  } else if (el.dataset.tab) state.tab = el.dataset.tab;
+  else if (el.dataset.libtab) state.libTab = el.dataset.libtab;
+  else if (el.dataset.libfilter) state.libFilter = el.dataset.libfilter;
+  else if (el.dataset.device) state.device = el.dataset.device;
+  else if (el.dataset.theme && el.classList.contains("prototype-chip")) state.theme = el.dataset.theme;
+  render();
+});
+render();
+</script>
+</body>
+</html>
