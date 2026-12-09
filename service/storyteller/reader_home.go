@@ -194,3 +194,40 @@ func (s *Service) LibraryAuthors(userID uint64) ([]storytellerModel.LibraryAutho
 	}
 	return authors, nil
 }
+
+// LibraryBookmarks 回傳書籤總覽：讀者所有的書籤，依作品分組（最近加書籤的作品在前）。
+// 只列讀者現在還讀得到的作品，規則跟書架一致。
+func (s *Service) LibraryBookmarks(userID uint64) ([]storytellerModel.LibraryBookmarkGroupOutput, error) {
+	ids, err := s.repo.BookmarkProjectIDs(userID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.repo.ProjectsByIDs(ids)
+	if err != nil {
+		return nil, err
+	}
+	// ProjectsByIDs 不保證順序，照 ids（最近加書籤在前）重排，順便濾掉讀不到的作品
+	byID := make(map[uint64]storytellerModel.Project, len(rows))
+	for _, row := range rows {
+		byID[row.ID] = row
+	}
+	projects := make([]storytellerModel.Project, 0, len(rows))
+	for _, id := range ids {
+		if project, ok := byID[id]; ok && libraryReadable(&project) {
+			projects = append(projects, project)
+		}
+	}
+	outputs, err := s.projectOutputs(projects, false)
+	if err != nil {
+		return nil, err
+	}
+	groups := make([]storytellerModel.LibraryBookmarkGroupOutput, len(projects))
+	for i := range projects {
+		bookmarks, err := s.storyBookmarkOutputs(userID, projects[i].ID)
+		if err != nil {
+			return nil, err
+		}
+		groups[i] = storytellerModel.LibraryBookmarkGroupOutput{Project: outputs[i], Bookmarks: bookmarks}
+	}
+	return groups, nil
+}

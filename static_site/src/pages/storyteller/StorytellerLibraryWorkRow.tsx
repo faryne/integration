@@ -24,8 +24,8 @@ import {
   formatStorytellerDate,
   storytellerReaderPath,
 } from "@/data/storyteller.ts";
-import { storytellerCoverObjectPosition } from "@/helpers/storytellerCover.ts";
 import { readerStoryPath } from "@/helpers/storytellerReaderPaths.ts";
+import { StorytellerLibraryCover } from "@/pages/storyteller/StorytellerLibraryCover.tsx";
 import type { StorytellerLibraryWork } from "@/types/storyteller.ts";
 
 type Notify = (message: string, severity?: "success" | "error") => void;
@@ -85,35 +85,7 @@ export function StorytellerLibraryWorkRow({
           alignItems: "center",
         }}
       >
-        <Box
-          component={RouterLink}
-          to={basePath}
-          aria-label={project.name}
-          sx={{
-            display: "block",
-            aspectRatio: "3 / 4",
-            borderRadius: 0.75,
-            overflow: "hidden",
-            bgcolor: "action.hover",
-          }}
-        >
-          {project.cover_url && (
-            <Box
-              component="img"
-              src={project.cover_url}
-              alt=""
-              sx={{
-                width: 1,
-                height: 1,
-                objectFit: "cover",
-                objectPosition: storytellerCoverObjectPosition(
-                  project.cover_layout,
-                  project.cover_focal_point,
-                ),
-              }}
-            />
-          )}
-        </Box>
+        <StorytellerLibraryCover project={project} />
         <Stack spacing={0.5} sx={{ minWidth: 0 }}>
           <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap" useFlexGap>
             <Link

@@ -24,3 +24,12 @@ func LibraryAuthors(ctx fiber.Ctx) error {
 	}
 	return output.Success(rows)
 }
+
+// LibraryBookmarks 是讀者工作台的書籤總覽：帳號所有書籤，依作品分組。
+func LibraryBookmarks(ctx fiber.Ctx) error {
+	rows, err := storyteller.NewService().LibraryBookmarks(authsession.Session(ctx).UserId)
+	if err != nil {
+		return output.FromError(err)
+	}
+	return output.Success(rows)
+}

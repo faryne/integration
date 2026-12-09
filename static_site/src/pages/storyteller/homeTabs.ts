@@ -5,6 +5,7 @@ import type { StorytellerWorkspaceRole } from "@/layouts/storytellerWorkspaceRol
 export type StorytellerHomeTab =
   | "project"
   | "library"
+  | "bookmarks"
   | "notifications"
   | "blocks"
   | "agent"
@@ -20,6 +21,7 @@ export type StorytellerHomeTab =
 export const tabPath: Record<StorytellerHomeTab, string> = {
   project: "projects",
   library: "library",
+  bookmarks: "bookmarks",
   notifications: "notifications",
   blocks: "blocks",
   agent: "agent",
@@ -43,7 +45,7 @@ export interface StorytellerHomeTabGroup {
 }
 
 // 側邊欄依角色分組，兩種角色共用同一份 activeTab／tabPath 機制。
-//   - 讀者：「閱讀」放書架；「社群」放通知、對外身分（我的檔案）與封鎖名單。
+//   - 讀者：「閱讀」放書架與書籤總覽；「社群」放通知、對外身分（我的檔案）與封鎖名單。
 //   - 創作者：「我的工作台」放創作相關功能；「帳號與安全」多了帳號額度；
 //     「開發者」放外部工具連線用的憑證與 MCP 說明（多數寫作者用不到，放最下面）。
 // 通知、我的檔案、封鎖名單、活動紀錄兩邊都有，切換角色時會留在原地。
@@ -52,7 +54,7 @@ const allHomeTabGroups: Record<
   StorytellerHomeTabGroup[]
 > = {
   reader: [
-    { labelKey: "web.home.groups.reading", tabs: ["library"] },
+    { labelKey: "web.home.groups.reading", tabs: ["library", "bookmarks"] },
     { labelKey: "web.home.groups.community", tabs: ["notifications", "profile", "blocks"] },
     { labelKey: "web.home.groups.security", tabs: ["activity"] },
   ],
@@ -110,6 +112,7 @@ export function storytellerHomeTabFromPath(
   if (pathname.endsWith("/my/activity")) return "activity";
   if (pathname.endsWith("/my/quota")) return "quota";
   if (pathname.endsWith("/my/library")) return "library";
+  if (pathname.endsWith("/my/bookmarks")) return "bookmarks";
   if (pathname.includes("/profile")) return "profile";
   return "project";
 }

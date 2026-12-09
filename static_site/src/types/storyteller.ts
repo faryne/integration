@@ -518,6 +518,12 @@ export interface StorytellerLibraryAuthor extends StorytellerFavoriteAuthor {
   };
 }
 
+// 書籤總覽的一組：一部作品與讀者在這部作品底下的所有書籤
+export interface StorytellerLibraryBookmarkGroup {
+  project: StorytellerProject;
+  bookmarks: StorytellerStoryBookmarkWithStory[];
+}
+
 // 作者頁追蹤按鈕的狀態：favorited 只看本人身份；following_as 是本人以哪些筆名追蹤這位作者
 export interface StorytellerAuthorFavoriteStatus {
   favorited: boolean;

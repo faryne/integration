@@ -72,3 +72,9 @@ type LibraryAuthorOutput struct {
 	FavoriteAuthorOutput
 	LatestPost *LibraryAuthorPostOutput `json:"latest_post,omitempty"`
 }
+
+// LibraryBookmarkGroupOutput 是書籤總覽的一組：一部作品與讀者在這部作品底下的所有書籤。
+type LibraryBookmarkGroupOutput struct {
+	Project   ProjectOutput         `json:"project"`
+	Bookmarks []StoryBookmarkOutput `json:"bookmarks"`
+}

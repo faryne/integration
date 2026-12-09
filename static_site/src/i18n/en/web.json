@@ -243,7 +243,8 @@
       "activity": "Activity",
       "profile": "My profile",
       "quota": "Quota",
-      "library": "Library"
+      "library": "Library",
+      "bookmarks": "Bookmarks"
     },
     "groups": {
       "workspace": "Workspace",
@@ -2102,6 +2103,27 @@
     },
     "errors": {
       "load": "Couldn't load your library. Try again later."
+    }
+  },
+  "bookmarks": {
+    "count": "{{count}} bookmarks",
+    "page": "Page {{page}}",
+    "stale": "Content updated",
+    "pageDeleted": "Page deleted",
+    "go": "Open",
+    "remove": "Remove bookmark",
+    "removeConfirm": {
+      "title": "Remove this bookmark?",
+      "keep": "Keep",
+      "confirm": "Remove"
+    },
+    "messages": {
+      "removed": "Bookmark removed",
+      "failed": "That didn't work. Try again later."
+    },
+    "empty": "No bookmarks yet",
+    "errors": {
+      "load": "Couldn't load your bookmarks. Try again later."
     }
   }
 }

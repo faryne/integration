@@ -4,6 +4,7 @@ import { useAuth } from "@/components/auth/AuthContext.ts";
 import type { CommonResponse } from "@/apis/interfaces.ts";
 import type {
   StorytellerLibraryAuthor,
+  StorytellerLibraryBookmarkGroup,
   StorytellerLibraryWork,
 } from "@/types/storyteller.ts";
 import { apiBase, sessionHeaders } from "./shared.ts";
@@ -37,6 +38,24 @@ export function useStorytellerLibraryAuthors() {
       const response = await axios.get<
         CommonResponse<StorytellerLibraryAuthor[]>
       >(`${apiBase}/storyteller/library/authors`, {
+        headers: sessionHeaders(session!.encrypt_key),
+      });
+      return response.data.data ?? [];
+    },
+  });
+}
+
+// 書籤總覽：帳號所有書籤，依作品分組。query key 放在 "project-bookmarks" 底下，
+// 閱讀頁或這一頁刪除書籤時（useDeleteStorytellerStoryBookmark）會一起被 invalidate。
+export function useStorytellerLibraryBookmarks() {
+  const { session } = useAuth();
+  return useQuery({
+    queryKey: ["storyteller", "project-bookmarks", "all", session?.user.id],
+    enabled: Boolean(session?.encrypt_key),
+    queryFn: async () => {
+      const response = await axios.get<
+        CommonResponse<StorytellerLibraryBookmarkGroup[]>
+      >(`${apiBase}/storyteller/bookmarks`, {
         headers: sessionHeaders(session!.encrypt_key),
       });
       return response.data.data ?? [];
