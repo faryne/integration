@@ -15,7 +15,9 @@ export type StorytellerNotificationView =
   | "posted"
   | "comment"
   // 自己的內容被站方移除
-  | "moderation";
+  | "moderation"
+  // 討論版：有人開串／回覆
+  | "discussion";
 
 export interface StorytellerNotificationKindDefinition {
   kind: string;
@@ -72,8 +74,11 @@ export interface StorytellerNotificationPayload {
   comment_excerpt?: string;
   // 留言所在那一串的頂層留言（頂層留言就是自己），從通知直接回覆時當 parent
   thread_public_id?: string;
-  // 被回覆的是我哪一則留言的摘要（post.replied）
+  // 被回覆的是我哪一則留言的摘要（post.replied／discussion.replied）
   parent_excerpt?: string;
+  // 討論版（discussion.*）：所在的討論串，跟作品欄位一起組出「前往討論」的連結
+  discussion_public_id?: string;
+  discussion_title?: string;
   // work 是附上的作品卡名稱（「《作品》第 13 話」），沒附就沒有
   posts?: { public_id: string; excerpt: string; work?: string }[];
   deleted?: boolean;

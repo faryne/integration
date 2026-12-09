@@ -1289,7 +1289,9 @@
       "postedMany": " さんが新しい投稿を {{count}} 件しました",
       "repliedToYou": " さんがあなたのコメントに返信しました",
       "commentedPenName": " さんがあなたのペンネーム {{name}} の投稿にコメントしました",
-      "commented": " さんがあなたの投稿にコメントしました"
+      "commented": " さんがあなたの投稿にコメントしました",
+      "discussionCreated": " さんが《{{project}}》でスレッド「{{title}}」を立てました",
+      "discussionCommented": " さんがあなたのスレッド「{{title}}」に返信しました"
     },
     "detail": {
       "notFound": "この通知は見つかりません",
@@ -1324,7 +1326,8 @@
         "goRevoke": "許可を取り消す",
         "goDeleteToken": "Token を削除する",
         "viewActivity": "アクティビティを見る"
-      }
+      },
+      "openDiscussion": "スレッドを開く"
     },
     "post": {
       "postsDeleted": "これらの投稿は削除されました。",

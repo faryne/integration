@@ -1289,7 +1289,9 @@
       "postedMany": " shared {{count}} new posts",
       "repliedToYou": " replied to your comment",
       "commentedPenName": " commented on a post by your pen name {{name}}",
-      "commented": " commented on your post"
+      "commented": " commented on your post",
+      "discussionCreated": " started a discussion in “{{project}}”: “{{title}}”",
+      "discussionCommented": " replied to your discussion “{{title}}”"
     },
     "detail": {
       "notFound": "Notification not found",
@@ -1324,7 +1326,8 @@
         "goRevoke": "Revoke authorization",
         "goDeleteToken": "Delete token",
         "viewActivity": "View activity"
-      }
+      },
+      "openDiscussion": "Open discussion"
     },
     "post": {
       "postsDeleted": "These posts have been deleted.",
