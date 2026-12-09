@@ -74,6 +74,8 @@ func Storyteller(app *fiber.App) {
 	authenticated.Post("/projects", storyteller.CreateProject)
 	authenticated.Get("/favorites", storyteller.FavoriteProjects)
 	authenticated.Get("/favorites/authors", storyteller.FavoriteAuthors)
+	authenticated.Get("/library/works", storyteller.LibraryWorks)
+	authenticated.Get("/library/authors", storyteller.LibraryAuthors)
 	authenticated.Get("/authors/:author/favorite", storyteller.AuthorFavoriteStatus)
 	authenticated.Post("/authors/:author/favorite", storyteller.CreateAuthorFavorite)
 	authenticated.Delete("/authors/:author/favorite", storyteller.DeleteAuthorFavorite)

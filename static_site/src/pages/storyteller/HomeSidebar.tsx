@@ -2,9 +2,9 @@ import AutoStoriesIcon from "@mui/icons-material/AutoStories";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import CableIcon from "@mui/icons-material/Cable";
 import DataUsageOutlinedIcon from "@mui/icons-material/DataUsageOutlined";
-import FavoriteIcon from "@mui/icons-material/Favorite";
 import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import KeyIcon from "@mui/icons-material/Key";
+import LocalLibraryOutlinedIcon from "@mui/icons-material/LocalLibraryOutlined";
 import MenuIcon from "@mui/icons-material/Menu";
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import PersonIcon from "@mui/icons-material/Person";
@@ -29,6 +29,7 @@ import { alpha } from "@mui/material/styles";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useStorytellerWorkspaceRole } from "@/layouts/storytellerWorkspaceRole.tsx";
 import {
   homeTabGroups,
   tabBreadcrumbKey,
@@ -47,7 +48,7 @@ const tabIcons: Record<StorytellerHomeTab, ReactNode> = {
   mcp: <CableIcon fontSize="small" />,
   activity: <HistoryOutlinedIcon fontSize="small" />,
   quota: <DataUsageOutlinedIcon fontSize="small" />,
-  favorites: <FavoriteIcon fontSize="small" />,
+  library: <LocalLibraryOutlinedIcon fontSize="small" />,
   profile: <PersonIcon fontSize="small" />,
 };
 
@@ -59,11 +60,12 @@ export function HomeSidebar({
   onSelect: (tab: StorytellerHomeTab) => void;
 }) {
   const { t } = useTranslation();
+  const { role } = useStorytellerWorkspaceRole();
   return (
     <Stack sx={{ height: 1, color: "text.secondary" }}>
       <Box sx={{ flex: 1, minHeight: 0, overflow: "auto", p: 1 }}>
         <List dense disablePadding sx={{ mt: 0.5 }}>
-          {homeTabGroups.map((group, groupIndex) => (
+          {homeTabGroups(role).map((group, groupIndex) => (
             <Box key={group.labelKey} sx={{ mt: groupIndex === 0 ? 0 : 1.5 }}>
               <Typography
                 variant="caption"

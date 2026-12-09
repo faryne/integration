@@ -52,9 +52,18 @@
     "logout": "退出登录",
     "menu": {
       "workspace": "我的工作台",
-      "favorites": "我的关注",
       "profile": "我的资料",
-      "admin": "管理后台"
+      "admin": "管理后台",
+      "library": "书架"
+    },
+    "role": {
+      "label": "工作台角色",
+      "creator": "创作",
+      "reader": "阅读",
+      "switchTo": {
+        "creator": "切换到创作",
+        "reader": "切换到阅读"
+      }
     }
   },
   "appearance": {
@@ -232,15 +241,16 @@
       "oauth": "OAuth Token",
       "mcp": "MCP 连接",
       "activity": "活动记录",
-      "favorites": "我的关注",
       "profile": "我的资料",
-      "quota": "额度"
+      "quota": "额度",
+      "library": "书架"
     },
     "groups": {
       "workspace": "我的工作台",
       "community": "社区",
       "security": "账号与安全",
-      "developer": "开发者"
+      "developer": "开发者",
+      "reading": "阅读"
     },
     "cards": {
       "mascotAlt": "梭梭",
@@ -633,15 +643,6 @@
     "noFavoriteAuthors": "没有公开的关注作者",
     "privateFavoriteAuthorsDescription": "从通知回关时使用的是被关注的笔名，以笔名进行的关注会列在这里，只有你能看到。",
     "favoriteAuthorsDescription": "这位作者关注的作者会显示在这里。",
-    "favoritesAria": "关注分类",
-    "works": "作品",
-    "authors": "作者",
-    "loadingFavoriteWorks": "正在加载关注作品…",
-    "favoritesFailed": "读取关注列表失败，请确认登录状态后重试。",
-    "noFollowedWorks": "尚未关注作品",
-    "noFollowedWorksDescription": "在作品阅读页点击关注后，会在这里列出创作项目。",
-    "noFollowedAuthors": "尚未关注作者",
-    "noFollowedAuthorsDescription": "在作品阅读页点击关注作者后，会在这里列出作者。",
     "makePublic": "设为公开",
     "makePrivate": "设为隐藏",
     "madePublic": "已设为公开",
@@ -2043,5 +2044,64 @@
       "load": "读取额度失败，请稍后再试。"
     },
     "other": "其他"
+  },
+  "library": {
+    "tabs": {
+      "works": "作品",
+      "authors": "作者"
+    },
+    "filters": {
+      "all": "全部",
+      "updated": "有更新",
+      "reading": "阅读中",
+      "unread": "还没读",
+      "done": "已读完"
+    },
+    "tags": {
+      "updated": "有更新",
+      "done": "已读完",
+      "followed": "关注中",
+      "hidden": "不公开"
+    },
+    "update": "新：{{title}}",
+    "updateMore": "新：{{title}}（共 {{count}} 话）",
+    "readAt": "读到 {{title}}",
+    "actions": {
+      "readNew": "读新的",
+      "continue": "接着读",
+      "start": "开始读",
+      "reread": "重读"
+    },
+    "menu": {
+      "more": "更多",
+      "follow": "关注",
+      "unfollow": "取消关注",
+      "makePublic": "公开这条关注",
+      "makePrivate": "不公开这条关注"
+    },
+    "unfollowConfirm": {
+      "title": "取消关注《{{name}}》？",
+      "keep": "继续关注",
+      "confirm": "取消关注"
+    },
+    "messages": {
+      "followed": "已关注",
+      "unfollowed": "已取消关注",
+      "madePublic": "已公开",
+      "madePrivate": "已设为不公开",
+      "failed": "操作失败，请稍后再试。"
+    },
+    "empty": {
+      "works": "书架上还没有作品",
+      "filtered": "没有符合的作品",
+      "authors": "还没有关注的作者"
+    },
+    "author": {
+      "fresh": "有新帖子",
+      "viewPost": "看帖子"
+    },
+    "errors": {
+      "load": "读取书架失败，请稍后再试。"
+    }
   }
 }

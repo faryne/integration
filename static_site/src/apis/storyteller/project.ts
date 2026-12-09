@@ -258,11 +258,12 @@ export function useSharedStorytellerProject(shareToken?: string) {
   });
 }
 
-export function useStorytellerProjects() {
+// enabled 給「只在需要時才撈」的呼叫端用（例如只為了判斷工作台預設角色）；預設照常撈。
+export function useStorytellerProjects(enabled = true) {
   const { session } = useAuth();
   return useQuery({
     queryKey: ["storyteller", "projects", session?.user.id],
-    enabled: Boolean(session?.encrypt_key),
+    enabled: enabled && Boolean(session?.encrypt_key),
     queryFn: async () => {
       const response = await axios.get<CommonResponse<StorytellerProject[]>>(
         `${apiBase}/storyteller/projects`,
@@ -360,37 +361,6 @@ export function useDeleteStorytellerProject() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["storyteller"] });
-    },
-  });
-}
-
-export function useFavoriteStorytellerProjects() {
-  const { session } = useAuth();
-  return useQuery({
-    queryKey: ["storyteller", "favorites", session?.user.id],
-    enabled: Boolean(session?.encrypt_key),
-    queryFn: async () => {
-      const response = await axios.get<CommonResponse<StorytellerProject[]>>(
-        `${apiBase}/storyteller/favorites`,
-        { headers: sessionHeaders(session!.encrypt_key) },
-      );
-      return response.data.data ?? [];
-    },
-  });
-}
-
-export function useFavoriteStorytellerAuthors() {
-  const { session } = useAuth();
-  return useQuery({
-    queryKey: ["storyteller", "favorite-authors", session?.user.id],
-    enabled: Boolean(session?.encrypt_key),
-    queryFn: async () => {
-      const response = await axios.get<
-        CommonResponse<StorytellerFavoriteAuthor[]>
-      >(`${apiBase}/storyteller/favorites/authors`, {
-        headers: sessionHeaders(session!.encrypt_key),
-      });
-      return response.data.data ?? [];
     },
   });
 }

@@ -479,6 +479,45 @@ export interface StorytellerFavoriteAuthor extends StorytellerAuthorIdentity {
   is_owner?: boolean;
 }
 
+// 讀者工作台「書架」的作品列：追蹤中的作品與讀過的作品併成一份，一部一列。
+// status 由後端算好：updated＝追蹤中且有上次閱讀之後才發佈的章節、reading＝讀到一半、
+// unread＝追蹤了還沒讀、done＝已發佈的章節都讀完。
+export type StorytellerLibraryWorkStatus =
+  | "updated"
+  | "reading"
+  | "unread"
+  | "done";
+
+export interface StorytellerLibraryWork {
+  project: StorytellerProject;
+  followed: boolean;
+  status: StorytellerLibraryWorkStatus;
+  // 上次讀到哪一話；讀過的章節都已下架時沒有這個欄位
+  last_read?: {
+    story_public_id: string;
+    title: string;
+    progress: number;
+    read_at: string;
+  };
+  // 新章節：指向最早的那一話，count 是新章節總數
+  update?: {
+    story_public_id: string;
+    title: string;
+    published_at: string;
+    count: number;
+  };
+}
+
+// 書架的作者列：追蹤的作者＋最新一則貼文的摘要（劇透／R18 後端已遮蔽）
+export interface StorytellerLibraryAuthor extends StorytellerFavoriteAuthor {
+  latest_post?: {
+    public_id: string;
+    excerpt: string;
+    created_at: string;
+    fresh: boolean;
+  };
+}
+
 // 作者頁追蹤按鈕的狀態：favorited 只看本人身份；following_as 是本人以哪些筆名追蹤這位作者
 export interface StorytellerAuthorFavoriteStatus {
   favorited: boolean;

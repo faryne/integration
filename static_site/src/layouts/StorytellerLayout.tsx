@@ -22,6 +22,11 @@ import {
   storytellerAppearanceStorageKey,
 } from "@/layouts/storytellerAppearanceMode.tsx";
 import {
+  StorytellerCreatorOnly,
+  StorytellerRoleSwitch,
+} from "@/layouts/StorytellerRoleSwitch.tsx";
+import { StorytellerWorkspaceRoleProvider } from "@/layouts/StorytellerWorkspaceRoleProvider.tsx";
+import {
   StorytellerHeaderContext,
   type StorytellerReaderHeaderContext,
 } from "@/layouts/StorytellerHeaderContext.tsx";
@@ -34,7 +39,7 @@ import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
 import AddIcon from "@mui/icons-material/Add";
 import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
 import AutoStoriesIcon from "@mui/icons-material/AutoStories";
-import FavoriteIcon from "@mui/icons-material/Favorite";
+import LocalLibraryOutlinedIcon from "@mui/icons-material/LocalLibraryOutlined";
 import LoginIcon from "@mui/icons-material/Login";
 import CloseIcon from "@mui/icons-material/Close";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -85,7 +90,7 @@ const workspaceHomePaths = new Set([
   "quota",
   "notifications",
   "blocks",
-  "favorites",
+  "library",
   "profile",
 ]);
 
@@ -188,9 +193,9 @@ export function StorytellerLayout() {
   const accountMenuItems = [
     { label: t("web.layout.menu.workspace"), to: steamloomPath("my"), icon: <AutoStoriesIcon /> },
     {
-      label: t("web.layout.menu.favorites"),
-      to: steamloomPath("my/favorites"),
-      icon: <FavoriteIcon />,
+      label: t("web.layout.menu.library"),
+      to: steamloomPath("my/library"),
+      icon: <LocalLibraryOutlinedIcon />,
     },
     {
       label: t("web.layout.menu.profile"),
@@ -217,6 +222,7 @@ export function StorytellerLayout() {
         <StorytellerHeaderContext.Provider value={headerContextValue}>
           <ReportProvider>
             <StorytellerEditorDataContext.Provider value={webEditorData}>
+              <StorytellerWorkspaceRoleProvider>
               <Stack sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
                 <PenNameDialog
                   open={Boolean(showPenNameDialog)}
@@ -430,6 +436,9 @@ export function StorytellerLayout() {
                       justifyContent="flex-end"
                       sx={{ flex: "1 1 0", minWidth: 0 }}
                     >
+                      <StorytellerRoleSwitch />
+                      {/* 讀者模式不顯示「建立創作專案」 */}
+                      <StorytellerCreatorOnly>
                       <Button
                         component={RouterLink}
                         to={steamloomPath("my/projects/new")}
@@ -460,6 +469,7 @@ export function StorytellerLayout() {
                       >
                         <AddIcon />
                       </IconButton>
+                      </StorytellerCreatorOnly>
                       {session ? (
                         <Stack direction="row" spacing={1} alignItems="center">
                           <StorytellerNotificationBell />
@@ -550,6 +560,7 @@ export function StorytellerLayout() {
                   </Container>
                 )}
               </Stack>
+              </StorytellerWorkspaceRoleProvider>
             </StorytellerEditorDataContext.Provider>
           </ReportProvider>
         </StorytellerHeaderContext.Provider>
