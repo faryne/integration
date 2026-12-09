@@ -1082,7 +1082,8 @@
     "sort": {
       "latest": "최신 답글순",
       "newest": "최신 작성순"
-    }
+    },
+    "threadDeleted": "이 토론은 삭제되었습니다."
   },
   "social": {
     "deletedUser": "존재하지 않는 사용자",

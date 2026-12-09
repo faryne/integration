@@ -1082,7 +1082,8 @@
     "sort": {
       "latest": "最新の返信",
       "newest": "新しい順"
-    }
+    },
+    "threadDeleted": "このスレッドは削除されました。"
   },
   "social": {
     "deletedUser": "存在しないユーザー",

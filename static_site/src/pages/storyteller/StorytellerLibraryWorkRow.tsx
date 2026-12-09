@@ -22,7 +22,7 @@ import {
 import { StorytellerMascotDialog } from "@/components/storyteller/StorytellerMascotDialog.tsx";
 import {
   formatStorytellerDate,
-  storytellerReaderPath,
+  storytellerReaderEntryPath,
 } from "@/data/storyteller.ts";
 import { readerStoryPath } from "@/helpers/storytellerReaderPaths.ts";
 import { StorytellerLibraryCover } from "@/pages/storyteller/StorytellerLibraryCover.tsx";
@@ -54,7 +54,7 @@ export function StorytellerLibraryWorkRow({
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const hidden = project.favorite_hidden ?? false;
-  const basePath = storytellerReaderPath(project);
+  const basePath = storytellerReaderEntryPath(project);
   // 主要按鈕去哪：有新章節就去新的那一話，否則回到上次讀的那一話；都沒有就到作品首頁
   const targetStory = update?.story_public_id ?? lastRead?.story_public_id;
   const actionPath =

@@ -75,6 +75,7 @@ import { ReaderDiscussionBoard } from "@/components/storyteller/discussion/Reade
 import { ReaderDiscussionButton } from "@/components/storyteller/discussion/ReaderDiscussionButton.tsx";
 import { readingTargetKey } from "@/pages/storyteller/readingRecordStore.ts";
 import { StorytellerReaderHistory } from "@/pages/storyteller/StorytellerReaderHistory.tsx";
+import { useReaderBookmarkTarget } from "@/pages/storyteller/useReaderBookmarkTarget.ts";
 import { StorytellerReaderToolbar } from "@/pages/storyteller/StorytellerReaderToolbar.tsx";
 import { ReaderReportButton } from "@/components/storyteller/report/ReaderReportButton.tsx";
 import { ReportMenuButton } from "@/components/storyteller/report/ReportMenuButton.tsx";
@@ -325,6 +326,14 @@ export default function StorytellerReader({
     currentItem?.contentType === "text" ? currentItem : undefined;
   const currentEpisode =
     currentItem?.contentType === "image" ? currentItem : undefined;
+  // 從書籤總覽帶 ?line= 進來時，直接捲到那一行（邏輯在 useReaderBookmarkTarget）
+  const bookmarkTargeted = useReaderBookmarkTarget(
+    currentStory?.id,
+    ({ lineIndex, versionId }) => {
+      setHistoricalVersionId(versionId);
+      setPendingScroll({ lineIndex, block: "center" });
+    },
+  );
   useEffect(() => {
     setHeaderReader(
       project && currentItem
@@ -464,7 +473,7 @@ export default function StorytellerReader({
     progress: currentItem
       ? readingRecords.storyProgress(currentItem.id)
       : undefined,
-    skip: Boolean(location.hash) || isHistoricalView,
+    skip: Boolean(location.hash) || isHistoricalView || bookmarkTargeted,
     bodyNode: readerBodyNode,
     totalPages: totalEpisodePages,
     setPageIndex,

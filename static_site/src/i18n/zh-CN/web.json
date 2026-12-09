@@ -1082,7 +1082,8 @@
     "sort": {
       "latest": "最新回复",
       "newest": "最新发起"
-    }
+    },
+    "threadDeleted": "这个讨论串已删除。"
   },
   "social": {
     "deletedUser": "已不存在的用户",
