@@ -24,6 +24,8 @@ const (
 
 	// ActressDomainManual 手動上稿新增的女優
 	ActressDomainManual = "manual"
+	// ActressDomainCredit 只出現在影片出演名單、xcity 與上稿都沒有的女優：排程自動建的空白資料，aid 就是 DMM 女優 ID
+	ActressDomainCredit = "credit"
 )
 
 // DMMActressSubmission 女優上稿提交單（dmm_actress_submissions）

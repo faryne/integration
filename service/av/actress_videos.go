@@ -2,13 +2,14 @@ package av
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 
 	avEntity "faryne.dev/model/entity/opendata/av"
 	avRepo "faryne.dev/repository/av"
 )
 
-// resolveActress 女優頁參數指到哪一位：xcity_id → manual_id → dmm_id（查對照表）的順序，第一個對得到的就是。
+// resolveActress 女優頁參數指到哪一位：xcity_id → manual_id → dmm_id（先查對照表，沒有再看是不是空白女優）的順序，第一個對得到的就是。
 // 都對不到（含查詢失敗）回傳 nil，呼叫端照名字查，跟沒帶參數一樣
 func resolveActress(xcityID, manualID int, dmmID string) *avEntity.DMMActress {
 	var keys []avRepo.ActressKey
@@ -21,6 +22,9 @@ func resolveActress(xcityID, manualID int, dmmID string) *avEntity.DMMActress {
 	if dmmID = strings.TrimSpace(dmmID); dmmID != "" {
 		if maps, err := avRepo.NewDMMActressMap().FindByDMMID(dmmID); err == nil && len(maps) > 0 {
 			keys = append(keys, avRepo.ActressKey{Domain: maps[0].Domain, ID: maps[0].AID})
+		}
+		if aid, err := strconv.Atoi(dmmID); err == nil && aid > 0 {
+			keys = append(keys, avRepo.ActressKey{Domain: avEntity.ActressDomainCredit, ID: aid})
 		}
 	}
 	rows, err := avRepo.NewDMMActress().FindByKeys(keys)
@@ -52,6 +56,11 @@ func actressPageName(row avEntity.DMMActress, name string) string {
 //   - 這位沒有：名字相符，但排除同名其他女優在對照表裡的 ID（ClaimedIDs）
 func actressVideoFilter(row avEntity.DMMActress, name string) (avEntity.VideoActressFilter, error) {
 	f := avEntity.VideoActressFilter{Name: name}
+	// 空白女優的 aid 就是 DMM 女優 ID，建的時候已確認沒有同名的人，不用查對照表
+	if row.Domain == avEntity.ActressDomainCredit {
+		f.OwnIDs = []string{strconv.Itoa(row.ID)}
+		return f, nil
+	}
 	siblings, err := avRepo.NewDMMActress().FindByNames(actressSearchDomains, []string{name})
 	if err != nil {
 		return f, err

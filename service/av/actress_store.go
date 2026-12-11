@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"faryne.dev/config"
 	avEntity "faryne.dev/model/entity/opendata/av"
@@ -53,6 +54,67 @@ func putActressDocument(ctx context.Context, doc actressIndexDocument, refresh s
 		return fmt.Errorf("index av actress failed: status=%s aid=%d name=%s", resp.Status(), doc.AID, doc.Name)
 	}
 	return nil
+}
+
+// putActressDocuments 一次寫多筆女優文件（_bulk，不等 refresh）；任何一筆失敗就回錯誤，_id 規則同 putActressDocument
+func putActressDocuments(ctx context.Context, docs []actressIndexDocument) error {
+	if len(docs) == 0 {
+		return nil
+	}
+	es := client.GetElasticSearch(enum.ESDefault)
+	if es == nil {
+		return fmt.Errorf("elasticsearch client is not initialized")
+	}
+	var body bytes.Buffer
+	enc := json.NewEncoder(&body)
+	for _, doc := range docs {
+		if err := enc.Encode(map[string]any{"index": map[string]any{"_index": actressIndexName(), "_id": fmt.Sprintf("%s-%d", doc.Domain, doc.AID)}}); err != nil {
+			return err
+		}
+		if err := enc.Encode(doc); err != nil {
+			return err
+		}
+	}
+	resp, err := es.Bulk(&body, es.Bulk.WithContext(ctx))
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.IsError() {
+		return fmt.Errorf("bulk index av actresses failed: status=%s", resp.Status())
+	}
+	var r struct {
+		Errors bool                         `json:"errors"`
+		Items  []map[string]json.RawMessage `json:"items"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&r); err != nil {
+		return err
+	}
+	if r.Errors {
+		for _, item := range r.Items {
+			if raw := item["index"]; strings.Contains(string(raw), `"error"`) {
+				return fmt.Errorf("bulk index av actresses failed: %.300s", raw)
+			}
+		}
+	}
+	return nil
+}
+
+// deleteActressDocument 刪一筆女優文件（等 refresh，刪完馬上搜不到）；本來就不在 ES 的不算錯
+func deleteActressDocument(ctx context.Context, domain string, aid int) error {
+	es := client.GetElasticSearch(enum.ESDefault)
+	if es == nil {
+		return fmt.Errorf("elasticsearch client is not initialized")
+	}
+	resp, err := es.Delete(actressIndexName(), fmt.Sprintf("%s-%d", domain, aid), es.Delete.WithContext(ctx), es.Delete.WithRefresh("wait_for"))
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound || (resp.StatusCode >= http.StatusOK && resp.StatusCode < http.StatusMultipleChoices) {
+		return nil
+	}
+	return fmt.Errorf("delete av actress failed: status=%s domain=%s aid=%d", resp.Status(), domain, aid)
 }
 
 // actressRowFields 解開 dmm_actresses.info（已套用過覆寫，就是目前顯示的資料）

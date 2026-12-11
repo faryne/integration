@@ -128,6 +128,19 @@ func (r *RepositoryDMMActress) Save(tx *gorm.DB, actress av.DMMActress) error {
 	}).Create(&actress).Error
 }
 
+// CreateIgnore 批次新增，(domain, id) 已經有的略過不覆寫（空白女優排程用，不會洗掉核准過的修改）
+func (r *RepositoryDMMActress) CreateIgnore(rows []av.DMMActress) error {
+	if len(rows) == 0 {
+		return nil
+	}
+	return r.GetDB().Clauses(clause.Insert{Modifier: "IGNORE"}).CreateInBatches(rows, 500).Error
+}
+
+// DeleteByKey 硬刪一位女優（只給排程移除沒人動過的空白女優用，其他來源一律不刪）
+func (r *RepositoryDMMActress) DeleteByKey(tx *gorm.DB, domain string, id int) error {
+	return r.db(tx).Where("domain = ? AND id = ?", domain, id).Delete(&av.DMMActress{}).Error
+}
+
 func (r *RepositoryDMMActress) db(tx *gorm.DB) *gorm.DB {
 	if tx != nil {
 		return tx

@@ -59,11 +59,11 @@ func normalizeFollow(kind, value string) (string, error) {
 	return "", ErrFollowInvalid
 }
 
-// parseActressFollow 女優追蹤的 value 是 domain:aid（xcity 或手動上稿），改名、同名都分得開
+// parseActressFollow 女優追蹤的 value 是 domain:aid（xcity、手動上稿或空白女優），改名、同名都分得開
 func parseActressFollow(value string) (string, int, bool) {
 	domain, idText, ok := strings.Cut(value, ":")
 	aid, err := strconv.Atoi(idText)
-	if !ok || err != nil || aid <= 0 || !slices.Contains(actressSearchDomains, domain) {
+	if !ok || err != nil || aid <= 0 || !slices.Contains(actressPublicDomains, domain) {
 		return "", 0, false
 	}
 	return domain, aid, true

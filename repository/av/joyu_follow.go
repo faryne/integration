@@ -10,6 +10,7 @@ import (
 	"faryne.dev/repository"
 	"faryne.dev/service/client"
 
+	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"gorm.io/plugin/dbresolver"
 )
@@ -61,6 +62,16 @@ func (r *RepositoryJoyuFollow) MoveAll(from, to string) error {
 		return err
 	}
 	return db.Where("firebase_uid = ?", from).Delete(&av.JoyuFollow{}).Error
+}
+
+// MoveValue 全站某一種追蹤從 from 改成 to（空白女優被移除時，追蹤改掛到同名的正式女優）：
+// 已經同時追蹤兩位的人只留 to 那筆
+func (r *RepositoryJoyuFollow) MoveValue(tx *gorm.DB, kind, from, to string) error {
+	if err := tx.Exec("UPDATE IGNORE joyu_follows SET value = ?, value_hash = ? WHERE kind = ? AND value_hash = ?",
+		to, followValueHash(to), kind, followValueHash(from)).Error; err != nil {
+		return err
+	}
+	return tx.Where("kind = ? AND value_hash = ?", kind, followValueHash(from)).Delete(&av.JoyuFollow{}).Error
 }
 
 // DeleteByUID 刪除帳號：這個人的全部追蹤

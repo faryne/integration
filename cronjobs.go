@@ -309,6 +309,16 @@ var cronJobs = map[string]cronGroup{
 				Handler:  avService.RunMarketCloseCron,
 			},
 			{
+				// 空白女優：影片出演名單上有 DMM 女優 ID、xcity 與手動上稿都沒有的人自動建一筆只有名字的資料（排在 05 點影片同步之後）；
+				// 名字後來被正式女優用掉的會移除。第一次跑就是回補；-dryRun 1 只印出會建／移除誰
+				Name:     "av-actress-credits",
+				Schedule: "30 6 * * *",
+				Enabled:  true,
+				Handler: func() {
+					avService.RunCreditActressesCron(commandParams.Bool("dryRun"))
+				},
+			},
+			{
 				// 每週產生女優主題 JSON 上傳 S3（排在週三 xcity 同步之後）；非 production 只寫本機 tmp/actress-topics/
 				Name:     "av-actress-topics",
 				Schedule: "30 4 * * 4",
