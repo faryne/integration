@@ -246,7 +246,12 @@ func esDateAggs() map[string]any {
 }
 
 func (videoIndexES) DateStats(ctx context.Context, input av.VideoIndexQuery) (av.VideoStats, error) {
-	q := map[string]any{"size": 0, "track_total_hits": true, "aggs": esDateAggs()}
+	aggs := esDateAggs()
+	// 有作品的年份：一位女優頂多幾十個 bucket，跟 min／max 同一次查詢
+	aggs["years"] = map[string]any{"date_histogram": map[string]any{
+		"field": "vod_date", "calendar_interval": "year", "format": "yyyy", "min_doc_count": 1, "order": map[string]any{"_key": "desc"},
+	}}
+	q := map[string]any{"size": 0, "track_total_hits": true, "aggs": aggs}
 	applyVideoConditions(input, q)
 	var out struct {
 		Hits struct {
@@ -256,12 +261,21 @@ func (videoIndexES) DateStats(ctx context.Context, input av.VideoIndexQuery) (av
 		} `json:"hits"`
 		Aggregations struct {
 			First, Last esDateAgg
+			Years       struct {
+				Buckets []struct {
+					KeyAsString string `json:"key_as_string"`
+				} `json:"buckets"`
+			} `json:"years"`
 		} `json:"aggregations"`
 	}
 	if err := esdsl.Raw(ctx, videoIndexName(), q, &out); err != nil {
 		return av.VideoStats{}, err
 	}
-	return av.VideoStats{Count: out.Hits.Total.Value, First: out.Aggregations.First.ValueAsString, Last: out.Aggregations.Last.ValueAsString}, nil
+	years := make([]string, 0, len(out.Aggregations.Years.Buckets))
+	for _, b := range out.Aggregations.Years.Buckets {
+		years = append(years, b.KeyAsString)
+	}
+	return av.VideoStats{Count: out.Hits.Total.Value, First: out.Aggregations.First.ValueAsString, Last: out.Aggregations.Last.ValueAsString, Years: years}, nil
 }
 
 // StatsByActress 以 actresses.keyword 跑 composite aggregation（分頁）

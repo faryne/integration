@@ -97,15 +97,8 @@ export function AVActressDetail() {
   const facets = useAVVideoFacets(actressParams);
   // 頂端的作品數、出道年，以及共演女優
   const summary = useJoyuActressSummary(actressParams, !!actress);
-  // 年份篩選的選項：出道年到最新一年（新到舊）；不另外查各年有沒有作品，中間空白的年份點了會顯示沒有作品
-  const firstYear = Number(summary.data?.first.slice(0, 4));
-  const lastYear = Number(summary.data?.last.slice(0, 4));
-  const years =
-    firstYear > 0 && lastYear >= firstYear
-      ? Array.from({ length: lastYear - firstYear + 1 }, (_, i) =>
-          String(lastYear - i),
-        )
-      : [];
+  // 年份篩選的選項：有作品的年份（新到舊，後端統計）
+  const years = summary.data?.years ?? [];
 
   if (!name || notFound) {
     return (
