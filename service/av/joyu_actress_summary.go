@@ -16,8 +16,10 @@ const coStarSize = 12
 type ActressSummary struct {
 	Count int `json:"count"`
 	// First／Last 最早／最新配信日（yyyy/MM/dd），沒有作品時是空字串
-	First   string       `json:"first"`
-	Last    string       `json:"last"`
+	First string `json:"first"`
+	Last  string `json:"last"`
+	// Years 有作品的年份（yyyy，由新到舊），女優頁的年份篩選用
+	Years   []string     `json:"years"`
 	CoStars []NewActress `json:"co_stars"`
 }
 
@@ -61,7 +63,7 @@ func ActressVideoSummary(ctx context.Context, input avEntity.VideoQueryRequest) 
 	if err != nil {
 		return nil, err
 	}
-	out := &ActressSummary{Count: stats.Count, First: stats.First, Last: stats.Last, CoStars: []NewActress{}}
+	out := &ActressSummary{Count: stats.Count, First: stats.First, Last: stats.Last, Years: nonNil(stats.Years), CoStars: []NewActress{}}
 	for _, name := range names {
 		item := NewActress{Name: name, Count: counts[name]}
 		if rows := profiles[name]; len(rows) == 1 {

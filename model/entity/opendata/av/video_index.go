@@ -34,6 +34,8 @@ type VideoActressFilter struct {
 type VideoStats struct {
 	Count       int
 	First, Last string
+	// Years 有作品的年份（yyyy，由新到舊）；女優頁的年份篩選只列這些
+	Years []string
 }
 
 // VideoRecent 一組條件的部數、最新配信日（yyyy/MM/dd）與最新幾部影片（joyu 我的追蹤頁）

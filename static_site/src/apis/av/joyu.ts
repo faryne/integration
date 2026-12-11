@@ -25,6 +25,8 @@ export interface JoyuActressSummary {
   count: number;
   first: string;
   last: string;
+  // 有作品的年份（由新到舊），年份篩選只列這些
+  years: string[];
   co_stars: JoyuActressItem[];
 }
 
