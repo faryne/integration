@@ -131,6 +131,11 @@ func (r *RepositoryJoyuComment) AdminDelete(id, adminID uint64) error {
 	return r.GetDB().Model(&av.JoyuComment{}).Where("id = ?", id).Updates(map[string]any{"is_deleted": true, "deleted_at": now, "deleted_by": adminID}).Error
 }
 
+// MoveTarget 討論版整串改掛到另一個對象（空白女優被移除時，改掛到同名的正式女優）
+func (r *RepositoryJoyuComment) MoveTarget(tx *gorm.DB, targetType, from, to string) error {
+	return tx.Model(&av.JoyuComment{}).Where("target_type = ? AND target_key = ?", targetType, from).Update("target_key", to).Error
+}
+
 // MoveAll 匿名帳號升級時遇到既有帳號：留言與檢舉改掛到正式帳號
 func (r *RepositoryJoyuComment) MoveAll(from, to string) error {
 	db := r.GetDB()

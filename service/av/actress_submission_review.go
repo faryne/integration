@@ -81,7 +81,8 @@ func approvedActressRow(tx *gorm.DB, repo *avRepo.RepositoryDMMActress, sub avEn
 		return withActressChanges(row, applyActressFields(actressRowFields(*row), payload, keys), keys), avEntity.SubmissionResolutionUpdated, nil
 	}
 
-	sameNames, err := repo.FindByNames(actressSearchDomains, []string{payload.Name})
+	// 同名的空白女優也列出來，核准時合併過去（補上資料），不要再多建一位手動上稿的
+	sameNames, err := repo.FindByNames(actressPublicDomains, []string{payload.Name})
 	if err != nil {
 		return nil, "", err
 	}
@@ -98,11 +99,12 @@ func approvedActressRow(tx *gorm.DB, repo *avRepo.RepositoryDMMActress, sub avEn
 	return nil, "", ErrMergeTargetRequired
 }
 
-// withActressChanges 寫回新的資料；xcity 女優把改過的欄位記進覆寫，之後同步不會被洗掉
+// withActressChanges 寫回新的資料；xcity 女優把改過的欄位記進覆寫，之後同步不會被洗掉。
+// 空白女優也記：排程靠「有沒有覆寫」判斷有沒有人補過資料，補過的就不會被自動移除
 func withActressChanges(row *avEntity.DMMActress, fields avEntity.ActressFields, keys []string) *avEntity.DMMActress {
 	info, _ := json.Marshal(fields)
 	row.Name, row.Info = fields.Name, string(info)
-	if row.Domain == actressDomainXCity {
+	if row.Domain == actressDomainXCity || row.Domain == avEntity.ActressDomainCredit {
 		row.Overrides = encodeActressOverrides(addActressOverrides(decodeActressOverrides(row.Overrides), fields, keys))
 	}
 	return row

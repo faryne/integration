@@ -5,6 +5,8 @@ import (
 	"faryne.dev/model/enum"
 	"faryne.dev/repository"
 	"faryne.dev/service/client"
+
+	"gorm.io/plugin/dbresolver"
 )
 
 type RepositoryDMMActressMap struct {
@@ -34,5 +36,12 @@ func (r *RepositoryDMMActressMap) FindByActresses(keys []ActressKey) ([]av.DMMAc
 	}
 	var rows []av.DMMActressMap
 	err := r.GetDB().Where("(domain, aid) IN ?", pairs).Find(&rows).Error
+	return rows, err
+}
+
+// FindAll 整張對照表（只收有同名問題的女優，筆數很少）；排程用，走 primary
+func (r *RepositoryDMMActressMap) FindAll() ([]av.DMMActressMap, error) {
+	var rows []av.DMMActressMap
+	err := r.GetDB().Clauses(dbresolver.Write).Find(&rows).Error
 	return rows, err
 }

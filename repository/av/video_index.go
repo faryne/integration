@@ -39,6 +39,9 @@ type VideoIndex interface {
 	EmptyMakerNoVideos(ctx context.Context, after string, size int) ([]av.RawVideo, string, error)
 	// SetMakerNos 只改這些影片的 maker_no（vid → 官方番號），其他欄位不動；寫入後馬上查得到
 	SetMakerNos(ctx context.Context, makerNos map[int]string) error
+	// CreditedVideos 帶 actress_ids 的影片（vid、vod_date、actresses、actress_ids），依 vid 由小到大、從 after 之後取 size 部，
+	// 回傳下一批的游標（空白女優排程掃出演名單用；第一批 after 傳 0）
+	CreditedVideos(ctx context.Context, after, size int) ([]av.RawVideo, int, error)
 	// DateStats 符合條件的影片部數與最早／最晚配信日
 	DateStats(ctx context.Context, q av.VideoIndexQuery) (av.VideoStats, error)
 	// StatsByActress 全部影片依出演者名字分組統計；withDates 才算最早／最晚配信日

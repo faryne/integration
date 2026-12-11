@@ -255,7 +255,9 @@ function ReviewContent({ d }: { d: ActressSubmissionDetail }) {
               >
                 {d.target_domain === "xcity"
                   ? "xcity 女優：改過的欄位存成覆寫，之後同步不會蓋掉"
-                  : "手動上稿的女優：直接更新資料"}
+                  : d.target_domain === "credit"
+                    ? "出演名單建的空白女優：直接更新資料，補過資料後不會被自動移除"
+                    : "手動上稿的女優：直接更新資料"}
               </Typography>
             )}
           </Paper>

@@ -7,7 +7,8 @@ import { joyuFeeds } from "@/data/joyuFeeds.ts";
 
 /**
  * 女優頁網址的參數，指定是哪一位（同名女優才分得開）：
- * xcity_id／manual_id 直接指定；dmm_id 來自新影片的出演 chip，由後端查對照表 dmm_actress_maps。
+ * xcity_id／manual_id 直接指定；dmm_id 來自新影片的出演 chip，由後端查對照表 dmm_actress_maps，
+ * 查不到再看是不是空白女優（domain credit，aid 就是 DMM 女優 ID）。
  * 女優搜尋、影片搜尋 API 的參數名稱相同
  */
 export interface ActressRef {
@@ -16,9 +17,13 @@ export interface ActressRef {
   dmm_id?: string;
 }
 
-/** 這位女優自己的參數（xcity 或手動上稿） */
+/** 這位女優自己的參數（xcity、手動上稿或空白女優） */
 export const actressRefOf = (a: { domain: string; aid: number }): ActressRef =>
-  a.domain === "manual" ? { manual_id: a.aid } : { xcity_id: a.aid };
+  a.domain === "manual"
+    ? { manual_id: a.aid }
+    : a.domain === "credit"
+      ? { dmm_id: String(a.aid) }
+      : { xcity_id: a.aid };
 
 /** 女優頁網址；站內連結一律帶上這位的參數，同名時才不會打開別人。suffix 例如 "/edit" */
 export const actressPagePath = (

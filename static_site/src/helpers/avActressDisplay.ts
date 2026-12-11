@@ -8,6 +8,21 @@ export function isMissingActressPhoto(photo?: string | null) {
   return !photo || NO_IMAGE_PATTERN.test(photo);
 }
 
+/**
+ * 空白女優：影片出演名單自動建的（domain credit），還沒有人補過照片、讀音、生日、身高或三圍。
+ * 女優頁的「修改資料」改成主要按鈕；補上任何一項就回到一般樣式
+ */
+export function isBlankActress(actress: Actress) {
+  return (
+    actress.domain === "credit" &&
+    isMissingActressPhoto(actress.photo) &&
+    !actress.kana &&
+    !(actress.birth_year > 0) &&
+    !(actress.height > 0) &&
+    !(actress.bust > 0)
+  );
+}
+
 /** 生日：只有年也顯示，月日沒填就略過（例：2006、2006/7、2006/7/2） */
 export function formatActressBirth(actress: Actress) {
   if (actress.birth_year <= 0) return "";

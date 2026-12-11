@@ -15,6 +15,7 @@ import {
   actressAge,
   formatActressBirth,
   formatActressMeasurements,
+  isBlankActress,
 } from "@/helpers/avActressDisplay.ts";
 import { actressFeedsOf, actressPagePath } from "@/helpers/avActressRef.ts";
 import { isJoyuSite } from "@/helpers/joyu.ts";
@@ -54,6 +55,8 @@ export function ActressProfileHeader({
   const birth = formatActressBirth(actress);
   const age = actressAge(actress);
   const debutYear = summary?.first.slice(0, 4);
+  // 空白女優只有名字與作品，「修改資料」改成主要按鈕請人補資料
+  const blank = isBlankActress(actress);
   return (
     <Box
       sx={{
@@ -97,10 +100,10 @@ export function ActressProfileHeader({
           {/* 資料有誤或缺漏時送修改單，管理者核准後才更新 */}
           <Button
             component={RouterLink}
-            size="small"
+            size={blank ? "medium" : "small"}
             startIcon={<EditOutlinedIcon />}
             to={actressPagePath(actress.name, actress, "/edit")}
-            variant="outlined"
+            variant={blank ? "contained" : "outlined"}
           >
             修改資料
           </Button>

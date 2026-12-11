@@ -115,7 +115,7 @@ func actressesByExactNames(names []string) (map[string][]avEntity.Actress, error
 		return out, nil
 	}
 	q := map[string]any{"size": len(names) * 3}
-	search.SetQuery(actressDomainQuery(actressSearchDomains), true, q)
+	search.SetQuery(actressDomainQuery(actressPublicDomains), true, q)
 	search.SetQuery(map[string]any{"terms": map[string]any{"name.keyword": names}}, true, q)
 	_, rows, err := search.Search[avEntity.Actress, avEntity.Actress](actressIndexName(), q, fActress)
 	if err != nil {

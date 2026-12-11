@@ -183,14 +183,9 @@ func followItem(f avEntity.JoyuFollow, actresses map[string]avEntity.DMMActress,
 			item.Actress = &p
 		}
 		req.Actress = []string{row.Name}
-		params := url.Values{"actress": {row.Name}}
-		if row.Domain == avEntity.ActressDomainManual {
-			req.ManualID = row.ID
-			params.Set("manual_id", strconv.Itoa(row.ID))
-		} else {
-			req.XCityID = row.ID
-			params.Set("xcity_id", strconv.Itoa(row.ID))
-		}
+		// 影片條件與「看全部」的搜尋網址都帶這位自己的參數（同女優頁）
+		params := url.Values{"actress": {row.Name}, actressRefKey(row.Domain): {strconv.Itoa(row.ID)}}
+		req = searchFollowRequest(params)
 		item.SearchQuery = params.Encode()
 	case avEntity.FollowKindSearch:
 		params, err := url.ParseQuery(f.Value)

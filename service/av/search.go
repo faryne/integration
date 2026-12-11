@@ -170,8 +170,8 @@ func buildActressSearchQuery(input av.ActressQueryRequest, domains []string) map
 	}
 	if name := strings.TrimSpace(input.Name); name != "" {
 		search.SetQuery(actressNameQuery(name), true, q)
-		// 有姓名條件時完全相符的排最前面，其餘再照生日排
-		q["sort"] = append([]map[string]any{{"_score": map[string]any{"order": "desc"}}}, actressBirthdaySort()...)
+		// 有姓名條件時完全相符的排最前面，其餘空白女優排後面、再照生日排
+		q["sort"] = append([]map[string]any{{"_score": map[string]any{"order": "desc"}}, creditLastSort}, actressBirthdaySort()...)
 	}
 	if input.BirthYear > 0 && input.BirthMonth > 0 && input.BirthDay > 0 {
 		search.SetQuery(map[string]any{"term": map[string]any{"birth_year": input.BirthYear}}, true, q)
@@ -259,8 +259,18 @@ func actressSizeQuery(field string, values []int) map[string]any {
 	return nil
 }
 
-// actressSearchDomains 搜尋與上稿查重複時看的女優來源
+// actressSearchDomains 有實際資料的女優來源（xcity＋手動上稿）：股市、主題、別名同步、同名判斷等統計只看這兩個
 var actressSearchDomains = []string{actressDomainXCity, av.ActressDomainManual}
+
+// actressPublicDomains 讀者看得到的女優來源：再加上影片出演名單自動建的空白女優（credit），
+// 女優搜尋、女優頁、出演卡、修改上稿、追蹤用這組
+var actressPublicDomains = append(slices.Clone(actressSearchDomains), av.ActressDomainCredit)
+
+// creditLastSort 空白女優排在有資料的女優後面（分數相同時）；舊文件沒有 domain 欄位要先判斷
+var creditLastSort = map[string]any{"_script": map[string]any{
+	"type": "number", "order": "asc",
+	"script": map[string]any{"lang": "painless", "source": "doc.containsKey('domain.keyword') && doc['domain.keyword'].size() > 0 && doc['domain.keyword'].value == params.d ? 1 : 0", "params": map[string]any{"d": av.ActressDomainCredit}},
+}}
 
 // actressDomainQuery 女優來源屬於其中之一
 func actressDomainQuery(domains []string) map[string]any {
@@ -301,8 +311,8 @@ func xcityActressIndexReady() (bool, error) {
 }
 
 func ActressSearch(input av.ActressQueryRequest) (*entity.ElasticSearchResponse[av.Actress], []av.Actress, error) {
-	// xcity 資料夠多時只搜 xcity 與手動上稿的女優（排除舊的 dmm 來源）；不夠時不限來源
-	domains := actressSearchDomains
+	// xcity 資料夠多時只搜 xcity、手動上稿與空白女優（排除舊的 dmm 來源）；不夠時不限來源
+	domains := actressPublicDomains
 	if ready, err := xcityActressIndexReady(); err != nil {
 		return nil, nil, err
 	} else if !ready {

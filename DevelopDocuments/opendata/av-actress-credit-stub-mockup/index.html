@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AV 空白女優頁 mockup</title>
+<style>
+  /* 配色取自 prod joyu.fyi 暗色主題（2026-12-11 實測 computed style） */
+  :root { --bg:#17111a; --head:#2b1d2e; --line:#4a3550; --paper:#221825; --text:#fff; --muted:#b9a8b6; --primary:#ff5c8a; --primary-half:rgba(255,92,138,.5); --chipline:#616161; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif; background:#0b080c; color:var(--text); }
+  .toolbar { position:sticky; top:0; z-index:20; background:#000; color:#fff; padding:10px 16px; font-size:13px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; border-bottom:1px solid #333; }
+  .toolbar button { background:#333; color:#fff; border:0; border-radius:6px; padding:6px 10px; font-size:12px; cursor:pointer; }
+  .toolbar button.on { background:var(--primary); }
+  .toolbar .sep { width:1px; height:20px; background:#555; margin:0 4px; }
+  .toolbar .lbl { color:#9ca3af; margin-right:2px; }
+  .stage { padding:24px; display:flex; overflow-x:auto; }
+  .frame { margin:0 auto; background:var(--bg); border-radius:10px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.6); width:1100px; flex:0 0 auto; min-height:700px; border:1px solid #2a2a2a; }
+  .frame.mobile { width:375px; }
+
+  /* 頁首 */
+  .nav { background:var(--head); border-bottom:1px solid var(--line); height:52px; display:flex; align-items:center; padding:0 16px; gap:18px; font-size:14px; position:relative; }
+  .logo { font-weight:800; display:flex; gap:6px; align-items:center; }
+  .logo i { color:var(--primary); font-style:normal; }
+  .nav a { color:#f3e6ef; text-decoration:none; }
+  .nav a.on { color:var(--primary); }
+  .nav .links { display:flex; gap:18px; }
+  .search { margin-left:auto; background:#3a2a3e; border-radius:6px; padding:7px 10px; width:240px; color:#9c8a99; font-size:13px; position:relative; }
+  .search.typed { color:#fff; }
+  .login { font-size:13px; }
+  .mobile .nav .links, .mobile .login { display:none; }
+  .mobile .search { width:180px; }
+  .suggest { position:absolute; left:0; right:0; top:36px; background:#2b1d2e; border:1px solid var(--line); border-radius:8px; box-shadow:0 10px 25px rgba(0,0,0,.5); z-index:9; overflow:hidden; }
+  .suggest .grp { font-size:11px; color:var(--muted); padding:8px 12px 4px; }
+  .suggest .it { display:flex; gap:10px; align-items:center; padding:7px 12px; font-size:13px; color:#fff; }
+  .suggest .it.hl { background:rgba(255,92,138,.12); }
+  .suggest .av { width:28px; height:28px; border-radius:50%; background:#3a2a3e; display:flex; align-items:center; justify-content:center; color:#7d6a7a; font-size:14px; flex:0 0 auto; }
+  .crumb { padding:10px 16px; font-size:12px; color:var(--muted); }
+  .crumb b { color:#fff; }
+  .page { padding:8px 16px 32px; }
+
+  /* 女優頁頂端：比照 actress_profile_header.tsx 的 grid（xs 110px / md 200px） */
+  .profile { display:grid; grid-template-columns:200px 1fr; gap:24px; }
+  .mobile .profile { grid-template-columns:110px 1fr; gap:12px; }
+  .photo { aspect-ratio:3/4; border-radius:12px; background:rgba(255,255,255,.08); color:rgba(255,255,255,.3); display:flex; align-items:center; justify-content:center; font-size:56px; text-decoration:none; }
+  .mobile .photo { font-size:40px; }
+  /* B 方案：照片佔位也是修改入口 */
+  .photo.cta { border:2px dashed var(--primary-half); color:var(--primary); cursor:pointer; }
+  .photo.cta:hover { background:rgba(255,92,138,.08); }
+  .namerow { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  h1 { margin:0; font-size:26px; font-weight:800; }
+  .mobile h1 { font-size:20px; }
+  .heart { width:34px; height:34px; display:flex; align-items:center; justify-content:center; border-radius:50%; color:#fff; font-size:18px; }
+  .rss { color:#f97316; font-size:16px; }
+  .btn { display:inline-flex; gap:6px; align-items:center; border-radius:6px; font-size:13px; font-weight:600; padding:4px 10px; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  .btn.outlined { border:1px solid var(--primary-half); color:var(--primary); background:transparent; }
+  /* 建議方案：空白女優的「修改資料」改成主要按鈕（MUI contained, size medium） */
+  .btn.contained { background:var(--primary); color:#17111a; border:1px solid var(--primary); padding:7px 16px; font-size:14px; font-weight:700; box-shadow:0 2px 8px rgba(255,92,138,.35); }
+  .facts { display:grid; grid-template-columns:repeat(4,auto); justify-content:start; gap:6px 28px; margin-top:12px; }
+  .mobile .facts { grid-template-columns:1fr 1fr; gap:4px 12px; }
+  .fact small { display:block; font-size:12px; color:var(--muted); }
+  .fact span { font-size:14px; }
+  .ad { margin:20px 0; height:90px; border-radius:8px; background:rgba(255,255,255,.05); color:#6b5b68; font-size:11px; padding:6px 10px; }
+
+  .tabs { display:flex; border-bottom:1px solid var(--line); margin-bottom:14px; }
+  .tabs a { padding:12px 16px; font-size:14px; color:var(--muted); border-bottom:2px solid transparent; cursor:pointer; }
+  .tabs a.on { color:var(--primary); border-color:var(--primary); }
+  .works-h { font-size:16px; font-weight:800; margin:4px 0 10px; }
+  .works-h small { font-weight:400; color:var(--muted); font-size:12px; margin-left:6px; }
+  .frow { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; font-size:12px; }
+  .frow > b { font-weight:400; color:var(--muted); width:42px; }
+  .chip { border:1px solid var(--chipline); border-radius:12px; padding:2px 9px; font-size:12px; }
+  .year { font-weight:800; font-size:16px; margin:18px 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .mobile .grid { grid-template-columns:1fr 1fr; gap:10px; }
+  .cover { aspect-ratio:7/10; border-radius:6px; background:repeating-linear-gradient(45deg,#3a2a3e 0 10px,#33253a 10px 20px); display:flex; align-items:flex-end; padding:8px; font-size:11px; color:#a08ea0; }
+  .vno { font-size:12px; color:var(--muted); margin-top:6px; }
+  .vtitle { font-size:13px; line-height:1.4; }
+
+  /* 女優搜尋結果卡（比照現行 actress_card：沒照片＋「未登錄身形資訊」） */
+  .searchlayout { display:grid; grid-template-columns:260px 1fr; gap:20px; }
+  .mobile .searchlayout { grid-template-columns:1fr; }
+  .panel { background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:14px; font-size:13px; }
+  .panel h3 { margin:0 0 10px; font-size:15px; }
+  .input { border:1px solid var(--line); border-radius:6px; padding:8px 10px; color:#fff; margin-bottom:10px; }
+  .muted { color:var(--muted); font-size:12px; }
+  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:10px; }
+  .mobile .cards { grid-template-columns:1fr 1fr; }
+  .card { background:var(--paper); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .card .ph { aspect-ratio:3/4; background:#fff; color:#d6d6d6; display:flex; align-items:center; justify-content:center; font-size:48px; }
+  .card .bd { padding:10px 12px; }
+  .card .bd b { display:block; font-size:14px; }
+
+  .notes { max-width:1100px; margin:0 auto 40px; background:#1c1c1c; border:1px solid #333; border-radius:10px; padding:14px 18px; font-size:13px; line-height:1.8; color:#ddd; }
+  .notes h4 { margin:0 0 6px; color:#fff; }
+  .notes code { background:#333; padding:1px 5px; border-radius:4px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <span class="lbl">畫面</span>
+  <button data-view="page" class="on">女優頁（空白女優）</button>
+  <button data-view="search">女優搜尋＋搜尋框</button>
+  <span class="sep"></span>
+  <span class="lbl">按鈕</span>
+  <button data-style="a" class="on">建議：主要按鈕</button>
+  <button data-style="b">B：主要按鈕＋照片佔位可點</button>
+  <button data-style="now">對照：現行樣式</button>
+  <span class="sep"></span>
+  <button data-width="desktop" class="on">桌機</button>
+  <button data-width="mobile">手機</button>
+</div>
+
+<div class="stage">
+  <div class="frame" id="frame">
+    <div class="nav">
+      <span class="logo"><i>女</i> joyu.fyi</span>
+      <span class="links"><a class="on">女優</a><a>女優主題</a><a>影片</a><a>即將發售</a><a>股市</a></span>
+      <div class="search" id="searchbox">名字、別名或番號
+        <div class="suggest" id="suggest" hidden>
+          <div class="grp">女優</div>
+          <div class="it hl"><span class="av">👤</span>かがりみほ</div>
+        </div>
+      </div>
+      <span class="login">登入</span>
+    </div>
+
+    <!-- ===== 女優頁 ===== -->
+    <div id="view-page">
+      <div class="crumb">joyu.fyi / 女優 / <b>かがりみほ</b></div>
+      <div class="page">
+        <div class="profile">
+          <a class="photo" id="photo" title="補上資料">👤</a>
+          <div>
+            <div class="namerow">
+              <h1>かがりみほ</h1>
+              <span class="heart">♡</span>
+              <a class="btn contained" id="editbtn">✎ 修改資料</a>
+              <span class="rss">◉</span>
+            </div>
+            <!-- 沒有讀音、別名、生日、身高、三圍：整格不顯示（現行 Fact 元件本來就這樣） -->
+            <div class="facts">
+              <div class="fact"><small>出道</small><span>2008 年・作品 4 部</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="ad">廣告</div>
+        <div class="tabs"><a class="on">作品</a><a>共演女優（5）</a><a>討論</a></div>
+        <div class="works-h">出演作品<small>4 部</small></div>
+        <div class="frow"><b>年份</b><span class="chip">2026</span><span class="chip">2008</span></div>
+        <div class="frow"><b>發售商</b><span class="chip">BAZOOKA 4</span></div>
+        <div class="frow"><b>標籤</b><span class="chip">中出し 4</span><span class="chip">ギャル 4</span><span class="chip">ハメ撮り 2</span><span class="chip">足コキ 2</span><span class="chip">騎乗位 2</span><span class="chip">独占配信 2</span><span class="chip">ハイビジョン 2</span></div>
+        <div class="year">2026</div>
+        <div class="grid">
+          <div><div class="cover">封面</div><div class="vno">RMD-697AI</div><div class="vtitle">【AIリマスター版】生中出しコギャル 8</div></div>
+          <div><div class="cover">封面</div><div class="vno">RMD-669AI</div><div class="vtitle">【AIリマスター版】生中出しオネギャル 6</div></div>
+        </div>
+        <div class="year">2008</div>
+        <div class="grid">
+          <div><div class="cover">封面</div><div class="vno">RMD-697</div><div class="vtitle">生中出しコギャル 8</div></div>
+          <div><div class="cover">封面</div><div class="vno">RMD-669</div><div class="vtitle">生中出しオネギャル 6</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 女優搜尋 ===== -->
+    <div id="view-search" hidden>
+      <div class="crumb">joyu.fyi / <b>女優</b></div>
+      <div class="page">
+        <div class="searchlayout">
+          <div class="panel">
+            <h3>搜尋條件</h3>
+            <div class="input">かがり</div>
+            <div class="muted">罩杯、身高、胸圍…（略）</div>
+          </div>
+          <div>
+            <div style="font-weight:800;font-size:16px">搜尋結果</div>
+            <div class="muted">共 1 筆資料</div>
+            <div class="cards">
+              <div class="card"><div class="ph">👤</div><div class="bd"><b>かがりみほ</b><span class="muted">未登錄身形資訊</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <h4>這份 mockup 要確認的事</h4>
+  ・空白女優（來源 <code>credit</code>）跟一般女優共用同一頁，只差「修改資料」按鈕：從 outlined 改成主要按鈕（contained、medium）。不加任何說明文字。<br>
+  ・沒有的欄位（讀音、別名、生日、身高、三圍、參考連結）整格不顯示，這是現行行為；「出道／作品數」來自影片統計，空白女優也有。<br>
+  ・追蹤、RSS、共演女優、討論照常可用；不會有「股票」分頁（空白女優不上市）。<br>
+  ・資料以 prod 實際查到的 4 部作品為準（RMD-669／RMD-697 及其 AI リマスター版），封面用佔位圖。<br>
+  ・判斷「空白」的條件：來源是 <code>credit</code>，而且沒有照片、讀音、生日、身高、三圍。核准補上任何一項後，按鈕回到一般樣式。<br>
+  ・搜尋結果與搜尋框建議：不改元件，現行卡片沒照片時本來就顯示人像佔位＋「未登錄身形資訊」；排序上空白女優排在有資料的女優後面。<br>
+  ・B 方案：照片佔位改成虛線框，點了也進修改頁（不加文字，只換外框與 hover）。
+</div>
+
+<script>
+  const $ = (s) => document.querySelectorAll(s);
+  const frame = document.getElementById('frame');
+  const photo = document.getElementById('photo');
+  const btn = document.getElementById('editbtn');
+  const box = document.getElementById('searchbox');
+  const suggest = document.getElementById('suggest');
+  const pick = (attr, el) => { $(`[data-${attr}]`).forEach(b => b.classList.toggle('on', b === el)); };
+
+  $('[data-view]').forEach(b => b.onclick = () => {
+    pick('view', b);
+    const search = b.dataset.view === 'search';
+    document.getElementById('view-page').hidden = search;
+    document.getElementById('view-search').hidden = !search;
+    // 搜尋畫面順便展示頁首搜尋框的建議清單
+    suggest.hidden = !search;
+    box.firstChild.textContent = search ? 'かがり' : '名字、別名或番號';
+    box.classList.toggle('typed', search);
+  });
+  $('[data-style]').forEach(b => b.onclick = () => {
+    pick('style', b);
+    const s = b.dataset.style;
+    btn.className = 'btn ' + (s === 'now' ? 'outlined' : 'contained');
+    photo.classList.toggle('cta', s === 'b');
+    photo.textContent = s === 'b' ? '＋' : '👤';
+  });
+  $('[data-width]').forEach(b => b.onclick = () => {
+    pick('width', b);
+    frame.classList.toggle('mobile', b.dataset.width === 'mobile');
+  });
+</script>
+</body>
+</html>

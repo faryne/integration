@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -26,7 +27,7 @@ var (
 )
 
 // 「xcity-123」「manual-45」這種寫法直接指定一位女優
-var actressKeyPattern = regexp.MustCompile(`^(xcity|manual)-(\d+)$`)
+var actressKeyPattern = regexp.MustCompile(`^(xcity|manual|credit)-(\d+)$`)
 
 // SubmitActress 建立一張待審核的提交單。present 不為 nil 時只採用這些欄位、其他沿用目前資料（MCP 修改只傳要改的欄位）
 func SubmitActress(req avEntity.ActressSubmitRequest, present []string, channel string, userID uint64, ip string) (*avEntity.ActressSubmitResult, error) {
@@ -93,7 +94,7 @@ func resolveActressTarget(repo *avRepo.RepositoryDMMActress, req avEntity.Actres
 		if m := actressKeyPattern.FindStringSubmatch(target); m != nil {
 			domain, aid = m[1], atoi(m[2])
 		} else {
-			rows, err := repo.FindByNames(actressSearchDomains, []string{target})
+			rows, err := repo.FindByNames(actressPublicDomains, []string{target})
 			if err != nil {
 				return nil, err
 			}
@@ -110,7 +111,7 @@ func resolveActressTarget(repo *avRepo.RepositoryDMMActress, req avEntity.Actres
 			return nil, fmt.Errorf("%w：%s", ErrActressTargetAmbiguous, strings.Join(keys, "、"))
 		}
 	}
-	if aid <= 0 || (domain != actressDomainXCity && domain != avEntity.ActressDomainManual) {
+	if aid <= 0 || !slices.Contains(actressPublicDomains, domain) {
 		return nil, ErrActressTargetNotFound
 	}
 	row, err := repo.FindByKey(nil, domain, aid)
@@ -122,7 +123,7 @@ func resolveActressTarget(repo *avRepo.RepositoryDMMActress, req avEntity.Actres
 
 // actressDuplicates 姓名或假名相同的女優；ExactName 表示姓名完全相同（核准時要選合併或新增為另一位）
 func actressDuplicates(repo *avRepo.RepositoryDMMActress, f avEntity.ActressFields) ([]avEntity.ActressCandidate, error) {
-	rows, err := repo.FindDuplicates(actressSearchDomains, f.Name, f.Kana)
+	rows, err := repo.FindDuplicates(actressPublicDomains, f.Name, f.Kana)
 	if err != nil {
 		return nil, err
 	}
@@ -183,7 +184,7 @@ func ListActressSubmissions(userID uint64, req avEntity.ActressSubmissionListReq
 	}
 	sameNames := []avEntity.DMMActress{}
 	if len(names) > 0 {
-		if sameNames, err = repo.FindByNames(actressSearchDomains, names); err != nil {
+		if sameNames, err = repo.FindByNames(actressPublicDomains, names); err != nil {
 			return nil, 0, err
 		}
 	}
