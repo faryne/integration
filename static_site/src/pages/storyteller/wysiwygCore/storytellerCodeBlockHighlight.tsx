@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import bash from "highlight.js/lib/languages/bash";
 import css from "highlight.js/lib/languages/css";
 import go from "highlight.js/lib/languages/go";
+import ini from "highlight.js/lib/languages/ini";
 import javascript from "highlight.js/lib/languages/javascript";
 import json from "highlight.js/lib/languages/json";
 import perl from "highlight.js/lib/languages/perl";
@@ -31,6 +32,7 @@ export const STORYTELLER_CODE_BLOCK_LANGUAGES = [
   "rust",
   "php",
   "xml",
+  "toml",
 ] as const;
 
 export type StorytellerCodeBlockLanguage =
@@ -66,7 +68,8 @@ const xmlWithoutAliases = (...args: Parameters<typeof xml>) => ({
   aliases: [],
 });
 
-// 只註冊 storyteller 已定案的 15 種語言；html/xml 共用 highlight.js 的 xml 文法。
+// 只註冊 storyteller 已定案的語言；html/xml 共用 highlight.js 的 xml 文法，
+// toml 沒有獨立文法、用 highlight.js 的 ini 文法（ini 本身就把 toml 當 alias）。
 storytellerLowlight.register({
   go,
   typescript,
@@ -83,15 +86,33 @@ storytellerLowlight.register({
   rust,
   php,
   xml: xmlWithoutAliases,
+  toml: ini,
 });
+
+// 常見縮寫 → 正式語言名稱。只影響高亮與 language-* class，存檔的語言標籤維持使用者／AI 原本寫的字，
+// 所以 ```ts 照樣顯示「ts」，只是會用 typescript 文法上色。
+const STORYTELLER_CODE_BLOCK_LANGUAGE_ALIASES: Record<string, StorytellerCodeBlockLanguage> = {
+  golang: "go",
+  ts: "typescript", tsx: "typescript", mts: "typescript", cts: "typescript",
+  js: "javascript", jsx: "javascript", mjs: "javascript", cjs: "javascript",
+  py: "python", python3: "python",
+  sh: "bash", shell: "bash", zsh: "bash", console: "bash",
+  yml: "yaml",
+  htm: "html",
+  rb: "ruby", rails: "ruby", ror: "ruby",
+  pl: "perl",
+  rs: "rust",
+  svg: "xml",
+};
 
 export function normalizeStorytellerCodeBlockLanguage(
   language: string | null | undefined,
 ): StorytellerCodeBlockLanguage | null {
   const normalized = (language ?? "").trim().toLowerCase();
-  return STORYTELLER_CODE_BLOCK_LANGUAGE_SET.has(normalized)
-    ? (normalized as StorytellerCodeBlockLanguage)
-    : null;
+  if (STORYTELLER_CODE_BLOCK_LANGUAGE_SET.has(normalized)) {
+    return normalized as StorytellerCodeBlockLanguage;
+  }
+  return STORYTELLER_CODE_BLOCK_LANGUAGE_ALIASES[normalized] ?? null;
 }
 
 export function highlightStorytellerCodeBlock(
