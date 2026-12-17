@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>程式區塊行號 Mockup</title>
+<style>
+  /* 配色照抄 STORYTELLER_CODE_BLOCK_SX（GitHub Dark / GitHub Light）＋閱讀頁夜織底色 */
+  :root { font-family: Inter, "Noto Sans TC", system-ui, sans-serif; }
+  body { margin:0; font-size:15px; }
+  body.dark { --bg:#121620; --paper:#181d29; --hover:rgba(255,255,255,.08); --divider:rgba(255,255,255,.12); --text:#e6e8ee; --muted:#8b949e;
+    --kw:#ff7b72; --str:#a5d6ff; --cm:#8b949e; --num:#79c0ff; --fn:#d2a8ff; --attr:#ffa657; color-scheme:dark; }
+  body.light { --bg:#f6f4ef; --paper:#ffffff; --hover:rgba(0,0,0,.04); --divider:rgba(0,0,0,.12); --text:#1f2328; --muted:#6e7781;
+    --kw:#cf222e; --str:#0a3069; --cm:#6e7781; --num:#0550ae; --fn:#8250df; --attr:#953800; color-scheme:light; }
+  body { background:var(--bg); color:var(--text); }
+  .switcher { display:flex; gap:6px; padding:8px 16px; border-bottom:1px solid var(--divider); font-size:12px; }
+  .switcher span { color:var(--muted); align-self:center; }
+  .switcher button { padding:4px 10px; border:1px solid var(--divider); border-radius:6px; background:transparent; color:inherit; cursor:pointer; }
+  .switcher button.active { background:var(--hover); font-weight:600; }
+  main { max-width:760px; margin:24px auto; padding:0 16px; }
+  h2 { font-size:13px; color:var(--muted); font-weight:500; margin:28px 0 6px; }
+  p { line-height:1.8; margin:6px 0; }
+
+  .block { margin:.5em 0; border:1px solid var(--divider); border-radius:4px; background:var(--hover); overflow:hidden; }
+  .head { min-height:38px; padding:4px 8px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--divider); background:var(--paper); }
+  .lang { font:12px ui-monospace, Menlo, monospace; color:var(--muted); }
+  .lang.edit { border-bottom:1px solid var(--muted); width:150px; padding:2px 0; color:var(--text); font-size:14px; }
+  .icon { width:28px; height:28px; display:grid; place-items:center; color:var(--muted); border-radius:50%; font-size:14px; }
+  /* 重點：行號是 pre 旁邊獨立一欄（contentEditable=false、user-select:none），不是寫進內容裡，
+     所以複製、MCP 讀取、存檔都不會帶到行號。程式碼不自動換行（white-space:pre），行號才對得齊。 */
+  .body { display:flex; font:14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .gutter { flex:none; padding:12px 10px 12px 12px; text-align:right; color:var(--muted); opacity:.7; user-select:none; border-right:1px solid var(--divider); white-space:pre; }
+  .gutter.hidden { display:none; }
+  pre { margin:0; padding:12px; overflow-x:auto; flex:1; white-space:pre; font:inherit; }
+  .collapsed pre, .collapsed .gutter { max-height:calc(20 * 1.6em); overflow-y:hidden; }
+  .toggle { border-top:1px solid var(--divider); text-align:center; font-size:12px; color:var(--muted); padding:5px; }
+  .kw{color:var(--kw)} .str{color:var(--str)} .cm{color:var(--cm)} .num{color:var(--num)} .fn{color:var(--fn)} .attr{color:var(--attr)}
+  .note { font-size:12px; color:var(--muted); margin-top:4px; }
+</style>
+</head>
+<body class="dark">
+<div class="switcher">
+  <span>版面</span>
+  <button data-mode="dark" class="active">暗色</button>
+  <button data-mode="light">亮色</button>
+  <span style="margin-left:16px">頁面</span>
+  <button data-view="reader" class="active">閱讀頁</button>
+  <button data-view="editor">編輯頁</button>
+</div>
+<main id="root"></main>
+<script>
+// 範例程式碼：已上色的 HTML 字串（mockup 只是示意，實作沿用 lowlight）
+const goCode = [
+  '<span class="kw">package</span> main',
+  '',
+  '<span class="kw">import</span> <span class="str">"fmt"</span>',
+  '',
+  '<span class="cm">// 織機啟動時會先跑這個</span>',
+  '<span class="kw">func</span> <span class="fn">main</span>() {',
+  '\tthreads := []<span class="attr">string</span>{<span class="str">"經線"</span>, <span class="str">"緯線"</span>}',
+  '\t<span class="kw">for</span> i, t := <span class="kw">range</span> threads {',
+  '\t\tfmt.<span class="fn">Println</span>(i, t)',
+  '\t}',
+  '}',
+];
+const tomlCode = ['<span class="attr">[server]</span>', 'port = <span class="num">8080</span>', 'name = <span class="str">"steamloom"</span>'];
+const longCode = Array.from({ length: 34 }, (_, i) => `<span class="attr">step_${String(i + 1).padStart(2, "0")}</span> = <span class="num">${(i + 1) * 3}</span>`);
+
+let mode = "dark", view = "reader";
+function block(lang, lines, { collapsed = false } = {}) {
+  const editing = view === "editor";
+  return `<div class="block ${collapsed ? "collapsed" : ""}">
+    <div class="head"><span class="lang ${editing ? "edit" : ""}">${lang}</span>
+      <span style="display:flex;gap:2px"><span class="icon">⧉</span>${editing ? '<span class="icon">🗑</span>' : ""}</span></div>
+    <div class="body"><div class="gutter">${lines.map((_, i) => i + 1).join("\n")}</div><pre>${lines.join("\n")}</pre></div>
+    ${collapsed ? `<div class="toggle">⇕ 展開全部（${lines.length} 行）</div>` : ""}
+  </div>`;
+}
+function render() {
+  document.body.className = mode;
+  document.getElementById("root").innerHTML = `
+    <h2>一般程式區塊（11 行）</h2>
+    <p>莉亞把那段程式貼到織機的中控台上，螢幕閃了兩下。</p>
+    ${block("go", goCode)}
+    <h2>短區塊（3 行，toml 已支援上色）</h2>
+    ${block("toml", tomlCode)}
+    <h2>超過 20 行：預設收縮，行號跟著一起收</h2>
+    ${block("toml", longCode, { collapsed: true })}
+    <div class="note">行號欄不可選取：反白複製、右上角複製按鈕、MCP 讀到的內容都不含行號。</div>`;
+}
+document.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => { mode = b.dataset.mode; document.querySelectorAll("[data-mode]").forEach((x) => x.classList.toggle("active", x === b)); render(); });
+document.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => { view = b.dataset.view; document.querySelectorAll("[data-view]").forEach((x) => x.classList.toggle("active", x === b)); render(); });
+render();
+</script>
+</body>
+</html>

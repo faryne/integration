@@ -84,9 +84,15 @@ export const STORYTELLER_CODE_BLOCK_SX = {
     whiteSpace: "pre",
     position: "relative",
   },
+  // 閱讀頁的行內程式碼樣式（`& code`：底色、左右 padding、縮字）會一路套進區塊裡的 <code>，
+  // 造成整塊多一層灰底、第一行被推開 4px；這裡用較高的 specificity 全部歸零。
   "& code.storyteller-code-block-content": {
     fontFamily: "inherit",
+    fontSize: "inherit",
     whiteSpace: "pre",
+    bgcolor: "transparent",
+    borderRadius: 0,
+    p: 0,
   },
   "& .storyteller-code-block-content .hljs-keyword": {
     color: (theme: Theme) =>

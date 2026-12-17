@@ -8,6 +8,7 @@ import {
   parseMarkdownToParagraphs,
 } from "./parser";
 import { serializeDocToMarkdown } from "./serializer";
+import { getStorytellerCodeBlockHighlightTokens } from "./storytellerCodeBlockHighlight";
 
 describe("storyteller code block", () => {
   it("把 fenced code block 解析成單一 storytellerCodeBlock node", () => {
@@ -71,6 +72,24 @@ describe("storyteller code block", () => {
 
     expect(groups[1].blockKind).toBe("table");
     expect(groups[1].items[0].index).toBe(4);
+  });
+
+  it("常見語言縮寫與 toml 也能上色", () => {
+    for (const [language, code] of [
+      ["ts", "const a: number = 1"],
+      ["js", 'const a = "x"'],
+      ["py", "def f(): return 1"],
+      ["sh", 'echo "hi"'],
+      ["yml", "a: 1"],
+      ["golang", "func main() {}"],
+      ["toml", '[server]\nport = 8080\nname = "x"'],
+    ]) {
+      expect(
+        getStorytellerCodeBlockHighlightTokens(language, code).length,
+        language,
+      ).toBeGreaterThan(0);
+    }
+    expect(getStorytellerCodeBlockHighlightTokens("java", "class A {}")).toEqual([]);
   });
 
   it("insert command 建立真正 code block", () => {
