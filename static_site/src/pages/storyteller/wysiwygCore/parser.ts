@@ -763,6 +763,10 @@ function parseTableLine(
     normalizeRuns(parseInline(cell, options.enableAssets)),
   );
   return {
+    // 一定要帶原始行號：code block 會把多行收成一個段落，之後陣列 index 就不等於行號，
+    // 閱讀頁靠這個值回頭取 content.split("\n") 的原文，漏帶會抓到前面的行、表格消失。
+    sourceLineIndex: options.lineIndex,
+    sourceLineCount: 1,
     markerId: rowId,
     align: DEFAULT_ALIGNMENT,
     headingLevel: DEFAULT_HEADING_LEVEL,
