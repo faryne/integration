@@ -2,7 +2,11 @@ import { Editor } from "@tiptap/core";
 import { describe, expect, it } from "vitest";
 
 import { wysiwygCoreExtensions } from "./extensions";
-import { markdownToDoc, parseMarkdownToParagraphs } from "./parser";
+import {
+  groupParagraphsByBlockKind,
+  markdownToDoc,
+  parseMarkdownToParagraphs,
+} from "./parser";
 import { serializeDocToMarkdown } from "./serializer";
 
 describe("storyteller code block", () => {
@@ -52,6 +56,21 @@ describe("storyteller code block", () => {
 
     expect(paragraph.codeBlock).toBe(true);
     expect(paragraph.runs).toEqual([{ text: "**not bold**", marks: [] }]);
+  });
+
+  // 回歸：表格列曾漏帶 sourceLineIndex，code block 之後的表格在閱讀頁會被前面的行取代。
+  it("code block 之後的表格列仍對應到原始行號", () => {
+    const content = [
+      "```",
+      "a",
+      "b",
+      "```",
+      '⟦table tableId="tbl_a" rowId="row_1"⟧| 角色 | 任務 |⟦/table⟧',
+    ].join("\n");
+    const groups = groupParagraphsByBlockKind(parseMarkdownToParagraphs(content));
+
+    expect(groups[1].blockKind).toBe("table");
+    expect(groups[1].items[0].index).toBe(4);
   });
 
   it("insert command 建立真正 code block", () => {
