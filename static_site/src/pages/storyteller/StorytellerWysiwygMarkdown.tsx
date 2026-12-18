@@ -432,6 +432,8 @@ export function StorytellerWysiwygMarkdown({
               content={content}
             >
               {highlightedContent ?? content}
+              {/* pre 不會畫出結尾換行後的空行，多補一個才會跟行號欄行數一致（編輯區 ProseMirror 自己會補）。 */}
+              {content.endsWith("\n") ? "\n" : null}
             </StorytellerCodeBlockFrame>
           );
         }

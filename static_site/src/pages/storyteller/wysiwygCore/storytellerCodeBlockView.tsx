@@ -73,16 +73,46 @@ export const STORYTELLER_CODE_BLOCK_SX = {
     gap: 0.5,
     flexShrink: 0,
   },
-  "& pre.storyteller-code-block-pre": {
-    m: 0,
-    p: 1.5,
-    overflowX: "auto",
+  // 行號欄＋pre 並排的外層；字型與行高放在這裡讓兩欄共用，行號才會跟程式碼逐行對齊。
+  // 收縮時的 max-height 也套在這層，行號跟程式碼一起被裁掉。
+  "& .storyteller-code-block-body": {
+    display: "flex",
+    position: "relative",
     fontFamily:
       'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
     fontSize: "0.875rem",
     lineHeight: 1.6,
+  },
+  // 行號只是畫面上的一欄，不在內容裡：不可選取、不可編輯、讀屏略過，
+  // 所以反白複製、複製按鈕、存檔與 MCP 讀到的都不會帶行號。
+  // selector 刻意多疊一層 body：ProseMirror 內建 `.ProseMirror [contenteditable="false"]
+  // { white-space: normal }` 跟單層寫法同 specificity 又較晚載入，會把行號擠成一列。
+  "& .storyteller-code-block-body .storyteller-code-block-gutter": {
+    flexShrink: 0,
+    py: 1.5,
+    pl: 1.5,
+    pr: 1.25,
+    textAlign: "right",
     whiteSpace: "pre",
-    position: "relative",
+    color: "text.secondary",
+    opacity: 0.7,
+    userSelect: "none",
+    borderRight: "1px solid",
+    borderColor: "divider",
+  },
+  "& pre.storyteller-code-block-pre": {
+    m: 0,
+    p: 1.5,
+    flex: 1,
+    minWidth: 0,
+    overflowX: "auto",
+    // overflowX 一設 auto，瀏覽器會把直向也算成 auto；收縮時 pre 被 flex 撐成外層高度，
+    // 就會多出一條內部直向捲軸。直向裁切交給外層 body，這裡固定 hidden。
+    overflowY: "hidden",
+    fontFamily: "inherit",
+    fontSize: "inherit",
+    lineHeight: "inherit",
+    whiteSpace: "pre",
   },
   // 閱讀頁的行內程式碼樣式（`& code`：底色、左右 padding、縮字）會一路套進區塊裡的 <code>，
   // 造成整塊多一層灰底、第一行被推開 4px；這裡用較高的 specificity 全部歸零。
@@ -232,6 +262,11 @@ export function StorytellerCodeBlockFrame({
   );
 
   const lineCount = useMemo(() => content.split("\n").length, [content]);
+  // 行號欄內容：1..N 用換行接起來，跟 pre 共用字型與行高逐行對齊。
+  const lineNumbers = useMemo(
+    () => Array.from({ length: lineCount }, (_, i) => i + 1).join("\n"),
+    [lineCount],
+  );
   const isCollapsible =
     lineCount > STORYTELLER_CODE_BLOCK_COLLAPSE_LINE_THRESHOLD;
   // 預設收縮（超過門檻才會是 true），使用者展開後就記住這個 session 的選擇；
@@ -309,8 +344,7 @@ export function StorytellerCodeBlockFrame({
         </Box>
       </Box>
       <Box
-        component="pre"
-        className="storyteller-code-block-pre"
+        className="storyteller-code-block-body"
         sx={
           collapsed
             ? {
@@ -328,12 +362,21 @@ export function StorytellerCodeBlockFrame({
         }
       >
         <Box
-          component="code"
-          className={["storyteller-code-block-content", codeClassName]
-            .filter(Boolean)
-            .join(" ")}
+          className="storyteller-code-block-gutter"
+          contentEditable={false}
+          aria-hidden
         >
-          {children}
+          {lineNumbers}
+        </Box>
+        <Box component="pre" className="storyteller-code-block-pre">
+          <Box
+            component="code"
+            className={["storyteller-code-block-content", codeClassName]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            {children}
+          </Box>
         </Box>
         {collapsed && <Box className="storyteller-code-block-collapse-fade" />}
       </Box>
