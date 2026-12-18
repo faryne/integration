@@ -65,7 +65,7 @@ import { ACCOUNT_PROFILE_ID } from "@/helpers/storytellerAuthors.ts";
 import type { EditorPickerAsset } from "@/pages/storyteller/StorytellerEditorDataContext.ts";
 import { ImageEpisodePageList } from "@/pages/storyteller/ImageEpisodePageList.tsx";
 import { withDraftAttributes } from "@/pages/storyteller/editorDraftAttributes.ts";
-import { publishLoreLinkWarning } from "@/pages/storyteller/storytellerLoreLinkCheck.ts";
+import { publishLinkWarning } from "@/pages/storyteller/storytellerLinkCheck.ts";
 
 interface PendingPage {
   id: string;
@@ -592,14 +592,16 @@ export default function StorytellerImageEpisodeEditor({
     );
   }
 
-  // 切換公開狀態；改成公開時檢查頁面說明裡的設定連結，連到未公開或已刪除的設定就提醒
+  // 切換公開狀態；改成公開時檢查頁面說明裡的設定／故事連結，連到未公開或已刪除的目標就提醒。
+  // 新的一話還沒撈故事清單（apiStories 的查詢沒開），那時只檢查設定連結。
   function changeStatus(next: "draft" | "completed") {
     changeEpisodeAttributes({ status: next });
     if (next === "completed") {
       setPublishWarning(
-        publishLoreLinkWarning(
+        publishLinkWarning(
           pages.map((page) => page.description).join("\n"),
           apiLores,
+          isNewEpisode ? undefined : apiStories.filter((story) => !story.is_volume),
         ) ?? null,
       );
     }

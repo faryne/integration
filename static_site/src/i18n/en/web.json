@@ -2013,12 +2013,18 @@
       "firstVersion": "First version — nothing earlier to compare"
     }
   },
-  "loreLinkCheck": {
+  "linkCheck": {
     "title": "“{{title}}”",
-    "unpublished": "{{count}} unpublished lore entries ({{titles}})",
-    "missing": "{{count}} links to deleted lore",
     "and": ", and ",
-    "warning": "The text has {{problems}}. Readers will only see plain text there."
+    "warning": "The text has {{problems}}. Readers will only see plain text there.",
+    "lore": {
+      "unpublished": "{{count}} unpublished lore entries ({{titles}})",
+      "missing": "{{count}} links to deleted lore"
+    },
+    "story": {
+      "unpublished": "{{count}} unpublished stories ({{titles}})",
+      "missing": "{{count}} links to deleted stories"
+    }
   },
   "wysiwygMarkdown": {
     "asset": "Asset: {{name}}"

@@ -622,7 +622,9 @@ func storytellerStoryToolSpecs() []ToolSpec {
 
 		ToolSpec{
 			Name:        "storyteller_delete_story",
-			Description: "Delete a story by project_public_id and story_public_id.",
+			Description: "Delete a story by project_public_id and story_public_id. " +
+				"Story links (href=\"steamloom-story://<this id>\") in other stories or lores will then show readers plain text; " +
+				"mention this to the author before deleting a story others link to.",
 			InputSchema: objectSchema(map[string]interface{}{
 				"project_public_id": stringSchema("Project public_id."),
 				"story_public_id":   stringSchema("Story public_id."),

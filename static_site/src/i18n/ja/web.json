@@ -2013,12 +2013,18 @@
       "firstVersion": "最初のバージョンのため、比較する前の版はありません"
     }
   },
-  "loreLinkCheck": {
+  "linkCheck": {
     "title": "〈{{title}}〉",
-    "unpublished": "まだ公開していない設定 {{count}} 件（{{titles}}）",
-    "missing": "削除済みの設定へのリンク {{count}} 件",
     "and": "、さらに",
-    "warning": "本文に {{problems}} があります。読者にはその部分がプレーンテキストで表示されます。"
+    "warning": "本文に {{problems}} があります。読者にはその部分がプレーンテキストで表示されます。",
+    "lore": {
+      "unpublished": "まだ公開していない設定 {{count}} 件（{{titles}}）",
+      "missing": "削除済みの設定へのリンク {{count}} 件"
+    },
+    "story": {
+      "unpublished": "まだ公開していない物語 {{count}} 件（{{titles}}）",
+      "missing": "削除済みの物語へのリンク {{count}} 件"
+    }
   },
   "wysiwygMarkdown": {
     "asset": "アセット：{{name}}"

@@ -8,11 +8,14 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { StorytellerWysiwygMarkdown } from "@/pages/storyteller/StorytellerWysiwygMarkdown.tsx";
-import { StorytellerLoreLinkContext } from "@/pages/storyteller/storytellerLoreLinkContext.ts";
+import {
+  StorytellerLoreLinkContext,
+  StorytellerStoryLinkContext,
+} from "@/pages/storyteller/storytellerLoreLinkContext.ts";
 import { useWorkspaceOpenDocument } from "@/pages/storyteller/WorkspaceOpenDocumentContext.ts";
 import type { CommentRef } from "@/pages/storyteller/wysiwygCore/commentRefs.ts";
 import { CommentRefChip } from "./CommentRefChip.tsx";
@@ -161,27 +164,27 @@ export function CommentRefCard({
                 {t("web.commentRef.imageNoText")}
               </Typography>
             ) : (
+              // 卡片內文裡的設定／故事連結：不跳頁，直接在這張卡片切到那則設定或那篇故事
               <StorytellerLoreLinkContext.Provider
                 value={(loreId, children) => (
-                  <Box
-                    component="span"
-                    role="link"
-                    onClick={() => show({ kind: "lore", publicId: loreId })}
-                    sx={{
-                      color: "secondary.main",
-                      textDecoration: "underline dotted",
-                      cursor: "pointer",
-                    }}
-                  >
+                  <RefCardInlineLink onClick={() => show({ kind: "lore", publicId: loreId })}>
                     {children}
-                  </Box>
+                  </RefCardInlineLink>
                 )}
               >
-                <Box sx={{ fontSize: 14, lineHeight: 1.8 }}>
-                  <StorytellerWysiwygMarkdown>
-                    {target.content}
-                  </StorytellerWysiwygMarkdown>
-                </Box>
+                <StorytellerStoryLinkContext.Provider
+                  value={(storyId, children) => (
+                    <RefCardInlineLink onClick={() => show({ kind: "story", publicId: storyId })}>
+                      {children}
+                    </RefCardInlineLink>
+                  )}
+                >
+                  <Box sx={{ fontSize: 14, lineHeight: 1.8 }}>
+                    <StorytellerWysiwygMarkdown>
+                      {target.content}
+                    </StorytellerWysiwygMarkdown>
+                  </Box>
+                </StorytellerStoryLinkContext.Provider>
               </StorytellerLoreLinkContext.Provider>
             )}
           </>
@@ -209,5 +212,29 @@ export function CommentRefCard({
       )}
     </Paper>,
     document.body,
+  );
+}
+
+// 參照卡內文裡的站內連結外觀（次要色＋點狀底線），點了在卡片內切換目標
+function RefCardInlineLink({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Box
+      component="span"
+      role="link"
+      onClick={onClick}
+      sx={{
+        color: "secondary.main",
+        textDecoration: "underline dotted",
+        cursor: "pointer",
+      }}
+    >
+      {children}
+    </Box>
   );
 }

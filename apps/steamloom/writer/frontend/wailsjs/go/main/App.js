@@ -226,6 +226,10 @@ export function StartTask(arg1, arg2) {
   return window['go']['main']['App']['StartTask'](arg1, arg2);
 }
 
+export function Stories(arg1) {
+  return window['go']['main']['App']['Stories'](arg1);
+}
+
 export function TestWorker(arg1) {
   return window['go']['main']['App']['TestWorker'](arg1);
 }

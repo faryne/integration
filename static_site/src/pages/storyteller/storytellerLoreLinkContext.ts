@@ -10,3 +10,13 @@ export type StorytellerLoreLinkRenderer = (
 
 export const StorytellerLoreLinkContext =
   createContext<StorytellerLoreLinkRenderer | null>(null);
+
+// 故事連結（href="steamloom-story://id"）比照設定連結：閱讀頁提供可點擊、會切到那篇故事的渲染方式；
+// 沒提供（編輯頁預覽、版本比較等）或回傳 null（故事未公開／已刪除）就顯示純文字。
+export type StorytellerStoryLinkRenderer = (
+  storyId: string,
+  children: ReactNode,
+) => ReactNode | null;
+
+export const StorytellerStoryLinkContext =
+  createContext<StorytellerStoryLinkRenderer | null>(null);

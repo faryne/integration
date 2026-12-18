@@ -460,12 +460,27 @@ export function loreIdFromHref(href: string): string | undefined {
   return LORE_HREF_PATTERN.exec(href.trim())?.[1];
 }
 
+/** 故事連結的 URI 前綴：連結 marker 的 href 寫成 steamloom-story://<故事 public_id>，比照設定連結 */
+export const STORY_URI_PREFIX = "steamloom-story://";
+const STORY_HREF_PATTERN = new RegExp(
+  `^${STORY_URI_PREFIX}(${ASSET_PUBLIC_ID_PATTERN_SOURCE})$`,
+);
+
+/** 從連結 href 取出故事的 public_id；不是故事連結就回 undefined */
+export function storyIdFromHref(href: string): string | undefined {
+  return STORY_HREF_PATTERN.exec(href.trim())?.[1];
+}
+
 /**
- * 「連結」可以用的 href：外部網址（http/https）或同專案的設定連結。
- * 只給連結用——圖片來源仍然只能用 isSafeHref，設定連結不能拿來當圖片。
+ * 「連結」可以用的 href：外部網址（http/https）或同專案的設定／故事連結。
+ * 只給連結用——圖片來源仍然只能用 isSafeHref，站內連結不能拿來當圖片。
  */
 export function isAllowedLinkHref(href: string): boolean {
-  return isSafeHref(href) || Boolean(loreIdFromHref(href));
+  return (
+    isSafeHref(href) ||
+    Boolean(loreIdFromHref(href)) ||
+    Boolean(storyIdFromHref(href))
+  );
 }
 
 /* --- footnote（腳注）行內 marker 的屬性 --- */

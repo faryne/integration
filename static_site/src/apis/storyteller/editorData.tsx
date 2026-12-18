@@ -4,10 +4,12 @@ import { steamloomPath } from "@/helpers/steamloom.ts";
 import type { StorytellerEditorData } from "@/pages/storyteller/StorytellerEditorDataContext.ts";
 import { useStorytellerAsset, useStorytellerAssets } from "./asset.ts";
 import { useStorytellerLores } from "./lore.ts";
+import { useStorytellerStories } from "./story.ts";
 
 // 網站版編輯器的資料來源：直接沿用 react-query hook（快取、資產網址定時刷新都照舊）
 export const webEditorData: StorytellerEditorData = {
   useLores: useStorytellerLores,
+  useStories: useStorytellerStories,
   useAsset: (projectPublicId, assetPublicId) =>
     useStorytellerAsset(projectPublicId, assetPublicId),
   useAssets: (projectPublicId, page, pageSize, keyword) =>

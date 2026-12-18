@@ -3,6 +3,7 @@ import AddCommentIcon from "@mui/icons-material/AddComment";
 import AddPhotoAlternateIcon from "@mui/icons-material/AddPhotoAlternate";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import AutoStoriesIcon from "@mui/icons-material/AutoStories";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
 import CodeIcon from "@mui/icons-material/Code";
 import DeleteIcon from "@mui/icons-material/Delete";
 import FindReplaceIcon from "@mui/icons-material/FindReplace";
@@ -49,6 +50,7 @@ import {
   DEFAULT_HEADING_LEVEL,
   HEADING_LEVELS,
   loreIdFromHref,
+  storyIdFromHref,
   normalizeAssetImageLayout,
   TEXT_COLOR_VALUES,
   type AssetImageLayoutValue,
@@ -117,10 +119,12 @@ export interface WysiwygCommandContext {
   /** 已存檔且頁面層已接上 AI 工作區時才開放。 */
   canAskAI: boolean;
   openLinkDialog: () => void;
-  /** 有專案（能列出設定）時才開放「連到設定」，示範頁之類沒有專案的地方不顯示 */
-  canLinkLore: boolean;
+  /** 有專案（能列出設定／故事）時才開放「連到設定」「連到故事」，示範頁之類沒有專案的地方不顯示 */
+  canLinkProject: boolean;
   /** 直接以「設定」模式打開連結對話框 */
   openLoreLinkDialog: () => void;
+  /** 直接以「故事」模式打開連結對話框 */
+  openStoryLinkDialog: () => void;
   openFootnoteDialog: () => void;
   openCommentDialog: () => void;
   openAssetPicker: () => void;
@@ -483,10 +487,19 @@ const COLOR_COMMANDS: WysiwygCommand[] = [
   },
 ];
 
-// 游標所在的連結是不是設定連結（href="steamloom-lore://..."）
+// 游標所在的連結是不是設定連結（href="steamloom-lore://..."）／故事連結（href="steamloom-story://..."）
+function activeLinkHref(editor: Editor) {
+  return editor.isActive("link")
+    ? (editor.getAttributes("link").href as string | undefined)
+    : undefined;
+}
 function isLoreLinkActive(editor: Editor) {
-  const href = editor.getAttributes("link").href as string | undefined;
-  return Boolean(editor.isActive("link") && href && loreIdFromHref(href));
+  const href = activeLinkHref(editor);
+  return Boolean(href && loreIdFromHref(href));
+}
+function isStoryLinkActive(editor: Editor) {
+  const href = activeLinkHref(editor);
+  return Boolean(href && storyIdFromHref(href));
 }
 
 const ANNOTATION_COMMANDS: WysiwygCommand[] = [
@@ -498,8 +511,11 @@ const ANNOTATION_COMMANDS: WysiwygCommand[] = [
     scope: "inline",
     icon: LinkIcon,
     aliases: ["連結", "link"],
-    // 設定連結由下面的 lore-link 負責，這裡只認一般網址，游標落在設定連結上時才不會兩個一起亮
-    isActive: (editor) => editor.isActive("link") && !isLoreLinkActive(editor),
+    // 設定／故事連結由下面的 lore-link／story-link 負責，這裡只認一般網址，游標落在站內連結上時才不會兩個一起亮
+    isActive: (editor) =>
+      editor.isActive("link") &&
+      !isLoreLinkActive(editor) &&
+      !isStoryLinkActive(editor),
     run: (_editor, context) => context.openLinkDialog(),
   },
   {
@@ -511,8 +527,20 @@ const ANNOTATION_COMMANDS: WysiwygCommand[] = [
     icon: AutoStoriesIcon,
     aliases: ["設定連結", "設定", "lore"],
     isActive: isLoreLinkActive,
-    isVisible: (context) => context.canLinkLore,
+    isVisible: (context) => context.canLinkProject,
     run: (_editor, context) => context.openLoreLinkDialog(),
+  },
+  {
+    id: "story-link",
+    label: "連到故事",
+    activeLabel: "編輯故事連結",
+    group: "annotation",
+    scope: "inline",
+    icon: MenuBookIcon,
+    aliases: ["故事連結", "故事", "story"],
+    isActive: isStoryLinkActive,
+    isVisible: (context) => context.canLinkProject,
+    run: (_editor, context) => context.openStoryLinkDialog(),
   },
   {
     id: "footnote",
