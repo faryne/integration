@@ -82,7 +82,7 @@ export function StorytellerWysiwygBubbleMenu({
       command.id.startsWith("bg-color-") && command.id !== "bg-color-clear",
   );
   // 連結、連到設定、腳注、註解：依序顯示，各自依 isVisible 決定這個頁面有沒有開放
-  const annotationCommands = ["link", "lore-link", "footnote", "comment"]
+  const annotationCommands = ["link", "lore-link", "story-link", "footnote", "comment"]
     .map((id) => getWysiwygCommand(id)!)
     .filter((command) => command.isVisible?.(commandContext) ?? true);
   // 所有按鈕的按下狀態直接訂閱編輯器：單純移動選取時，父層傳進來的 props 不一定會變

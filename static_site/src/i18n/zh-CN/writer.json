@@ -341,12 +341,17 @@
     "link": {
       "url": "网址",
       "lore": "设定",
+      "story": "故事",
       "unpublished": "{{title}}（未公开）",
       "noLore": "这个项目还没有设定",
+      "noStory": "这个项目还没有其他故事",
       "noMatch": "找不到符合的设定",
+      "noStoryMatch": "找不到符合的故事",
       "selectLore": "链接到哪条设定",
+      "selectStory": "链接到哪篇故事",
       "loreHelp": "读者点击后会看到这条设定的摘要。设定未公开时，读者只会看到纯文字。",
-      "urlHelp": "仅接受以 http:// 或 https:// 开头的网址；要链接到设定请切换到“设定”",
+      "storyHelp": "读者点击后会直接打开那篇故事。故事未公开时，读者只会看到纯文字。",
+      "urlHelp": "仅接受以 http:// 或 https:// 开头的网址；要链接到设定或故事请切换到“设定”或“故事”",
       "newTab": "在新标签页打开",
       "update": "更新链接",
       "create": "新增链接"
@@ -682,6 +687,10 @@
       "lore-link": {
         "label": "链接到设定",
         "active": "编辑设定链接"
+      },
+      "story-link": {
+        "label": "链接到故事",
+        "active": "编辑故事链接"
       },
       "footnote": {
         "label": "添加脚注",

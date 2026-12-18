@@ -2013,12 +2013,18 @@
       "firstVersion": "最初版本，無前一版可比較"
     }
   },
-  "loreLinkCheck": {
+  "linkCheck": {
     "title": "〈{{title}}〉",
-    "unpublished": "{{count}} 則還沒公開的設定（{{titles}}）",
-    "missing": "{{count}} 個已刪除設定的連結",
     "and": "，以及 ",
-    "warning": "內文有 {{problems}}，讀者在這些地方只會看到純文字。"
+    "warning": "內文有 {{problems}}，讀者在這些地方只會看到純文字。",
+    "lore": {
+      "unpublished": "{{count}} 則還沒公開的設定（{{titles}}）",
+      "missing": "{{count}} 個已刪除設定的連結"
+    },
+    "story": {
+      "unpublished": "{{count}} 篇還沒公開的故事（{{titles}}）",
+      "missing": "{{count}} 個已刪除故事的連結"
+    }
   },
   "wysiwygMarkdown": {
     "asset": "資產：{{name}}"

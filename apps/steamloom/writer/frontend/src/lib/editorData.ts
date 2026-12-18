@@ -1,4 +1,4 @@
-import type { EditorAsset, EditorLore, StorytellerEditorData } from "@/pages/storyteller/StorytellerEditorDataContext.ts";
+import type { EditorAsset, EditorLore, EditorStory, StorytellerEditorData } from "@/pages/storyteller/StorytellerEditorDataContext.ts";
 import { useEffect, useState } from "react";
 import { backend } from "@writer/lib/backend.ts";
 
@@ -8,7 +8,7 @@ import { backend } from "@writer/lib/backend.ts";
 type Entry<T> = { at: number; promise: Promise<T> };
 const cache = new Map<string, Entry<unknown>>();
 
-// 設定清單在工作台建立／移動後會由 invalidateEditorLores 清掉；資產預覽是簽名網址，比網站 45 分鐘的刷新再短一點
+// 設定／故事清單在工作台建立／移動後會由 invalidateEditorLores／invalidateEditorStories 清掉；資產預覽是簽名網址，比網站 45 分鐘的刷新再短一點
 const LORES_TTL = 5 * 60 * 1000;
 const ASSET_TTL = 30 * 60 * 1000;
 // 資產選擇對話框的清單：上傳／刪除後由 invalidateEditorAssets 清掉，其他情況短時間內沿用
@@ -43,6 +43,7 @@ function useCached<T>(key: string | null, ttl: number, fetch: () => Promise<T>) 
 }
 
 export const invalidateEditorLores = (project: string) => cache.delete(`lores:${project}`);
+export const invalidateEditorStories = (project: string) => cache.delete(`stories:${project}`);
 export const invalidateEditorAssets = (project: string) => {
   for (const key of cache.keys()) if (key.startsWith(`assets:${project}:`)) cache.delete(key);
 };
@@ -51,6 +52,9 @@ export const writerEditorData: StorytellerEditorData = {
   useLores: (project) =>
     // Go 回傳的 status 是 string，型別上收窄成網站的 "draft" | "completed"
     useCached(project ? `lores:${project}` : null, LORES_TTL, () => backend.Lores(project!) as Promise<EditorLore[]>),
+  // 故事連結用；跟設定清單同一個 TTL，冊由編輯器那端濾掉
+  useStories: (project) =>
+    useCached(project ? `stories:${project}` : null, LORES_TTL, () => backend.Stories(project!) as Promise<EditorStory[]>),
   useAsset: (project, asset) => {
     const { data, isLoading } = useCached(project && asset ? `asset:${project}:${asset}` : null, ASSET_TTL, () => backend.Asset(project!, asset!) as Promise<EditorAsset>);
     return { data, isLoading };

@@ -62,6 +62,7 @@ import {
   DEFAULT_COMMENT_COLOR,
   TEXT_COLOR_VALUES,
   loreIdFromHref,
+  storyIdFromHref,
   type CommentColorValue,
 } from "./wysiwygCore/whitelist";
 import { createWysiwygCoreExtensions } from "./wysiwygCore/extensions";
@@ -81,13 +82,16 @@ import {
   currentParagraphMarkerId,
   currentParagraphText,
 } from "./wysiwygCore/currentParagraph";
-import { StorytellerWysiwygLinkDialog } from "@/pages/storyteller/StorytellerWysiwygLinkDialog.tsx";
+import {
+  StorytellerWysiwygLinkDialog,
+  type LinkMode,
+} from "@/pages/storyteller/StorytellerWysiwygLinkDialog.tsx";
 import {
   CARET_BLOCK_SX,
   StorytellerEditorCaretFocus,
 } from "@/pages/storyteller/StorytellerEditorCaretFocus.tsx";
 import { CaretFocus } from "@/pages/storyteller/wysiwygCore/caretFocus.ts";
-import { useLoreLinkStatusSx } from "@/pages/storyteller/storytellerLoreLinkCheck.ts";
+import { useLinkStatusSx } from "@/pages/storyteller/storytellerLinkCheck.ts";
 import { usePrimaryShortcut } from "@/helpers/shortcut.ts";
 import { StorytellerFindBar } from "@/pages/storyteller/StorytellerFindBar.tsx";
 import { getFindState } from "@/pages/storyteller/wysiwygCore/findReplace.ts";
@@ -194,8 +198,8 @@ const INLINE_COLOR_SX = {
     textDecoration: "underline",
     cursor: "pointer",
   },
-  // 設定連結：點狀底線＋次要色，跟一般外部連結區分開來
-  '& .wysiwyg-link[href^="steamloom-lore://"]': {
+  // 設定／故事連結：點狀底線＋次要色，跟一般外部連結區分開來
+  '& .wysiwyg-link[href^="steamloom-lore://"], & .wysiwyg-link[href^="steamloom-story://"]': {
     color: "secondary.main",
     textDecorationStyle: "dotted",
   },
@@ -568,14 +572,14 @@ export const StorytellerWysiwygEditor = forwardRef<
   const [contextMenuPosition, setContextMenuPosition] =
     useState<ContextMenuPosition | null>(null);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
-  // 設定連結依目標狀態上色：已刪除標紅、未公開淡化，讓作者知道讀者在那裡只會看到純文字
-  const loreLinkStatusSx = useLoreLinkStatusSx(projectPublicId);
+  // 設定／故事連結依目標狀態上色：已刪除標紅、未公開淡化，讓作者知道讀者在那裡只會看到純文字
+  const linkStatusSx = useLinkStatusSx(projectPublicId);
   // 開啟對話框當下游標所在連結的 href／target（預填用）；key 每次開啟都遞增，讓對話框重新初始化
   const [linkDialogInitial, setLinkDialogInitial] = useState<{
     key: number;
     href?: string;
     target?: string;
-    mode?: "url" | "lore";
+    mode?: LinkMode;
   }>({ key: 0 });
   const [footnoteDialogOpen, setFootnoteDialogOpen] = useState(false);
   const [footnoteDraft, setFootnoteDraft] = useState("");
@@ -1030,15 +1034,16 @@ export const StorytellerWysiwygEditor = forwardRef<
     }
   };
 
-  // 點內文的設定連結：開參照卡看那則設定的已存檔版本，不跳頁；游標照常落在點的位置
+  // 點內文的設定／故事連結：開參照卡看那則設定或那篇故事的已存檔版本，不跳頁；游標照常落在點的位置
   const handleEditorClick = (event: MouseEvent<HTMLDivElement>) => {
     const href = (event.target as HTMLElement)
       .closest(".wysiwyg-link")
       ?.getAttribute("href");
-    const loreId = href ? loreIdFromHref(href) : undefined;
-    if (loreId && projectPublicId) {
-      openRefCard([{ kind: "lore", publicId: loreId }], 0);
-    }
+    if (!href || !projectPublicId) return;
+    const loreId = loreIdFromHref(href);
+    const storyId = storyIdFromHref(href);
+    if (loreId) openRefCard([{ kind: "lore", publicId: loreId }], 0);
+    else if (storyId) openRefCard([{ kind: "story", publicId: storyId }], 0);
   };
 
   const handleEditorMouseOut = (event: MouseEvent<HTMLDivElement>) => {
@@ -1117,7 +1122,7 @@ export const StorytellerWysiwygEditor = forwardRef<
 
   // 開連結 Dialog：如果游標目前就在一個既有連結裡，把 href/target 帶出來預填，
   // 這樣「編輯連結」跟「新增連結」共用同一個 Dialog，使用者不用先移除再重加。
-  const handleOpenLinkDialog = (mode?: "url" | "lore") => {
+  const handleOpenLinkDialog = (mode?: LinkMode) => {
     const existingHref = editor.getAttributes("link").href as
       string | undefined;
     const existingTarget = editor.getAttributes("link").target as
@@ -1217,8 +1222,9 @@ export const StorytellerWysiwygEditor = forwardRef<
     canInsertAsset: assetEnabled && onRequestInsertAsset !== undefined,
     canAskAI: hasSavedTarget && onSelectionAgentTrigger !== undefined,
     openLinkDialog: () => handleOpenLinkDialog(),
-    canLinkLore: Boolean(projectPublicId),
+    canLinkProject: Boolean(projectPublicId),
     openLoreLinkDialog: () => handleOpenLinkDialog("lore"),
+    openStoryLinkDialog: () => handleOpenLinkDialog("story"),
     openFootnoteDialog: handleOpenFootnoteDialog,
     openCommentDialog: handleOpenCommentDialog,
     openAssetPicker: () => onRequestInsertAsset?.(),
@@ -1291,7 +1297,7 @@ export const StorytellerWysiwygEditor = forwardRef<
               COMMENT_HIGHLIGHT_SX,
               FIND_HIGHLIGHT_SX,
               INLINE_COLOR_SX,
-              loreLinkStatusSx,
+              linkStatusSx,
               FOOTNOTE_HIGHLIGHT_SX,
               PLACEHOLDER_SX,
               BLOCK_KIND_SX,

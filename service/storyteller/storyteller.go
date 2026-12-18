@@ -909,7 +909,7 @@ func (s *Service) CreateStory(userID uint64, projectPublicID string, input story
 		if err != nil {
 			return nil, err
 		}
-		if err := s.validateLoreReferences(project.ID, input.Content); err != nil {
+		if err := s.validateLinkReferences(project.ID, input.Content); err != nil {
 			return nil, err
 		}
 	} else if err := s.validateContentReferences(project.ID, input.Content); err != nil {
@@ -989,7 +989,7 @@ func (s *Service) UpdateStory(userID uint64, projectPublicID, storyPublicID stri
 		if err != nil {
 			return nil, false, err
 		}
-		if err := s.validateLoreReferences(project.ID, input.Content); err != nil {
+		if err := s.validateLinkReferences(project.ID, input.Content); err != nil {
 			return nil, false, err
 		}
 	} else if err := s.validateContentReferences(project.ID, input.Content); err != nil {

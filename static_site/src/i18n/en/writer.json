@@ -341,12 +341,17 @@
     "link": {
       "url": "URL",
       "lore": "Lore",
+      "story": "Story",
       "unpublished": "{{title}} (unpublished)",
       "noLore": "This project has no lore entries",
+      "noStory": "This project has no other stories",
       "noMatch": "No matching lore entries",
+      "noStoryMatch": "No matching stories",
       "selectLore": "Link to which lore entry?",
+      "selectStory": "Link to which story?",
       "loreHelp": "Readers can open a summary of this lore entry. If it is not published, readers see plain text only.",
-      "urlHelp": "Only http:// or https:// URLs are accepted. Switch to Lore to link an entry.",
+      "storyHelp": "Readers go straight to this story. If it is not published, readers see plain text only.",
+      "urlHelp": "Only http:// or https:// URLs are accepted. Switch to Lore or Story to link inside this project.",
       "newTab": "Open in a new tab",
       "update": "Update link",
       "create": "Add link"
@@ -682,6 +687,10 @@
       "lore-link": {
         "label": "Link to lore",
         "active": "Edit lore link"
+      },
+      "story-link": {
+        "label": "Link to story",
+        "active": "Edit story link"
       },
       "footnote": {
         "label": "Add footnote",

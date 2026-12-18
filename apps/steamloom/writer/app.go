@@ -144,6 +144,10 @@ func (a *App) SaveDocument(project, kind, id string, input api.SaveInput) (*api.
 // Lores／Asset 給編輯器用：連結到設定的選單、失效設定連結的標示、內文資產圖片的預覽網址。
 func (a *App) Lores(project string) ([]api.EditorLore, error) { return a.api.Lores(a.ctx, project) }
 
+func (a *App) Stories(project string) ([]api.EditorStory, error) {
+	return a.api.Stories(a.ctx, project)
+}
+
 func (a *App) Asset(project, id string) (*api.EditorAsset, error) {
 	return a.api.Asset(a.ctx, project, id)
 }

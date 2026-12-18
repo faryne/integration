@@ -56,10 +56,12 @@ func TestFillLoreDependenciesDropsUnreadableTargets(t *testing.T) {
 	require.Equal(t, []storytellerModel.LoreDependencyRef{{TargetType: storytellerModel.ReadingTargetLore, TargetPublicID: "l10", Title: "白瀨澪"}}, lores[0].DependsOn)
 }
 
-func TestLorePublicIDsFromContentCoversAllForms(t *testing.T) {
-	content := "見⟦a-x1 href=\"steamloom-lore://def456\"⟧中控室⟦/a-x1⟧，" +
+func TestLinkPublicIDsFromContentCoversAllForms(t *testing.T) {
+	content := "見⟦a-x1 href=\"steamloom-lore://def456\"⟧中控室⟦/a-x1⟧，⟦a-x3 href=\"steamloom-story://s1\"⟧上一章⟦/a-x3⟧" +
 		`{"pages":[{"description":"⟦a-x2 href=\"steamloom-lore://abc123\"⟧澪⟦/a-x2⟧"}]}`
-	require.ElementsMatch(t, []string{"abc123", "def456"}, lorePublicIDsFromContent(content))
+	lores, stories := linkPublicIDsFromContent(content)
+	require.ElementsMatch(t, []string{"abc123", "def456"}, lores)
+	require.Equal(t, []string{"s1"}, stories)
 }
 
 func TestWordCountIgnoresLoreLinkURI(t *testing.T) {

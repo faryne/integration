@@ -2013,12 +2013,18 @@
       "firstVersion": "첫 버전이라 비교할 이전 버전이 없습니다"
     }
   },
-  "loreLinkCheck": {
+  "linkCheck": {
     "title": "〈{{title}}〉",
-    "unpublished": "아직 공개하지 않은 설정 {{count}}개({{titles}})",
-    "missing": "삭제된 설정 링크 {{count}}개",
     "and": ", 그리고 ",
-    "warning": "본문에 {{problems}}이(가) 있습니다. 독자에게는 이 부분이 일반 텍스트로만 보입니다."
+    "warning": "본문에 {{problems}}이(가) 있습니다. 독자에게는 이 부분이 일반 텍스트로만 보입니다.",
+    "lore": {
+      "unpublished": "아직 공개하지 않은 설정 {{count}}개({{titles}})",
+      "missing": "삭제된 설정 링크 {{count}}개"
+    },
+    "story": {
+      "unpublished": "아직 공개하지 않은 이야기 {{count}}개({{titles}})",
+      "missing": "삭제된 이야기 링크 {{count}}개"
+    }
   },
   "wysiwygMarkdown": {
     "asset": "에셋: {{name}}"

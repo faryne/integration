@@ -341,12 +341,17 @@
     "link": {
       "url": "網址",
       "lore": "設定",
+      "story": "故事",
       "unpublished": "{{title}}（未公開）",
       "noLore": "這個專案還沒有設定",
+      "noStory": "這個專案還沒有其他故事",
       "noMatch": "找不到符合的設定",
+      "noStoryMatch": "找不到符合的故事",
       "selectLore": "連到哪一則設定",
+      "selectStory": "連到哪一篇故事",
       "loreHelp": "讀者點了會看到這則設定的摘要。設定還沒公開時，讀者只會看到純文字。",
-      "urlHelp": "只接受 http:// 或 https:// 開頭的網址；要連到設定請切換到「設定」",
+      "storyHelp": "讀者點了會直接開那篇故事。故事還沒公開時，讀者只會看到純文字。",
+      "urlHelp": "只接受 http:// 或 https:// 開頭的網址；要連到設定或故事請切換到「設定」或「故事」",
       "newTab": "在新分頁開啟",
       "update": "更新連結",
       "create": "新增連結"
@@ -682,6 +687,10 @@
       "lore-link": {
         "label": "連到設定",
         "active": "編輯設定連結"
+      },
+      "story-link": {
+        "label": "連到故事",
+        "active": "編輯故事連結"
       },
       "footnote": {
         "label": "加腳注",

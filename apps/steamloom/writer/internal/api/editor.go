@@ -42,6 +42,14 @@ type EditorLore struct {
 	Status   string `json:"status"`
 }
 
+// EditorStory 是故事連結對話框／失效連結標示用的故事欄位；冊（is_volume）由前端濾掉
+type EditorStory struct {
+	PublicID string `json:"public_id"`
+	Title    string `json:"title"`
+	Status   string `json:"status"`
+	IsVolume bool   `json:"is_volume"`
+}
+
 type EditorAsset struct {
 	PreviewURL       string `json:"preview_url"`
 	Title            string `json:"title"`
@@ -118,6 +126,11 @@ func (c *Client) ImagePages(ctx context.Context, project, story string) ([]Image
 
 func (c *Client) Lores(ctx context.Context, project string) ([]EditorLore, error) {
 	return get[[]EditorLore](ctx, c, "/projects/"+project+"/lores")
+}
+
+// Stories 回傳專案的故事清單（含冊），給編輯器的故事連結用
+func (c *Client) Stories(ctx context.Context, project string) ([]EditorStory, error) {
+	return get[[]EditorStory](ctx, c, "/projects/"+project+"/stories")
 }
 
 // Asset 回傳單一資產；preview_url 是有時效的簽名網址，前端快取要比網站的 45 分鐘刷新更短。

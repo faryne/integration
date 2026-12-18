@@ -68,6 +68,8 @@ const storytellerContentMarkerHint = "The content may also contain bracket marke
 	"[text](url) is NOT link syntax here and shows as literal text). A lore link uses " +
 	"href=\"steamloom-lore://<lore_public_id>\" and points readers to a lore entry of the same project: readers see " +
 	"that lore's summary card when they click it, and links to unpublished lores show as plain text. " +
+	"A story link uses href=\"steamloom-story://<story_public_id>\" and points readers to another story (not a volume) " +
+	"of the same project: clicking it opens that story; links to unpublished stories show as plain text. " +
 	"Table rows are block-level markers: " +
 	"⟦table tableId=\"...\" rowId=\"...\"⟧| cell | cell |⟦/table⟧. Keep rows from the same table adjacent and keep " +
 	"their tableId/rowId values stable when editing existing tables. Every other paragraph line (including " +

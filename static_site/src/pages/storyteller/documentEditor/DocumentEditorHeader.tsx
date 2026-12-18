@@ -18,14 +18,16 @@ import {
   WorkspaceEditorMultiSelectButton,
   WorkspaceEditorSelectButton,
 } from "@/pages/storyteller/ProjectWorkspaceEditorControls.tsx";
-import { useEditorLores } from "@/pages/storyteller/StorytellerEditorDataContext.ts";
-import { publishLoreLinkWarning } from "@/pages/storyteller/storytellerLoreLinkCheck.ts";
+import {
+  useEditorLores,
+  useEditorStories,
+} from "@/pages/storyteller/StorytellerEditorDataContext.ts";
+import { publishLinkWarning } from "@/pages/storyteller/storytellerLinkCheck.ts";
 import {
   publicationStatusOptions,
   selectedOptionLabel,
   selectedOptionsLabel,
 } from "@/pages/storyteller/workspaceEditorOptions.ts";
-import type { StorytellerLore } from "@/types/storyteller.ts";
 import type { DocumentEditorLabels } from "@/pages/storyteller/documentEditor/documentEditorLabels.ts";
 import type {
   DocumentEditingState,
@@ -93,6 +95,7 @@ export function DocumentEditorHeader({
   const { draft, setDraft, changeAttributes, conflict, dismissConflict } =
     editing;
   const { data: lores } = useEditorLores(projectPublicId);
+  const { data: stories } = useEditorStories(projectPublicId);
   const statusIcon = (status: string) =>
     status === "completed" ? (
       <VisibilityIcon fontSize="small" />
@@ -141,13 +144,10 @@ export function DocumentEditorHeader({
   }));
   const changeStatus = (next: string) => {
     void changeAttributes({ status: next as PublicationStatus });
-    // 公開時提醒：內文連到還沒公開或已刪除的設定（不擋存檔）；只用到 public_id／title／status
+    // 公開時提醒：內文連到還沒公開或已刪除的設定／故事（不擋存檔）；只用到 public_id／title／status
     const warning =
       next === "completed"
-        ? publishLoreLinkWarning(
-            warningSource ?? draft.content,
-            (lores ?? []) as StorytellerLore[],
-          )
+        ? publishLinkWarning(warningSource ?? draft.content, lores, stories)
         : undefined;
     if (warning) notify(warning, "warning");
   };

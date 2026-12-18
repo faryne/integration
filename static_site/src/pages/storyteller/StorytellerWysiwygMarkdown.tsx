@@ -32,10 +32,14 @@ import {
   type ParsedRun,
 } from "./wysiwygCore/parser";
 import { HEADING_TYPOGRAPHY_SX } from "./wysiwygCore/typographySx";
-import { StorytellerLoreLinkContext } from "./storytellerLoreLinkContext.ts";
+import {
+  StorytellerLoreLinkContext,
+  StorytellerStoryLinkContext,
+} from "./storytellerLoreLinkContext.ts";
 import {
   isSafeHref,
   loreIdFromHref,
+  storyIdFromHref,
   type MarkName,
 } from "./wysiwygCore/whitelist";
 
@@ -224,6 +228,14 @@ function renderRun(run: ParsedRun, key: number): ReactNode {
       </LoreLinkRun>
     );
   }
+  const storyId = run.href ? storyIdFromHref(run.href) : undefined;
+  if (storyId) {
+    return (
+      <StoryLinkRun key={key} storyId={storyId}>
+        {node}
+      </StoryLinkRun>
+    );
+  }
   if (run.href && isSafeHref(run.href)) {
     return (
       <a
@@ -249,6 +261,18 @@ function LoreLinkRun({
 }) {
   const renderLoreLink = useContext(StorytellerLoreLinkContext);
   return renderLoreLink?.(loreId, children) ?? <span>{children}</span>;
+}
+
+// 故事連結同理（見 storytellerLoreLinkContext.ts 的 StorytellerStoryLinkContext）
+function StoryLinkRun({
+  storyId,
+  children,
+}: {
+  storyId: string;
+  children: ReactNode;
+}) {
+  const renderStoryLink = useContext(StorytellerStoryLinkContext);
+  return renderStoryLink?.(storyId, children) ?? <span>{children}</span>;
 }
 
 /** 上標編號連結的錨點 id，跟尾端清單項目的 id 成對出現，見下面兩個函式共用同一個前綴規則。 */

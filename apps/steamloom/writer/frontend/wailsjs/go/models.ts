@@ -966,6 +966,24 @@ export namespace api {
 	        this.status = source["status"];
 	    }
 	}
+	export class EditorStory {
+	    public_id: string;
+	    title: string;
+	    status: string;
+	    is_volume: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new EditorStory(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.public_id = source["public_id"];
+	        this.title = source["title"];
+	        this.status = source["status"];
+	        this.is_volume = source["is_volume"];
+	    }
+	}
 	export class Group {
 	    public_id: string;
 	    name: string;

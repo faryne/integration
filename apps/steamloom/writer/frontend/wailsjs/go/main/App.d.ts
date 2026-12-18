@@ -120,6 +120,8 @@ export function SiteOrigin():Promise<string>;
 
 export function StartTask(arg1:string,arg2:agent.Request):Promise<agent.Task>;
 
+export function Stories(arg1:string):Promise<Array<api.EditorStory>>;
+
 export function TestWorker(arg1:string):Promise<mediaworker.Worker>;
 
 export function UpdateAsset(arg1:string,arg2:string,arg3:api.AssetInput):Promise<api.Asset>;

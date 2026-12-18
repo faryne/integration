@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppBreadcrumbs, type Crumb } from "@writer/components/AppBreadcrumbs.tsx";
 import { backend, errorMessage, UNCATEGORIZED_ASSETS, type Asset, type DocumentItem, type Profile, type Project, type Workspace } from "@writer/lib/backend.ts";
-import { invalidateEditorAssets, invalidateEditorLores, writerEditorData } from "@writer/lib/editorData.ts";
+import { invalidateEditorAssets, invalidateEditorLores, invalidateEditorStories, writerEditorData } from "@writer/lib/editorData.ts";
 import { readLastDocument, readRecentDocuments, rememberDocument } from "@writer/lib/recentDocuments.ts";
 import { useBackendData } from "@writer/lib/useBackendData.ts";
 import { ChatPanel } from "@writer/pages/workspace/ChatPanel.tsx";
@@ -45,8 +45,9 @@ export function WorkspacePage({ project, profile, initialCreate, onBack }: { pro
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => {
     setVersion((value) => value + 1);
-    // 設定、資產可能新增、改名、搬移或刪除，編輯器的「連到設定」清單與資產選擇對話框跟著重抓
+    // 設定、故事、資產可能新增、改名、搬移或刪除，編輯器的「連到設定／故事」清單與資產選擇對話框跟著重抓
     invalidateEditorLores(project.public_id);
+    invalidateEditorStories(project.public_id);
     invalidateEditorAssets(project.public_id);
     void backend
       .Workspace(project.public_id)

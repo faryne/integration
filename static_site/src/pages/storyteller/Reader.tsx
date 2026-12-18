@@ -1,5 +1,6 @@
 import type { StorytellerReadingTargetType } from "@/apis/storyteller.ts";
 import { ReaderLoreLinkProvider } from "@/pages/storyteller/ReaderLoreLinks.tsx";
+import { ReaderStoryLinkProvider } from "@/pages/storyteller/ReaderStoryLinks.tsx";
 import {
   spoilerLockHint,
   useLoreSpoilerGate,
@@ -1661,7 +1662,8 @@ export default function StorytellerReader({
     workLanding
   );
   const isContentPage = Boolean(currentItem || currentLore);
-  // 故事、圖像說明、設定內文裡的設定連結（steamloom-lore://）都由這裡決定怎麼呈現
+  // 故事、圖像說明、設定內文裡的設定連結（steamloom-lore://）與故事連結（steamloom-story://）
+  // 都由這裡決定怎麼呈現
   const linkedPageBody = (
     <ReaderLoreLinkProvider
       lores={loreOrder}
@@ -1680,7 +1682,12 @@ export default function StorytellerReader({
       preferences={preferences}
       onLoreRead={(loreId) => readingRecords.report("lore", loreId, 100)}
     >
-      {pageBody}
+      <ReaderStoryLinkProvider
+        storyIds={new Set(items.map((item) => item.id))}
+        basePath={basePath}
+      >
+        {pageBody}
+      </ReaderStoryLinkProvider>
     </ReaderLoreLinkProvider>
   );
 
