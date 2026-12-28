@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
 import { splitColumns } from "@app/lib/masonry.ts";
-import { isVideoPhoto } from "@app/lib/photo.ts";
+import { artworkThumb, isVideoPhoto } from "@app/lib/photo.ts";
 import {
   emptyFilters,
   filtersFromParams,
@@ -60,4 +60,12 @@ test("瀑布流補下一頁時，前面的作品不換欄，重複的作品只�
 test("簽名網址也認得出動圖", () => {
   expect(isVideoPhoto({ url: "https://cdn/a.webm?Policy=x.jpg" })).toBe(true);
   expect(isVideoPhoto({ url: "https://cdn/a.jpg?x=.webp" })).toBe(false);
+});
+
+test("舊作品的 http 縮圖換成 https，沒有縮圖時不出錯", () => {
+  const item = artwork("a", 1, 1);
+  expect(artworkThumb(item)).toBeUndefined();
+  expect(artworkThumb({ ...item, thumb: "http://cdn/a.jpg" })).toBe(
+    "https://cdn/a.jpg",
+  );
 });

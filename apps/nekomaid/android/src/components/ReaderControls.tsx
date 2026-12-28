@@ -1,10 +1,8 @@
 import CloseIcon from "@mui/icons-material/Close";
 import GridViewIcon from "@mui/icons-material/GridView";
 import { Box, Button, Stack, Typography } from "@mui/material";
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 
-import type { NekomaidPhoto } from "@/types/nekomaid.ts";
-import { PageThumb } from "@app/components/PageThumb.tsx";
 import { StageButton } from "@app/components/StageButton.tsx";
 import {
   type ReadingMode,
@@ -81,72 +79,32 @@ const modes: { label: string; value: ReadingMode }[] = [
   { label: "直向捲動", value: "vertical" },
 ];
 
-/** 多張圖的下方控制：頁面縮圖列、張數、閱讀方向（會記到設定） */
+/** 多張圖的下方控制：張數、閱讀方向（會記到設定） */
 export function PageControls({
-  photos,
   index,
-  seen,
-  onSelect,
+  total,
 }: {
-  photos: NekomaidPhoto[];
   index: number;
-  seen: ReadonlySet<number>;
-  onSelect: (index: number) => void;
+  total: number;
 }) {
   const { readingMode } = useSettings();
-  const stripRef = useRef<HTMLDivElement>(null);
-
-  // 目前這張保持在縮圖列中間
-  useEffect(() => {
-    const strip = stripRef.current;
-    const item = strip?.children[index] as HTMLElement | undefined;
-    if (strip && item)
-      strip.scrollTo({
-        left: item.offsetLeft - (strip.clientWidth - item.clientWidth) / 2,
-      });
-  }, [index]);
-
   return (
-    <Stack spacing={1.5}>
-      <Box
-        className="hide-scrollbar"
-        ref={stripRef}
-        sx={{
-          display: "flex",
-          gap: 1,
-          overflowX: "auto",
-          p: 0.25,
-          position: "relative",
-        }}
-      >
-        {photos.map((photo, page) => (
-          <Box key={page} sx={{ flex: "none", width: 44 }}>
-            <PageThumb
-              active={page === index}
-              onClick={() => onSelect(page)}
-              page={page}
-              url={seen.has(page) ? photo.url : undefined}
-            />
-          </Box>
-        ))}
-      </Box>
-      <Stack alignItems="center" direction="row" spacing={1}>
-        <Typography fontSize={14} fontWeight={700} sx={{ flex: 1 }}>
-          {index + 1} / {photos.length}
-        </Typography>
-        {modes.map(({ label, value }) => (
-          <Button
-            aria-pressed={readingMode === value}
-            color={readingMode === value ? "secondary" : "inherit"}
-            key={value}
-            onClick={() => updateSettings({ readingMode: value })}
-            size="small"
-            variant={readingMode === value ? "contained" : "outlined"}
-          >
-            {label}
-          </Button>
-        ))}
-      </Stack>
+    <Stack alignItems="center" direction="row" spacing={1}>
+      <Typography fontSize={14} fontWeight={700} sx={{ flex: 1 }}>
+        {index + 1} / {total}
+      </Typography>
+      {modes.map(({ label, value }) => (
+        <Button
+          aria-pressed={readingMode === value}
+          color={readingMode === value ? "secondary" : "inherit"}
+          key={value}
+          onClick={() => updateSettings({ readingMode: value })}
+          size="small"
+          variant={readingMode === value ? "contained" : "outlined"}
+        >
+          {label}
+        </Button>
+      ))}
     </Stack>
   );
 }

@@ -14,6 +14,7 @@ import {
 } from "@/helpers/nekomaid.ts";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
 import { tileRatio } from "@app/lib/masonry.ts";
+import { artworkThumb } from "@app/lib/photo.ts";
 
 function Badges({ item }: { item: NekomaidArtwork }) {
   const count = artworkPhotoCount(item);
@@ -64,6 +65,7 @@ export function ArtworkTile({
   square?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const thumb = artworkThumb(item);
   const title = item.title || "未命名作品";
   const site = itemSite(item);
   return (
@@ -85,7 +87,7 @@ export function ArtworkTile({
           position: "relative",
         }}
       >
-        {failed || !item.thumb ? (
+        {failed || !thumb ? (
           <ImageNotSupportedOutlinedIcon />
         ) : (
           <Box
@@ -94,7 +96,7 @@ export function ArtworkTile({
             decoding="async"
             loading="lazy"
             onError={() => setFailed(true)}
-            src={item.thumb}
+            src={thumb}
             sx={{
               height: "100%",
               inset: 0,

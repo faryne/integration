@@ -17,7 +17,7 @@ import {
 import { ZoomableFrame } from "@app/components/ZoomableFrame.tsx";
 import { useLoopVideo } from "@app/lib/loopVideo.ts";
 import { getPagePosition, setPagePosition } from "@app/lib/pagePosition.ts";
-import { isVideoPhoto, photoRatio } from "@app/lib/photo.ts";
+import { artworkThumb, isVideoPhoto, photoRatio } from "@app/lib/photo.ts";
 import { useSettings } from "@app/lib/settings.ts";
 import { useArtwork } from "@app/lib/useArtwork.ts";
 
@@ -59,7 +59,7 @@ function ReaderContent({
             control={loopVideo}
             onError={handleImageError}
             photo={video}
-            poster={artwork.thumb}
+            poster={artworkThumb(artwork)}
             title={title}
           />
         </ZoomableFrame>
@@ -105,12 +105,7 @@ function ReaderContent({
               {video ? (
                 <PlayerBar control={loopVideo} />
               ) : (
-                <PageControls
-                  index={index}
-                  onSelect={goTo}
-                  photos={photos}
-                  seen={seen}
-                />
+                <PageControls index={index} total={photos.length} />
               )}
             </ReaderBottomBar>
           )}
