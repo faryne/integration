@@ -267,7 +267,7 @@ func (i *instance) parseGetArtwork(simpleResponse *SimpleResponse, detailRespons
 	}
 	defer resp.Body.Close()
 
-	img, thumb, err := nm.UploadImage(enum.NekomaidSiteNico, o.AuthorId, o.ArtworkId, resp, 0)
+	img, thumbs, err := nm.UploadImage(enum.NekomaidSiteNico, o.AuthorId, o.ArtworkId, resp, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -281,7 +281,8 @@ func (i *instance) parseGetArtwork(simpleResponse *SimpleResponse, detailRespons
 		Author:      detailResponse.TargetImage.Nickname,
 		Photos:      []nekomaid.ArtworkPhoto{img},
 		Tags:        tags,
-		Thumb:       thumb,
+		Thumb:       thumbs.Thumb,
+		Thumb480:    thumbs.Thumb480,
 		PreviewUrl:  fmt.Sprintf(nm.PreviewUrlPattern, enum.NekomaidSiteNico, o.AuthorId, o.ArtworkId),
 		Description: description,
 	}

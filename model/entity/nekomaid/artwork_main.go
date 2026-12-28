@@ -42,6 +42,7 @@ type ArtworkMainFullContent struct {
 	Photos      []ArtworkPhoto    `json:"photos"`
 	Tags        []string          `json:"tags"`
 	Thumb       string            `json:"thumb"`
+	Thumb480    string            `json:"thumb_480,omitempty"` // 寬 480 px 的縮圖；舊作品由 nekomaid-thumb480-backfill 補上
 	IsAnimated  int               `json:"is_animated"`
 	PreviewUrl  string            `json:"preview_url"`
 	Description string            `json:"description"`
@@ -68,7 +69,7 @@ func (c ArtworkMainFullContent) Value() (driver.Value, error) {
 	if err != nil {
 		return nil, err
 	}
-	return escapeNonASCIIJSON(data), nil
+	return EscapeNonASCIIJSON(data), nil
 }
 
 func (c *ArtworkMainFullContent) Scan(value any) error {
@@ -95,7 +96,8 @@ func (c *ArtworkMainFullContent) Scan(value any) error {
 	return json.Unmarshal(data, c)
 }
 
-func escapeNonASCIIJSON(data []byte) string {
+// EscapeNonASCIIJSON 把非 ASCII 字元轉成 \uXXXX，寫進 full_content 前都要經過這一步（跟既有資料的格式一致）
+func EscapeNonASCIIJSON(data []byte) string {
 	if utf8.Valid(data) && len(data) == len([]rune(string(data))) {
 		return string(data)
 	}

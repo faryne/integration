@@ -25,6 +25,7 @@ type artworkIndexDocument struct {
 	TagCompletion []artworkTagCompletion `json:"tag_completion"`
 	Tags          []string               `json:"tags"`
 	Thumb         string                 `json:"thumb"`
+	Thumb480      string                 `json:"thumb_480,omitempty"`
 	Title         string                 `json:"title"`
 	Type          string                 `json:"type"`
 }
@@ -115,6 +116,7 @@ func buildArtworkIndexDocument(artwork *nekomaid.ArtworkMain) artworkIndexDocume
 		TagCompletion: tagCompletion,
 		Tags:          content.Tags,
 		Thumb:         content.Thumb,
+		Thumb480:      content.Thumb480,
 		Title:         content.Title,
 		Type:          artworkType(len(photos), artwork.IsAnimated || content.IsAnimated == 1),
 	}
