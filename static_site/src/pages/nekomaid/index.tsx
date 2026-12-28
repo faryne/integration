@@ -62,6 +62,7 @@ import {
   setR18ConfirmedCookie,
   useR18Confirmed,
 } from "@/helpers/nekomaid.ts";
+import { useNekomaidImageRetry } from "@/helpers/nekomaidImageRetry.ts";
 import { shareUrl } from "@/helpers/share.ts";
 import { useTitle } from "@/helpers/title.tsx";
 import { ErrorPage } from "@/pages/ErrorPage.tsx";
@@ -385,27 +386,10 @@ function DetailPage({
   const confirmR18 = () => {
     setR18ConfirmedCookie();
   };
-  // signed url 逾時（頁面閒置太久）造成圖片載入失敗時，重新打 API 換一批新的簽名網址。
-  // 一定要有重試上限與冷卻時間：如果圖片是因為其他原因（CDN 掛掉、網路擋掉）
-  // 而不是單純過期而失敗，重新拿到的網址還是會壞，不做限制的話會無限重打 API。
-  const imageErrorRetryRef = useRef({ artworkKey: "", attempts: 0, lastAt: 0 });
-  const handleImageError = () => {
-    const artworkKey = `${site}/${authorId}/${artworkId}`;
-    const retry = imageErrorRetryRef.current;
-    if (retry.artworkKey !== artworkKey) {
-      imageErrorRetryRef.current = { artworkKey, attempts: 0, lastAt: 0 };
-    }
-    const state = imageErrorRetryRef.current;
-    const now = Date.now();
-    if (state.attempts >= 3 || now - state.lastAt < 30_000) {
-      return;
-    }
-    state.attempts += 1;
-    state.lastAt = now;
-    if (!detail.isFetching) {
-      detail.refetch();
-    }
-  };
+  const handleImageError = useNekomaidImageRetry(
+    `${site}/${authorId}/${artworkId}`,
+    detail,
+  );
 
   useTitle(artwork?.title ?? "難以名狀的抓圖器", {
     description: detailDescription,

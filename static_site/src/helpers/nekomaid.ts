@@ -10,7 +10,16 @@ export const siteLabels: Record<string, string> = {
 
 export const nekomaidUserscriptUrl = userscripts["nekomaid"].url;
 
+/**
+ * Android 版（apps/nekomaid/android）建置時指定的正式站網址。
+ * App 裡的網域是 localhost，不能靠 hostname 判斷是不是 neko 站，分享連結也要換成正式站；網站本身不設定。
+ */
+const appSiteOrigin: string = import.meta.env.VITE_NEKOMAID_APP_ORIGIN ?? "";
+
 export function isNekomaidSite() {
+  if (appSiteOrigin) {
+    return true;
+  }
   if (typeof window === "undefined") {
     return false;
   }
@@ -39,6 +48,9 @@ export function artworkPath(item: NekomaidArtwork) {
 
 export function artworkShareUrl(item: NekomaidArtwork) {
   const path = artworkPath(item);
+  if (appSiteOrigin) {
+    return `${appSiteOrigin}${path}`;
+  }
   if (typeof window === "undefined") {
     return `${path}`;
   }

@@ -1,0 +1,30 @@
+:root {
+  /* 舊版 WebView 由 Capacitor 注入 --safe-area-inset-*；新版直接用 env() */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(
+    --safe-area-inset-bottom,
+    env(safe-area-inset-bottom, 0px)
+  );
+  --tab-bar-height: calc(72px + var(--safe-bottom));
+}
+
+html,
+body {
+  margin: 0;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 滑動看圖時不要選取或拖走圖片 */
+img,
+video {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.hide-scrollbar {
+  scrollbar-width: none;
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}

@@ -1,0 +1,69 @@
+# 難以名狀的抓圖器 Android 版（apps/nekomaid/android）的編譯。
+# main／PR：App 或它共用的 static_site 檔案有變動才編譯，測試版 APK 放在 workflow artifacts。
+name: Nekomaid Android
+
+on:
+  push:
+    branches: [main]
+    paths: &app-paths
+      - 'apps/nekomaid/android/**'
+      # App 透過 alias（@/）直接 import static_site 的原始碼，網站原始碼有任何變動都重新編譯
+      - 'static_site/src/**'
+      - '.github/workflows/nekomaid-android.yml'
+  pull_request:
+    paths: *app-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同一個分支有新的推送就取消舊的編譯
+concurrency:
+  group: nekomaid-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_DIR: apps/nekomaid/android
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.32.1
+
+      # Capacitor 9 的 CLI 需要 Node 24 以上（網站與 Writer 仍用 22）
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: ${{ env.APP_DIR }}/pnpm-lock.yaml
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      # 編譯網頁並複製到 Android 專案
+      - run: pnpm run sync
+
+      # 測試簽章由每次的 runner 各自產生，換一次編譯就不能直接覆蓋安裝，要先移除舊的測試版
+      - name: Build debug APK
+        working-directory: ${{ env.APP_DIR }}/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nekomaid-android-debug
+          path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
