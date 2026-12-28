@@ -18,6 +18,7 @@ import { StageButton } from "@app/components/StageButton.tsx";
 import { useLoopVideo } from "@app/lib/loopVideo.ts";
 import { getPagePosition, setPagePosition } from "@app/lib/pagePosition.ts";
 import { artworkThumb, isVideoPhoto } from "@app/lib/photo.ts";
+import { useSettings } from "@app/lib/settings.ts";
 import { useArtwork } from "@app/lib/useArtwork.ts";
 
 function ArtworkContent({
@@ -34,6 +35,7 @@ function ArtworkContent({
   const video = photos.find(isVideoPhoto);
   const loopVideo = useLoopVideo();
   const [index, setIndex] = useState(() => getPagePosition(pageKey));
+  const { readingMode } = useSettings();
   const openReader = () => navigate("read");
   const originalUrl = externalArtworkUrl(artwork);
 
@@ -51,7 +53,8 @@ function ArtworkContent({
     return (
       <PhotoPager
         index={index}
-        mode="horizontal"
+        // 作品頁固定左右滑，方向跟全螢幕一致
+        mode={readingMode === "rtl" ? "rtl" : "ltr"}
         onIndexChange={(next) => {
           setIndex(next);
           setPagePosition(pageKey, next);

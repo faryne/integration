@@ -6,15 +6,16 @@ import type { ReadingMode } from "@app/lib/settings.ts";
 
 /** 畫面中央落在哪一張 */
 function centeredIndex(container: HTMLElement, mode: ReadingMode) {
-  const horizontal = mode === "horizontal";
-  const center = horizontal
-    ? container.scrollLeft + container.clientWidth / 2
-    : container.scrollTop + container.clientHeight / 2;
+  const centerX = container.scrollLeft + container.clientWidth / 2;
+  const centerY = container.scrollTop + container.clientHeight / 2;
+  const reached = {
+    ltr: (page: HTMLElement) => page.offsetLeft <= centerX,
+    // 右開時後面的頁往左排，座標是負的，所以比右緣
+    rtl: (page: HTMLElement) => page.offsetLeft + page.offsetWidth >= centerX,
+    vertical: (page: HTMLElement) => page.offsetTop <= centerY,
+  }[mode];
   const pages = Array.from(container.children) as HTMLElement[];
-  const index = pages.findLastIndex(
-    (page) => (horizontal ? page.offsetLeft : page.offsetTop) <= center,
-  );
-  return Math.max(0, index);
+  return Math.max(0, pages.findLastIndex(reached));
 }
 
 /**
@@ -35,7 +36,7 @@ export function PhotoPager({
   renderPage: (photo: NekomaidPhoto, index: number) => ReactNode;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const horizontal = mode === "horizontal";
+  const horizontal = mode !== "vertical";
   const indexRef = useRef(index);
   useEffect(() => {
     indexRef.current = index;
@@ -54,6 +55,8 @@ export function PhotoPager({
   return (
     <Box
       className="hide-scrollbar"
+      // 右開交給瀏覽器的 rtl 排版，頁面順序與捲動方向一起反過來
+      dir={mode === "rtl" ? "rtl" : "ltr"}
       onScroll={(event) => {
         const next = centeredIndex(event.currentTarget, mode);
         if (next !== indexRef.current) onIndexChange(next);

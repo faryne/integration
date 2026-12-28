@@ -3,10 +3,15 @@ import { Box, ButtonBase, Stack, Switch, Typography } from "@mui/material";
 import { type ReactNode, useState } from "react";
 
 import { AgeDialog } from "@app/components/AgeDialog.tsx";
+import { PillChip } from "@app/components/PillChip.tsx";
 import { TabBar } from "@app/components/TabBar.tsx";
 import icon from "@app/icon.webp";
 import { ImageCache } from "@app/lib/imageCache.ts";
-import { updateSettings, useSettings } from "@app/lib/settings.ts";
+import {
+  readingModeOptions,
+  updateSettings,
+  useSettings,
+} from "@app/lib/settings.ts";
 import { showSnack } from "@app/lib/snack.ts";
 
 function SettingRow({
@@ -132,16 +137,28 @@ export function SettingsPage() {
           }
           title="顯示 R18 作品"
         />
-        <SettingRow
-          description={readingMode === "horizontal" ? "左右翻頁" : "直向捲動"}
-          onClick={() =>
-            updateSettings({
-              readingMode:
-                readingMode === "horizontal" ? "vertical" : "horizontal",
-            })
-          }
-          title="漫畫閱讀方向"
-        />
+        <Box
+          aria-label="漫畫閱讀方向"
+          role="group"
+          sx={{ borderBottom: 1, borderColor: "divider", py: 1.5 }}
+        >
+          <Typography fontSize={16} fontWeight={500}>
+            漫畫閱讀方向
+          </Typography>
+          <Typography color="text.secondary" fontSize={13}>
+            左開的下一頁在右邊，右開的下一頁在左邊
+          </Typography>
+          <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+            {readingModeOptions.map(({ label, value }) => (
+              <PillChip
+                key={value}
+                label={label}
+                onClick={() => updateSettings({ readingMode: value })}
+                selected={value === readingMode}
+              />
+            ))}
+          </Stack>
+        </Box>
       </Section>
       <Section title="儲存">
         <SettingRow onClick={() => void clearCache()} title="清除圖片快取" />

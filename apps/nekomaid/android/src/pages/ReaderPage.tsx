@@ -40,7 +40,7 @@ function ReaderContent({
   const [controlsVisible, setControlsVisible] = useState(true);
   const [overviewOpen, setOverviewOpen] = useState(false);
   const multiple = !video && photos.length > 1;
-  const mode = multiple ? readingMode : "horizontal";
+  const mode = multiple ? readingMode : "ltr";
 
   const toggleControls = useCallback(
     () => setControlsVisible((visible) => !visible),
@@ -74,10 +74,10 @@ function ReaderContent({
               key={page}
               onTap={toggleControls}
               sx={
-                mode === "horizontal"
-                  ? { height: "100%", width: "100%" }
-                  : // 直向捲動依原圖比例先留好高度，載入時不會跳動
+                mode === "vertical"
+                  ? // 直向捲動依原圖比例先留好高度，載入時不會跳動
                     { aspectRatio: photoRatio(photo), width: "100%" }
+                  : { height: "100%", width: "100%" }
               }
             >
               <PhotoImage
@@ -127,7 +127,7 @@ function ReaderContent({
   );
 }
 
-/** 全螢幕看圖：縮放、翻頁或直向捲動；點一下圖片顯示／隱藏控制列 */
+/** 全螢幕看圖：縮放、左開／右開翻頁或直向捲動；點一下圖片顯示／隱藏控制列 */
 export function ReaderPage() {
   const state = useArtwork();
   return (

@@ -1,6 +1,13 @@
 import { createStore } from "@app/lib/store.ts";
 
-export type ReadingMode = "horizontal" | "vertical";
+/** 左開：下一頁在右邊；右開：下一頁在左邊（日本漫畫的方向）；vertical：直向連續捲動 */
+export type ReadingMode = "ltr" | "rtl" | "vertical";
+
+export const readingModeOptions: { label: string; value: ReadingMode }[] = [
+  { label: "左開", value: "ltr" },
+  { label: "右開", value: "rtl" },
+  { label: "直向捲動", value: "vertical" },
+];
 
 export interface AppSettings {
   /** 顯示 R18 作品；要先確認年滿 18 歲才能打開 */
@@ -12,15 +19,20 @@ export interface AppSettings {
 const storageKey = "nekomaid.app.settings";
 const defaults: AppSettings = {
   showR18: false,
-  readingMode: "horizontal",
+  readingMode: "ltr",
 };
 
 function readStored(): AppSettings {
   try {
-    return {
+    const stored: AppSettings = {
       ...defaults,
       ...JSON.parse(localStorage.getItem(storageKey) ?? "{}"),
     };
+    // 0.1.1 以前只有「左右翻頁」，存的值已經不用了，改回預設的左開
+    const known = readingModeOptions.some(
+      ({ value }) => value === stored.readingMode,
+    );
+    return known ? stored : { ...stored, readingMode: defaults.readingMode };
   } catch {
     return defaults;
   }
