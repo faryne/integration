@@ -1,4 +1,5 @@
 import CloseIcon from "@mui/icons-material/Close";
+import DownloadIcon from "@mui/icons-material/Download";
 import GridViewIcon from "@mui/icons-material/GridView";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import type { ReactNode } from "react";
@@ -19,18 +20,22 @@ const barSx = {
   zIndex: 2,
 } as const;
 
-/** 全螢幕上方：關閉、標題、頁面總覽 */
+/** 全螢幕上方：關閉、標題、頁面總覽、存這一張 */
 export function ReaderTopBar({
   title,
   authorName,
   onClose,
   onOverview,
+  onSave,
+  saving,
 }: {
   title: string;
   authorName: string;
   onClose: () => void;
   /** 只有一張或動圖時不傳，就不顯示總覽 */
   onOverview?: () => void;
+  onSave: () => void;
+  saving: boolean;
 }) {
   return (
     <Stack
@@ -55,6 +60,9 @@ export function ReaderTopBar({
           <GridViewIcon />
         </StageButton>
       )}
+      <StageButton disabled={saving} label="存這一張" onClick={onSave}>
+        <DownloadIcon />
+      </StageButton>
     </Stack>
   );
 }

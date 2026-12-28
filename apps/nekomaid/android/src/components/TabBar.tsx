@@ -1,3 +1,4 @@
+import DownloadIcon from "@mui/icons-material/Download";
 import SearchIcon from "@mui/icons-material/Search";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import { Box, ButtonBase, Paper } from "@mui/material";
@@ -6,6 +7,7 @@ import { Link, useLocation } from "react-router-dom";
 
 const tabs = [
   { label: "探索", path: "/", Icon: SearchIcon },
+  { label: "抓圖", path: "/retrieve", Icon: DownloadIcon },
   { label: "設定", path: "/settings", Icon: SettingsOutlinedIcon },
 ];
 

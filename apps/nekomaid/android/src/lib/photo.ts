@@ -23,3 +23,25 @@ export function isVideoPhoto(photo?: NekomaidPhoto) {
 export function artworkThumb(item: NekomaidArtwork) {
   return item.thumb?.replace(/^http:/, "https:");
 }
+
+const mimeTypes: Record<string, string> = {
+  gif: "image/gif",
+  jpg: "image/jpeg",
+  png: "image/png",
+  webm: "video/webm",
+  webp: "image/webp",
+};
+
+/** 存到手機用的網址、檔名與格式；格式只能看網址的副檔名，認不得時當成 jpg */
+export function photoFile(item: NekomaidArtwork, index: number) {
+  const { url } = item.photos[index];
+  const match = new URL(url).pathname.match(/\.(\w+)$/)?.[1].toLowerCase();
+  const ext = match && match in mimeTypes ? match : "jpg";
+  const page =
+    item.photos.length > 1 ? `_p${String(index + 1).padStart(2, "0")}` : "";
+  return {
+    url,
+    fileName: `${itemSite(item)}_${item.artwork_id}${page}.${ext}`,
+    mimeType: mimeTypes[ext],
+  };
+}

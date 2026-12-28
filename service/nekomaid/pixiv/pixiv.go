@@ -221,6 +221,7 @@ func (i *instance) Get(id string) (*nekomaid.ArtworkMain, error) {
 	return i.parseGetArtwork(result)
 }
 
+// GetPreview 只查作品資料、不下載圖片；回傳畫師 ID，以及是否要放到背景抓（動圖與張數多的作品）
 func (i *instance) GetPreview(id string) (string, bool, error) {
 	result, err := i.getArtworkDetail(id)
 	if err != nil {
@@ -228,10 +229,8 @@ func (i *instance) GetPreview(id string) (string, bool, error) {
 	}
 
 	authorId := strconv.FormatInt(result.Illust.User.Id, 10)
-	artworkId := strconv.FormatInt(result.Illust.Id, 10)
-	previewURL := fmt.Sprintf(nm.PreviewUrlPattern, enum.NekomaidSitePixiv, authorId, artworkId)
 	shouldRunAsync := strings.EqualFold(result.Illust.Type, "ugoira") || result.Illust.PageCount > asyncPageCountThreshold
-	return previewURL, shouldRunAsync, nil
+	return authorId, shouldRunAsync, nil
 }
 
 func (i *instance) getArtworkDetail(id string) (*Response, error) {

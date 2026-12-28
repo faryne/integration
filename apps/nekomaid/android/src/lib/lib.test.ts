@@ -1,8 +1,11 @@
 import { expect, test } from "vitest";
 
+import { parseNekomaidTargetUrl } from "@/helpers/nekomaidForbidden.ts";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
 import { splitColumns } from "@app/lib/masonry.ts";
-import { artworkThumb, isVideoPhoto } from "@app/lib/photo.ts";
+import { artworkThumb, isVideoPhoto, photoFile } from "@app/lib/photo.ts";
+import { toRetrieveResult } from "@app/lib/retrieve.ts";
+import { restoreRecords } from "@app/lib/retrieveHistory.ts";
 import {
   emptyFilters,
   filtersFromParams,
@@ -68,4 +71,65 @@ test("舊作品的 http 縮圖換成 https，沒有縮圖時不出錯", () => {
   expect(artworkThumb({ ...item, thumb: "http://cdn/a.jpg" })).toBe(
     "https://cdn/a.jpg",
   );
+});
+
+test("從各站分享的文字裡找出作品", () => {
+  const cases: [string, string[] | null][] = [
+    [
+      "花田 | 畫師 #pixiv https://www.pixiv.net/artworks/123?utm=x",
+      ["pixiv", "", "123"],
+    ],
+    ["https://www.pixiv.net/en/artworks/123", ["pixiv", "", "123"]],
+    ["https://www.pixiv.net/i/123", ["pixiv", "", "123"]],
+    [
+      "https://www.pixiv.net/member_illust.php?mode=medium&illust_id=123",
+      ["pixiv", "", "123"],
+    ],
+    ["https://sp.seiga.nicovideo.jp/seiga/im123", ["nico", "", "im123"]],
+    ["題名 https://nico.ms/im123 #ニコニコ", ["nico", "", "im123"]],
+    ["https://www.tinami.com/view/123", ["tinami", "", "123"]],
+    ["https://neko.maid.tw/pixiv/9/123", ["pixiv", "9", "123"]],
+    ["https://www.pixiv.net/users/9", ["pixiv", "9", ""]],
+    ["今天天氣很好", null],
+  ];
+  for (const [text, expected] of cases)
+    expect(parseNekomaidTargetUrl(text), text).toEqual(expected);
+});
+
+test("抓圖 API 的回應轉成紀錄狀態", () => {
+  const url = "https://neko.maid.tw/pixiv/9/123";
+  const path = "/pixiv/9/123";
+  expect(toRetrieveResult(201, { url })).toEqual({ status: "done", path });
+  expect(toRetrieveResult(202, { url })).toEqual({ status: "queued", path });
+  expect(toRetrieveResult(208, { url })).toEqual({ status: "exists", path });
+  // 舊版後端的 208 沒有網址
+  expect(toRetrieveResult(208, { error: "x" }).status).toBe("exists");
+  expect(toRetrieveResult(403, { error: "x" }).status).toBe("forbidden");
+  expect(toRetrieveResult(429, { error: "太頻繁" }).message).toBe("太頻繁");
+  expect(toRetrieveResult(500, { error: "failed to" }).message).not.toBe(
+    "failed to",
+  );
+});
+
+test("App 被關掉時還在等回應的紀錄，重開後可以重抓", () => {
+  const base = { site: "pixiv", artworkId: "1", createdAt: 0 };
+  const restored = restoreRecords([
+    { ...base, status: "sending" },
+    { ...base, status: "queued" },
+  ]);
+  expect(restored.map(({ status }) => status)).toEqual(["failed", "queued"]);
+});
+
+test("存檔的檔名與格式", () => {
+  const item = artwork("123", 1, 1);
+  const photo = (url: string) => ({ url });
+  expect(
+    photoFile({ ...item, photos: [photo("https://cdn/a.webm?P=x.jpg")] }, 0),
+  ).toMatchObject({ fileName: "pixiv_123.webm", mimeType: "video/webm" });
+  expect(
+    photoFile(
+      { ...item, photos: [photo("https://cdn/a.png"), photo("https://cdn/b")] },
+      1,
+    ),
+  ).toMatchObject({ fileName: "pixiv_123_p02.jpg", mimeType: "image/jpeg" });
 });

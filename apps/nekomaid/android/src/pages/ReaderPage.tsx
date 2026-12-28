@@ -15,6 +15,7 @@ import {
   ReaderTopBar,
 } from "@app/components/ReaderControls.tsx";
 import { ZoomableFrame } from "@app/components/ZoomableFrame.tsx";
+import { useSaveArtwork } from "@app/lib/gallery.ts";
 import { useLoopVideo } from "@app/lib/loopVideo.ts";
 import { getPagePosition, setPagePosition } from "@app/lib/pagePosition.ts";
 import { artworkThumb, isVideoPhoto, photoRatio } from "@app/lib/photo.ts";
@@ -30,7 +31,7 @@ function ReaderContent({
 }) {
   const navigate = useNavigate();
   const { readingMode } = useSettings();
-  const { authorName, pageKey, handleImageError } = state;
+  const { authorName, pageKey, handleImageError, refetch } = state;
   const photos = artwork.photos ?? [];
   const title = artwork.title || "未命名作品";
   const video = photos.find(isVideoPhoto);
@@ -39,6 +40,7 @@ function ReaderContent({
   const [seen, setSeen] = useState<ReadonlySet<number>>(new Set());
   const [controlsVisible, setControlsVisible] = useState(true);
   const [overviewOpen, setOverviewOpen] = useState(false);
+  const { progress, save } = useSaveArtwork(artwork, refetch);
   const multiple = !video && photos.length > 1;
   const mode = multiple ? readingMode : "ltr";
 
@@ -98,6 +100,8 @@ function ReaderContent({
             authorName={authorName}
             onClose={() => navigate(-1)}
             onOverview={multiple ? () => setOverviewOpen(true) : undefined}
+            onSave={() => void save([video ? photos.indexOf(video) : index])}
+            saving={Boolean(progress)}
             title={title}
           />
           {(video || multiple) && (

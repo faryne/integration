@@ -59,7 +59,7 @@ jobs:
       # 測試簽章由每次的 runner 各自產生，換一次編譯就不能直接覆蓋安裝，要先移除舊的測試版
       - name: Build debug APK
         working-directory: ${{ env.APP_DIR }}/android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
@@ -67,3 +67,40 @@ jobs:
           path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nekomaid-android-test
+          path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  # 分享與存圖是原生功能，在模擬器上跑 android/app/src/androidTest
+  device-test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nekomaid-android-*
+          merge-multiple: true
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          # am instrument 失敗時仍回傳 0，要看輸出有沒有 OK
+          script: |
+            adb install app-debug.apk
+            adb install app-debug-androidTest.apk
+            adb shell am instrument -w tw.maid.neko.debug.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
+            adb logcat -d -s Capacitor:* Capacitor/Console:* AndroidRuntime:E | tail -n 80
+            grep -q '^OK (' result.txt

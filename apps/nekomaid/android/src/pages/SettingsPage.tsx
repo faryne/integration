@@ -1,7 +1,12 @@
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { Box, ButtonBase, Stack, Switch, Typography } from "@mui/material";
 import { type ReactNode, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
+import {
+  copyrightClaimNewPath,
+  copyrightClaimPath,
+} from "@/helpers/nekomaidForbidden.ts";
 import { AgeDialog } from "@app/components/AgeDialog.tsx";
 import { PillChip } from "@app/components/PillChip.tsx";
 import { TabBar } from "@app/components/TabBar.tsx";
@@ -82,6 +87,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function SettingsPage() {
+  const navigate = useNavigate();
   const { showR18, readingMode } = useSettings();
   const [confirmingAge, setConfirmingAge] = useState(false);
 
@@ -162,6 +168,17 @@ export function SettingsPage() {
       </Section>
       <Section title="儲存">
         <SettingRow onClick={() => void clearCache()} title="清除圖片快取" />
+      </Section>
+      <Section title="關於">
+        <SettingRow
+          description="畫師可以申請停止收錄"
+          onClick={() => navigate(copyrightClaimNewPath())}
+          title="版權申告"
+        />
+        <SettingRow
+          onClick={() => navigate(copyrightClaimPath())}
+          title="申告處理結果"
+        />
       </Section>
       <AgeDialog onClose={() => setConfirmingAge(false)} open={confirmingAge} />
       <TabBar />

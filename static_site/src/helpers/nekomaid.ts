@@ -46,15 +46,19 @@ export function artworkPath(item: NekomaidArtwork) {
   return nekomaidPath(`${itemSite(item)}/${item.author_id}/${item.artwork_id}`);
 }
 
-export function artworkShareUrl(item: NekomaidArtwork) {
-  const path = artworkPath(item);
+/** 站內路徑的完整網址（分享、複製用）；App 裡換成正式站 */
+export function nekomaidAbsoluteUrl(path: string) {
   if (appSiteOrigin) {
     return `${appSiteOrigin}${path}`;
   }
   if (typeof window === "undefined") {
-    return `${path}`;
+    return path;
   }
   return `${window.location.origin}${path}`;
+}
+
+export function artworkShareUrl(item: NekomaidArtwork) {
+  return nekomaidAbsoluteUrl(artworkPath(item));
 }
 
 function isTruthyFlag(value: boolean | number | undefined) {
