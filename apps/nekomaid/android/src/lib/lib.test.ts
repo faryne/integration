@@ -79,6 +79,16 @@ test("舊作品的 http 縮圖換成 https，沒有縮圖時不出錯", () => {
   );
 });
 
+test("有 480 縮圖就優先用，還沒補做的退回原本的縮圖", () => {
+  const item = { ...artwork("a", 1, 1), thumb: "https://cdn/a_thumb.jpg" };
+  expect(
+    artworkThumb({ ...item, thumb_480: "https://cdn/a_thumb480.jpg" }),
+  ).toBe("https://cdn/a_thumb480.jpg");
+  expect(artworkThumb({ ...item, thumb_480: "" })).toBe(
+    "https://cdn/a_thumb.jpg",
+  );
+});
+
 test("從各站分享的文字裡找出作品", () => {
   const cases: [string, string[] | null][] = [
     [
