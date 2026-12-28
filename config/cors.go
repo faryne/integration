@@ -20,6 +20,8 @@ var defaultCORSAllowOrigins = []string{
 	"https://steamloom-web.web.app",
 	"https://joyu.fyi",
 	"https://joyu-firebase.web.app",
+	// 難以名狀的抓圖器 Android 版（apps/nekomaid/android）：Capacitor 的 WebView 固定用這個 origin
+	"https://localhost",
 }
 
 // CORSOrigins 回傳一般 API 的 CORS 白名單；回傳 ["*"] 代表全開。
