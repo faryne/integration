@@ -1,6 +1,6 @@
 import { Autocomplete, TextField } from "@mui/material";
 import type { ActressTopicOption } from "@/types/avActressTopic.ts";
-import { renderCountOption } from "@/components/av/option_count.tsx";
+import { renderCountOption } from "@/components/common/option_count.tsx";
 
 /**
  * 主題條件的自動完成（出身地、類型共用）：選項來自 facet，附數量、依數量排序，打字可以篩選。

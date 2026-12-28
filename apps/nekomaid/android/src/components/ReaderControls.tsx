@@ -1,15 +1,10 @@
 import CloseIcon from "@mui/icons-material/Close";
 import DownloadIcon from "@mui/icons-material/Download";
 import GridViewIcon from "@mui/icons-material/GridView";
-import { Box, Button, Stack, Typography } from "@mui/material";
+import { Box, Stack, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 
 import { StageButton } from "@app/components/StageButton.tsx";
-import {
-  readingModeOptions,
-  updateSettings,
-  useSettings,
-} from "@app/lib/settings.ts";
 
 const barSx = {
   bgcolor: "rgba(23, 17, 14, 0.82)",
@@ -82,32 +77,11 @@ export function ReaderBottomBar({ children }: { children: ReactNode }) {
   );
 }
 
-/** 多張圖的下方控制：張數、閱讀方向（會記到設定） */
-export function PageControls({
-  index,
-  total,
-}: {
-  index: number;
-  total: number;
-}) {
-  const { readingMode } = useSettings();
+/** 多張圖的下方：目前第幾張。閱讀方向統一在「設定」改 */
+export function PageCount({ index, total }: { index: number; total: number }) {
   return (
-    <Stack alignItems="center" direction="row" spacing={1}>
-      <Typography fontSize={14} fontWeight={700} sx={{ flex: 1 }}>
-        {index + 1} / {total}
-      </Typography>
-      {readingModeOptions.map(({ label, value }) => (
-        <Button
-          aria-pressed={readingMode === value}
-          color={readingMode === value ? "secondary" : "inherit"}
-          key={value}
-          onClick={() => updateSettings({ readingMode: value })}
-          size="small"
-          variant={readingMode === value ? "contained" : "outlined"}
-        >
-          {label}
-        </Button>
-      ))}
-    </Stack>
+    <Typography align="center" fontSize={14} fontWeight={700}>
+      {index + 1} / {total}
+    </Typography>
   );
 }

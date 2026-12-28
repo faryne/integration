@@ -3,7 +3,7 @@ import { Autocomplete, Chip, TextField } from "@mui/material";
 import type { VideoTermKey } from "@/types/avVideoSubmission.ts";
 import { useVideoTermSuggest } from "@/apis/av/video_suggest.ts";
 import { useDebouncedValue } from "@/helpers/useDebouncedValue.ts";
-import { renderCountOption } from "@/components/av/option_count.tsx";
+import { renderCountOption } from "@/components/common/option_count.tsx";
 
 // 選項已經由後端依輸入字篩過，前端不再篩選
 const keepOptions = (x: string[]) => x;

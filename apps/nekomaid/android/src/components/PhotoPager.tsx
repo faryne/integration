@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 
 import type { NekomaidPhoto } from "@/types/nekomaid.ts";
 import type { ReadingMode } from "@app/lib/settings.ts";
+import { useVolumeKeys } from "@app/lib/volumeKeys.ts";
 
 /** 畫面中央落在哪一張 */
 function centeredIndex(container: HTMLElement, mode: ReadingMode) {
@@ -26,12 +27,15 @@ export function PhotoPager({
   photos,
   index,
   mode,
+  volumeKeys = false,
   onIndexChange,
   renderPage,
 }: {
   photos: NekomaidPhoto[];
   index: number;
   mode: ReadingMode;
+  /** 用音量鍵翻頁；直向時一次捲一個畫面 */
+  volumeKeys?: boolean;
   onIndexChange: (index: number) => void;
   renderPage: (photo: NekomaidPhoto, index: number) => ReactNode;
 }) {
@@ -51,6 +55,19 @@ export function PhotoPager({
       horizontal ? { left: page.offsetLeft } : { top: page.offsetTop },
     );
   }, [horizontal, index, mode]);
+
+  useVolumeKeys(volumeKeys, (step) => {
+    const container = containerRef.current;
+    if (!container) return;
+    if (!horizontal) {
+      // 留一點重疊，接得上剛才看到的地方
+      const top = step * container.clientHeight * 0.9;
+      container.scrollBy({ behavior: "smooth", top });
+      return;
+    }
+    const next = indexRef.current + step;
+    if (next >= 0 && next < photos.length) onIndexChange(next);
+  });
 
   return (
     <Box

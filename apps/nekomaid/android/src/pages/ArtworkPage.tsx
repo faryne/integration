@@ -9,6 +9,7 @@ import { ArtworkFooter } from "@app/components/ArtworkFooter.tsx";
 import { ArtworkGate } from "@app/components/ArtworkGate.tsx";
 import { ArtworkHeader, ArtworkMore } from "@app/components/ArtworkInfo.tsx";
 import { InfoDrawer } from "@app/components/InfoDrawer.tsx";
+import { PageOverview } from "@app/components/PageOverview.tsx";
 import { PhotoImage } from "@app/components/PhotoImage.tsx";
 import { PhotoPager } from "@app/components/PhotoPager.tsx";
 import { PlayerBar } from "@app/components/PlayerBar.tsx";
@@ -34,6 +35,11 @@ function ArtworkContent({
   const loopVideo = useLoopVideo();
   const [index, setIndex] = useState(() => getPagePosition(pageKey));
   const { readingMode } = useSettings();
+  const [overviewOpen, setOverviewOpen] = useState(false);
+  const goTo = (next: number) => {
+    setIndex(next);
+    setPagePosition(pageKey, next);
+  };
   const openReader = () => navigate("read");
 
   const stage = () => {
@@ -52,10 +58,7 @@ function ArtworkContent({
         index={index}
         // 作品頁固定左右滑，方向跟全螢幕一致
         mode={readingMode === "rtl" ? "rtl" : "ltr"}
-        onIndexChange={(next) => {
-          setIndex(next);
-          setPagePosition(pageKey, next);
-        }}
+        onIndexChange={goTo}
         photos={photos}
         renderPage={(photo, page) => (
           <Box key={page} onClick={openReader} sx={{ width: "100%" }}>
@@ -117,7 +120,22 @@ function ArtworkContent({
         artwork={artwork}
         authorName={authorName}
         onFullscreen={openReader}
+        onOverview={
+          !video && photos.length > 1 ? () => setOverviewOpen(true) : undefined
+        }
       />
+      {overviewOpen && (
+        <PageOverview
+          index={index}
+          onClose={() => setOverviewOpen(false)}
+          onImageError={handleImageError}
+          onSelect={(next) => {
+            goTo(next);
+            setOverviewOpen(false);
+          }}
+          photos={photos}
+        />
+      )}
     </>
   );
 }

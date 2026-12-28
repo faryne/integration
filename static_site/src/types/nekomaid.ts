@@ -74,3 +74,10 @@ export interface NekomaidSearchRequest {
   nextToken?: string;
   cursor?: string;
 }
+
+/** 標籤 autocomplete 的選項 */
+export interface NekomaidTagOption {
+  value: string;
+  /** 有這個標籤的作品數 */
+  count: number;
+}

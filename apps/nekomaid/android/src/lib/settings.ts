@@ -14,12 +14,18 @@ export interface AppSettings {
   showR18: boolean;
   /** 漫畫閱讀方向 */
   readingMode: ReadingMode;
+  /** 漫畫全螢幕時用音量鍵翻頁 */
+  volumeKeys: boolean;
+  /** 動圖循環播放；在播放列切換 */
+  loopAnimation: boolean;
 }
 
 const storageKey = "nekomaid.app.settings";
 const defaults: AppSettings = {
   showR18: false,
   readingMode: "ltr",
+  volumeKeys: false,
+  loopAnimation: true,
 };
 
 function readStored(): AppSettings {

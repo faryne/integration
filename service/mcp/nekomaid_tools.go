@@ -51,7 +51,7 @@ func (s *Server) registerNekomaidToolsWithDependencies(deps nekomaidToolDependen
 			"tag":        stringSchema("Tag or exact title filter."),
 			"rating":     stringSchema("Rating filter. Use 2 for non-R18 and 3 for R18."),
 			"type":       stringSchema("Artwork type filter: illust, manga, ugoira, animated, or gif."),
-			"wallpaper":  stringSchema("Wallpaper ratio filter: 16:10, 16:9, or 4:3."),
+			"wallpaper":  stringSchema("Wallpaper ratio filter: 16:10, 16:9, 4:3, or phone (portrait, 9:16 to 9:21)."),
 			"min_width":  stringSchema("Minimum photo width when wallpaper is set."),
 			"page":       integerSchema("Page number, defaults to 1."),
 		}, nil),

@@ -88,7 +88,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function SettingsPage() {
   const navigate = useNavigate();
-  const { showR18, readingMode } = useSettings();
+  const { showR18, readingMode, volumeKeys } = useSettings();
   const [confirmingAge, setConfirmingAge] = useState(false);
 
   const clearCache = async () => {
@@ -165,6 +165,12 @@ export function SettingsPage() {
             ))}
           </Stack>
         </Box>
+        <SettingRow
+          checked={volumeKeys}
+          description="漫畫全螢幕時，音量下是下一頁、音量上是上一頁"
+          onClick={() => updateSettings({ volumeKeys: !volumeKeys })}
+          title="用音量鍵翻頁"
+        />
       </Section>
       <Section title="儲存">
         <SettingRow onClick={() => void clearCache()} title="清除圖片快取" />
