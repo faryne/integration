@@ -167,7 +167,7 @@ export function SettingsPage() {
         </Box>
         <SettingRow
           checked={volumeKeys}
-          description="漫畫全螢幕時，音量下是下一頁、音量上是上一頁"
+          description="看漫畫時，音量下是下一頁、音量上是上一頁"
           onClick={() => updateSettings({ volumeKeys: !volumeKeys })}
           title="用音量鍵翻頁"
         />

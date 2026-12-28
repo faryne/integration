@@ -16,12 +16,16 @@ const dragThreshold = 8;
  * 收合高度量 header 的實際高度，標題換行時也不會被切掉。
  */
 export function InfoDrawer({
+  open,
+  onOpenChange,
   header,
   children,
   accessory,
   footer,
   stage,
 }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   header: ReactNode;
   children: ReactNode;
   /** 跟著抽屜移動、浮在上緣的東西（張數、動圖播放列） */
@@ -31,7 +35,6 @@ export function InfoDrawer({
   /** 抽屜後面的圖片；會避開收合的抽屜，展開時往上移到露出的範圍中間 */
   stage: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
   const [drag, setDrag] = useState<number | null>(null);
   const [heights, setHeights] = useState({ header: 0, body: 0, footer: 0 });
   const headerRef = useRef<HTMLDivElement>(null);
@@ -39,7 +42,7 @@ export function InfoDrawer({
   const footerRef = useRef<HTMLDivElement>(null);
   const startRef = useRef<number | null>(null);
   const draggedRef = useRef(false);
-  useBackHandler(open, () => setOpen(false));
+  useBackHandler(open, () => onOpenChange(false));
 
   useLayoutEffect(() => {
     const measure = () =>
@@ -76,7 +79,7 @@ export function InfoDrawer({
   };
   const handleEnd = () => {
     startRef.current = null;
-    if (drag !== null) setOpen(drag < 0);
+    if (drag !== null) onOpenChange(drag < 0);
     setDrag(null);
   };
 
@@ -131,7 +134,7 @@ export function InfoDrawer({
             <ButtonBase
               aria-expanded={open}
               aria-label={open ? "收合作品資訊" : "展開作品資訊"}
-              onClick={() => setOpen((prev) => !prev)}
+              onClick={() => onOpenChange(!open)}
               sx={{
                 alignItems: "flex-start",
                 borderRadius: "28px 28px 0 0",

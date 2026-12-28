@@ -34,8 +34,9 @@ function ArtworkContent({
   const video = photos.find(isVideoPhoto);
   const loopVideo = useLoopVideo();
   const [index, setIndex] = useState(() => getPagePosition(pageKey));
-  const { readingMode } = useSettings();
+  const { readingMode, volumeKeys } = useSettings();
   const [overviewOpen, setOverviewOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const goTo = (next: number) => {
     setIndex(next);
     setPagePosition(pageKey, next);
@@ -60,6 +61,9 @@ function ArtworkContent({
         mode={readingMode === "rtl" ? "rtl" : "ltr"}
         onIndexChange={goTo}
         photos={photos}
+        volumeKeys={
+          volumeKeys && photos.length > 1 && !overviewOpen && !infoOpen
+        }
         renderPage={(photo, page) => (
           <Box key={page} onClick={openReader} sx={{ width: "100%" }}>
             <PhotoImage
@@ -112,6 +116,8 @@ function ArtworkContent({
           <ArtworkFooter artwork={artwork} index={index} refetch={refetch} />
         }
         header={<ArtworkHeader artwork={artwork} authorName={authorName} />}
+        onOpenChange={setInfoOpen}
+        open={infoOpen}
         stage={stage()}
       >
         <ArtworkMore artwork={artwork} recommendations={recommendations} />
