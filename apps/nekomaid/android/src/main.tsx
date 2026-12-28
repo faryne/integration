@@ -8,10 +8,17 @@ import { RouterProvider } from "react-router-dom";
 
 import { listenBackButton } from "@app/lib/backButton.ts";
 import { queryClient } from "@app/lib/queryClient.ts";
+import { handleRetrieveText } from "@app/lib/retrieve.ts";
+import { listenSharedText } from "@app/lib/shareText.ts";
 import { router } from "@app/router.tsx";
 import { theme } from "@app/theme.ts";
 
 void listenBackButton(() => void router.navigate(-1));
+// 從其他 App 分享作品過來：先切到抓圖分頁，再開始抓（本站的作品則直接打開）
+listenSharedText((text) => {
+  void router.navigate("/retrieve");
+  handleRetrieveText(text, router.navigate);
+});
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

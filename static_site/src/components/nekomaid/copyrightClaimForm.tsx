@@ -4,8 +4,9 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 
 import { CustomSnackbar } from "@/components/common/CustomSnackbar.tsx";
 import type { useCopyrightClaimForm } from "@/components/nekomaid/useCopyrightClaimForm.ts";
+import { nekomaidAbsoluteUrl } from "@/helpers/nekomaid.ts";
 
-// 版權申告表單的共用零件：作品頁麵包屑的小旗子（對話框）與頁尾的版權申告頁共用；狀態在 useCopyrightClaimForm.ts
+// 版權申告表單的共用零件：單一作品的對話框（CopyrightClaimDialog）與申告整個畫師的表單（CopyrightClaimAuthorForm）共用；狀態在 useCopyrightClaimForm.ts
 const MESSAGE_MAX_LENGTH = 2000;
 
 type ClaimForm = ReturnType<typeof useCopyrightClaimForm>;
@@ -61,7 +62,7 @@ export function CopyrightClaimFields({ form }: { form: ClaimForm }) {
 /** 送出成功：給查詢網址（可複製）；這是申請人唯一的回饋管道 */
 export function CopyrightClaimDone({ path }: { path: string }) {
   const [copied, setCopied] = useState(false);
-  const url = `${window.location.origin}${path}`;
+  const url = nekomaidAbsoluteUrl(path);
   return (
     <Stack alignItems="center" spacing={2} sx={{ pt: 1 }}>
       <CheckCircleOutlineIcon color="success" sx={{ fontSize: 48 }} />

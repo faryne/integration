@@ -30,5 +30,7 @@ export function useArtwork() {
     blocked: Boolean(artwork && isR18Artwork(artwork) && !showR18),
     pageKey,
     handleImageError,
+    /** 重新取作品，換一批新的原圖簽名網址 */
+    refetch: async () => (await detail.refetch()).data?.artwork,
   };
 }

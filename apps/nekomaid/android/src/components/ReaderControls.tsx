@@ -1,11 +1,12 @@
 import CloseIcon from "@mui/icons-material/Close";
+import DownloadIcon from "@mui/icons-material/Download";
 import GridViewIcon from "@mui/icons-material/GridView";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 
 import { StageButton } from "@app/components/StageButton.tsx";
 import {
-  type ReadingMode,
+  readingModeOptions,
   updateSettings,
   useSettings,
 } from "@app/lib/settings.ts";
@@ -19,18 +20,22 @@ const barSx = {
   zIndex: 2,
 } as const;
 
-/** 全螢幕上方：關閉、標題、頁面總覽 */
+/** 全螢幕上方：關閉、標題、頁面總覽、存這一張 */
 export function ReaderTopBar({
   title,
   authorName,
   onClose,
   onOverview,
+  onSave,
+  saving,
 }: {
   title: string;
   authorName: string;
   onClose: () => void;
   /** 只有一張或動圖時不傳，就不顯示總覽 */
   onOverview?: () => void;
+  onSave: () => void;
+  saving: boolean;
 }) {
   return (
     <Stack
@@ -55,6 +60,9 @@ export function ReaderTopBar({
           <GridViewIcon />
         </StageButton>
       )}
+      <StageButton disabled={saving} label="存這一張" onClick={onSave}>
+        <DownloadIcon />
+      </StageButton>
     </Stack>
   );
 }
@@ -74,11 +82,6 @@ export function ReaderBottomBar({ children }: { children: ReactNode }) {
   );
 }
 
-const modes: { label: string; value: ReadingMode }[] = [
-  { label: "左右翻頁", value: "horizontal" },
-  { label: "直向捲動", value: "vertical" },
-];
-
 /** 多張圖的下方控制：張數、閱讀方向（會記到設定） */
 export function PageControls({
   index,
@@ -93,7 +96,7 @@ export function PageControls({
       <Typography fontSize={14} fontWeight={700} sx={{ flex: 1 }}>
         {index + 1} / {total}
       </Typography>
-      {modes.map(({ label, value }) => (
+      {readingModeOptions.map(({ label, value }) => (
         <Button
           aria-pressed={readingMode === value}
           color={readingMode === value ? "secondary" : "inherit"}

@@ -25,10 +25,11 @@ type Result struct {
 }
 
 type asyncPreviewRetriever interface {
-	GetPreview(id string) (previewURL string, async bool, err error)
+	GetPreview(id string) (authorID string, async bool, err error)
 }
 
 type artworkSaver interface {
+	CheckRetrievable(site enum.NekomaidSite, authorID, artworkID string) error
 	RetrieveAndSave(context.Context, enum.NekomaidSite, string, nekomaidService.RetrieverInterface) (string, error)
 }
 
@@ -68,15 +69,22 @@ func artwork(
 	saver artworkSaver,
 	startBackground func(func()),
 ) (*Result, error) {
+	var authorID string
+	var runAsync bool
 	if previewer, ok := retriever.(asyncPreviewRetriever); ok {
-		previewURL, runAsync, err := previewer.GetPreview(artworkID)
-		if err != nil {
+		var err error
+		if authorID, runAsync, err = previewer.GetPreview(artworkID); err != nil {
 			return nil, err
 		}
-		if runAsync {
-			startBackground(func() { artworkInBackground(saver, site, artworkID, retriever) })
-			return &Result{Status: "queued", URL: previewURL}, nil
-		}
+	}
+	// 已收錄或禁抓在這裡就回報；放到背景之後才發現的話，使用者看不到原因
+	storedID := storedArtworkID(site, artworkID)
+	if err := saver.CheckRetrievable(site, authorID, storedID); err != nil {
+		return nil, err
+	}
+	if runAsync {
+		startBackground(func() { artworkInBackground(saver, site, artworkID, retriever) })
+		return &Result{Status: "queued", URL: nekomaidService.ArtworkPreviewURL(site, authorID, storedID)}, nil
 	}
 
 	previewURL, err := saver.RetrieveAndSave(ctx, site, artworkID, retriever)
@@ -84,6 +92,18 @@ func artwork(
 		return nil, err
 	}
 	return &Result{Status: "created", URL: previewURL}, nil
+}
+
+// storedArtworkID 來源站的作品 ID 轉成站內存的格式：nico 帶 im、tinami 帶 ti 前綴
+func storedArtworkID(site enum.NekomaidSite, artworkID string) string {
+	switch site {
+	case enum.NekomaidSiteNico:
+		return "im" + strings.TrimPrefix(artworkID, "im")
+	case enum.NekomaidSiteTinami:
+		return "ti" + strings.TrimPrefix(artworkID, "ti")
+	default:
+		return artworkID
+	}
 }
 
 func artworkInBackground(saver artworkSaver, site enum.NekomaidSite, artworkID string, retriever nekomaidService.RetrieverInterface) {

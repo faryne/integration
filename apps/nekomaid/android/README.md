@@ -4,6 +4,7 @@
 
 - `src/`：手機介面（`@app/`）。API hook、型別、neko helper 直接 import `static_site/src`（`@/`），不複製。
 - `android/`：原生專案。App 圖示取自 `DevelopDocuments/mascot/site-icons/masters/nekomaid-icon.png`。
+- `android/app/src/main/java/`：自己寫的原生外掛。`GalleryPlugin` 存圖到相簿、`ShareTextPlugin` 接收與送出分享、`ImageCachePlugin` 清快取。
 - `.env`：API 與正式站網址，沒有機密。
 
 ## 開發
@@ -25,5 +26,7 @@ App 內的 origin 是 `https://localhost`，已列在 `config/cors.go`。
 
 `.github/workflows/nekomaid-android.yml` 每次編譯都會附上 `nekomaid-android-debug`。測試版的 applicationId 是 `tw.maid.neko.debug`，
 簽章每次編譯都不同，安裝新的測試版之前要先移除舊的。
+
+原生外掛的測試（`android/app/src/androidTest`）在同一個 workflow 用模擬器跑；本機接上裝置後用 `./gradlew connectedDebugAndroidTest`。
 
 版本號只改 `package.json` 的 `version`。

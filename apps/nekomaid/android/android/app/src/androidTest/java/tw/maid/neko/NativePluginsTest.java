@@ -1,0 +1,100 @@
+package tw.maid.neko;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.SystemClock;
+import android.provider.MediaStore;
+import android.webkit.WebView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/** 原生外掛只能在 Android 上測：分享進來、存到相簿（需要網路；模擬器要 Android 10 以上） */
+@RunWith(AndroidJUnit4.class)
+public class NativePluginsTest {
+
+    private static final long TIMEOUT_MS = 60_000;
+    private static final String IMAGE_URL = "https://neko.maid.tw/faryne-logo-256.png";
+
+    private final Context context = ApplicationProvider.getApplicationContext();
+
+    @Test
+    public void sharedTextOpensRetrievePage() throws Exception {
+        // 用畫師頁網址：會切到抓圖分頁並提示，但不會真的在正式站抓圖
+        Intent intent = new Intent(context, MainActivity.class)
+            .setAction(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, "畫師 https://www.pixiv.net/users/1");
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(intent)) {
+            waitFor(scenario, "location.pathname", "\"/retrieve\"");
+            waitFor(scenario, "document.body.innerText.includes('這是畫師頁')", "true");
+        }
+    }
+
+    @Test
+    public void savesImageToGallery() throws Exception {
+        String name = "nekomaid_test_" + System.currentTimeMillis() + ".png";
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            waitFor(scenario, "Boolean(window.Capacitor && document.querySelector('nav'))", "true");
+            save(scenario, IMAGE_URL, name);
+            waitFor(scenario, "window.saveResult", "\"saved\"");
+            // 簽名網址過期時 CDN 回 403，網頁靠這個代碼換新網址
+            save(scenario, "https://pcdn1.ha2.tw/", "expired.png");
+            waitFor(scenario, "window.saveResult", "\"HTTP_403\"");
+        }
+        Uri images = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        String[] columns = { MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.SIZE };
+        String where = MediaStore.MediaColumns.DISPLAY_NAME + " = ?";
+        try (Cursor cursor = context.getContentResolver().query(images, columns, where, new String[] { name }, null)) {
+            assertTrue(cursor.moveToFirst());
+            assertEquals("Pictures/難以名狀的抓圖器/", cursor.getString(0));
+            assertTrue(cursor.getLong(1) > 0);
+        }
+    }
+
+    private static void save(ActivityScenario<MainActivity> scenario, String url, String name) throws Exception {
+        evaluate(
+            scenario,
+            "window.saveResult = null; Capacitor.nativePromise('Gallery', 'save', { url: '" +
+            url +
+            "', fileName: '" +
+            name +
+            "', mimeType: 'image/png' }).then(() => { window.saveResult = 'saved' }, (e) => { window.saveResult = e.code })"
+        );
+    }
+
+    private static void waitFor(ActivityScenario<MainActivity> scenario, String script, String expected) throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + TIMEOUT_MS;
+        String actual;
+        do {
+            actual = evaluate(scenario, script);
+            if (expected.equals(actual)) return;
+            SystemClock.sleep(250);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        assertEquals(script, expected, actual);
+    }
+
+    private static String evaluate(ActivityScenario<MainActivity> scenario, String script) throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<String> result = new AtomicReference<>();
+        scenario.onActivity((activity) -> {
+            WebView webView = activity.getBridge().getWebView();
+            webView.evaluateJavascript(script, (value) -> {
+                result.set(value);
+                latch.countDown();
+            });
+        });
+        latch.await(10, TimeUnit.SECONDS);
+        return result.get();
+    }
+}

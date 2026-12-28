@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/md5"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"image"
 	_ "image/gif"
@@ -25,6 +26,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/disintegration/imaging"
+	"gorm.io/gorm"
 )
 
 const Home = "https://neko.maid.tw"
@@ -303,6 +305,47 @@ func NewRetriever() *Retriever {
 	}
 }
 
+// ErrRetrieveForbidden 畫師或作品在禁抓名單裡
+var ErrRetrieveForbidden = errors.New("此畫師的作品不允許被抓取")
+
+// AlreadyRetrievedError 作品已經收錄；URL 是本站作品頁
+type AlreadyRetrievedError struct {
+	URL string
+}
+
+func (AlreadyRetrievedError) Error() string { return "此作品已被抓取過" }
+
+// CheckRetrievable 抓圖前先確認作品沒有被禁、也還沒收錄。要在下載圖片之前檢查：檔名由圖片內容決定，
+// 重抓會寫到同一個 S3 物件，事後才發現重複就分不出哪些是舊作品的檔案。authorID 空字串時由站內資料反查。
+func (r *Retriever) CheckRetrievable(site enum.NekomaidSite, authorID, artworkID string) error {
+	forbiddenRepo := repo.NewForbiddenRepository()
+	if authorID == "" {
+		var err error
+		authorID, err = forbiddenRepo.AuthorOfArtwork(site, artworkID)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil // 站內沒有這件作品；畫師是否被禁要等抓到資料才知道
+		} else if err != nil {
+			return err
+		}
+	}
+	if forbidden, err := forbiddenRepo.IsForbidden(site, authorID, artworkID); err != nil {
+		return err
+	} else if forbidden {
+		return ErrRetrieveForbidden
+	}
+	if exists, err := r.repository.CheckExists(site, authorID, artworkID); err != nil {
+		return err
+	} else if exists {
+		return AlreadyRetrievedError{URL: ArtworkPreviewURL(site, authorID, artworkID)}
+	}
+	return nil
+}
+
+// ArtworkPreviewURL 本站作品頁網址
+func ArtworkPreviewURL(site enum.NekomaidSite, authorID, artworkID string) string {
+	return fmt.Sprintf(PreviewUrlPattern, site, authorID, artworkID)
+}
+
 func (r *Retriever) RetrieveAndSave(ctx context.Context, site enum.NekomaidSite, artworkId string, retriever RetrieverInterface) (string, error) {
 	// 1. 執行抓取 (此時會觸發 UploadImage)
 	artwork, err := retriever.Get(artworkId)
@@ -315,36 +358,27 @@ func (r *Retriever) RetrieveAndSave(ctx context.Context, site enum.NekomaidSite,
 		DeleteImages(ctx, artwork.FullContent.Photos, artwork.FullContent.Thumb)
 	}
 
-	// 2. 判斷是否抓過
-	exists, err := r.repository.CheckExists(site, artwork.AuthorId, artwork.ArtworkId)
-	if err != nil {
-		cleanup()
+	// 2. 再確認一次：抓取前可能不知道畫師，也可能同時有人在抓同一件
+	if err := r.CheckRetrievable(site, artwork.AuthorId, artwork.ArtworkId); err != nil {
+		// 已收錄時不能清理：剛上傳的跟已收錄的是同一批 S3 物件，刪掉會讓舊作品的圖片消失
+		if !errors.As(err, &AlreadyRetrievedError{}) {
+			cleanup()
+		}
 		return "", err
 	}
-	if exists {
-		cleanup()
-		return "", fmt.Errorf("此作品已被抓取過")
-	}
 
-	// 3. 判斷是否為不能抓取的項目
-	forbidden, err := repo.NewForbiddenRepository().IsForbidden(site, artwork.AuthorId, artwork.ArtworkId)
-	if err != nil {
-		cleanup()
-		return "", err
-	}
-	if forbidden {
-		cleanup()
-		return "", fmt.Errorf("此畫師的作品不允許被抓取")
-	}
-
-	// 4. 更新畫師暱稱
+	// 3. 更新畫師暱稱
 	if err := r.repository.UpdateAuthorNickname(site, artwork.AuthorId, artwork.FullContent.Author); err != nil {
 		cleanup()
 		return "", fmt.Errorf("failed to update author nickname: %w", err)
 	}
 
-	// 5. 儲存作品資料
+	// 4. 儲存作品資料
 	if err := r.repository.SaveArtwork(artwork); err != nil {
+		// 同時抓同一件時，另一邊已經先存好；圖片是共用的，不能清理
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return "", AlreadyRetrievedError{URL: artwork.FullContent.PreviewUrl}
+		}
 		cleanup()
 		return "", fmt.Errorf("failed to save artwork: %w", err)
 	}

@@ -3,6 +3,8 @@ package nekomaid
 import (
 	"errors"
 
+	"faryne.dev/controller/helper"
+	nekomaidService "faryne.dev/service/nekomaid"
 	nekomaidRetrieve "faryne.dev/service/nekomaid/retrieve"
 	"github.com/gofiber/fiber/v3"
 )
@@ -16,7 +18,8 @@ import (
 // @Success 201 {object} map[string]string
 // @Failure 400 {object} map[string]string
 // @Failure 403 {object} map[string]string
-// @Failure 409 {object} map[string]string
+// @Success 208 {object} map[string]string
+// @Failure 429 {object} map[string]string
 // @Failure 500 {object} map[string]string
 // @Router /nekomaid/retrieve.json [get]
 // @Router /nekomaid/retrieve.json [post]
@@ -36,14 +39,26 @@ func Retrieve(ctx fiber.Ctx) error {
 		})
 	}
 
+	if !nekomaidRetrieve.AllowRequest(helper.ClientIP(ctx)) {
+		return ctx.Status(fiber.StatusTooManyRequests).JSON(fiber.Map{
+			"error": "抓圖次數太頻繁，請十分鐘後再試",
+		})
+	}
+
 	result, err := nekomaidRetrieve.Artwork(ctx.Context(), siteStr, artworkId)
 	if err != nil {
+		// 208 仍保留 error 文字，userscript 靠它顯示訊息；App 用 url 帶使用者到已收錄的作品
+		var existing nekomaidService.AlreadyRetrievedError
+		if errors.As(err, &existing) {
+			return ctx.Status(fiber.StatusAlreadyReported).JSON(fiber.Map{
+				"error": err.Error(),
+				"url":   existing.URL,
+			})
+		}
 		status := fiber.StatusInternalServerError
 		if errors.Is(err, nekomaidRetrieve.ErrArguments) || errors.Is(err, nekomaidRetrieve.ErrUnsupportedSite) {
 			status = fiber.StatusBadRequest
-		} else if err.Error() == "此作品已被抓取過" {
-			status = fiber.StatusAlreadyReported
-		} else if err.Error() == "此畫師的作品不允許被抓取" {
+		} else if errors.Is(err, nekomaidService.ErrRetrieveForbidden) {
 			status = fiber.StatusForbidden
 		}
 

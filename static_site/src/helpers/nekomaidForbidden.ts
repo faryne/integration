@@ -38,6 +38,18 @@ export const nekomaidTargetPath = (
   artworkId = "",
 ) => nekomaidPath([site, authorId, artworkId].filter(Boolean).join("/"));
 
+/** 申告的範圍：artworkId 空字串＝整個畫師；label 是畫師筆名或作品名稱 */
+export interface CopyrightClaimTarget {
+  site: string;
+  authorId: string;
+  artworkId?: string;
+  label: string;
+}
+
+/** 對話框與入口按鈕顯示的申告範圍 */
+export const claimScopeLabel = ({ artworkId, label }: CopyrightClaimTarget) =>
+  artworkId ? `作品「${label}」` : `${label} 的所有作品`;
+
 // 貼網址時自動帶入站台與 ID：本站網址三段都有；來源站的作品網址只有作品 ID，畫師由後端反查
 const TARGET_URL_RULES: [
   RegExp,
@@ -49,8 +61,12 @@ const TARGET_URL_RULES: [
   ],
   [/pixiv\.net\/(?:\w+\/)?users\/(\d+)/, (m) => ["pixiv", m[1], ""]],
   [/pixiv\.net\/(?:\w+\/)?artworks\/(\d+)/, (m) => ["pixiv", "", m[1]]],
+  // 舊網址與短網址
+  [/pixiv\.net\/i\/(\d+)/, (m) => ["pixiv", "", m[1]]],
+  [/pixiv\.net\/\S*[?&]illust_id=(\d+)/, (m) => ["pixiv", "", m[1]]],
   [/seiga\.nicovideo\.jp\/user\/illust\/(\d+)/, (m) => ["nico", m[1], ""]],
   [/seiga\.nicovideo\.jp\/seiga\/(im\d+)/, (m) => ["nico", "", m[1]]],
+  [/nico\.ms\/(im\d+)/, (m) => ["nico", "", m[1]]],
   [/tinami\.com\/creator\/profile\/(\d+)/, (m) => ["tinami", m[1], ""]],
   [/tinami\.com\/view\/(\d+)/, (m) => ["tinami", "", m[1]]],
 ];
