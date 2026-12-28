@@ -11,15 +11,13 @@ import { AnimatedVideo } from "@app/components/AnimatedVideo.tsx";
 import { ArtworkGate } from "@app/components/ArtworkGate.tsx";
 import { ArtworkHeader, ArtworkMore } from "@app/components/ArtworkInfo.tsx";
 import { InfoDrawer } from "@app/components/InfoDrawer.tsx";
-import { LoadOriginalButton } from "@app/components/LoadOriginalButton.tsx";
 import { PhotoImage } from "@app/components/PhotoImage.tsx";
 import { PhotoPager } from "@app/components/PhotoPager.tsx";
 import { PlayerBar } from "@app/components/PlayerBar.tsx";
 import { StageButton } from "@app/components/StageButton.tsx";
 import { useLoopVideo } from "@app/lib/loopVideo.ts";
-import { useSavingData } from "@app/lib/network.ts";
 import { getPagePosition, setPagePosition } from "@app/lib/pagePosition.ts";
-import { isVideoPhoto } from "@app/lib/photo.ts";
+import { artworkThumb, isVideoPhoto } from "@app/lib/photo.ts";
 import { useArtwork } from "@app/lib/useArtwork.ts";
 
 function ArtworkContent({
@@ -36,28 +34,17 @@ function ArtworkContent({
   const video = photos.find(isVideoPhoto);
   const loopVideo = useLoopVideo();
   const [index, setIndex] = useState(() => getPagePosition(pageKey));
-  const savingData = useSavingData();
-  const [originalAllowed, setOriginalAllowed] = useState(false);
-  const showOriginal = originalAllowed || !savingData;
   const openReader = () => navigate("read");
   const originalUrl = externalArtworkUrl(artwork);
 
   const stage = () => {
-    if (!showOriginal)
-      return (
-        <LoadOriginalButton
-          label={video ? "播放動圖" : "載入原圖"}
-          onClick={() => setOriginalAllowed(true)}
-          thumb={artwork.thumb}
-        />
-      );
     if (video)
       return (
         <AnimatedVideo
           control={loopVideo}
           onError={handleImageError}
           photo={video}
-          poster={artwork.thumb}
+          poster={artworkThumb(artwork)}
           title={title}
         />
       );
@@ -77,7 +64,7 @@ function ArtworkContent({
               near={Math.abs(page - index) <= 1}
               onError={handleImageError}
               photo={photo}
-              placeholder={page === 0 ? artwork.thumb : undefined}
+              placeholder={page === 0 ? artworkThumb(artwork) : undefined}
             />
           </Box>
         )}
@@ -86,13 +73,13 @@ function ArtworkContent({
   };
 
   const accessory = () => {
-    if (video && showOriginal)
+    if (video)
       return (
         <Box sx={{ p: 1.5 }}>
           <PlayerBar control={loopVideo} />
         </Box>
       );
-    if (!video && photos.length > 1)
+    if (photos.length > 1)
       return (
         <Box sx={{ pb: 1.5, pl: 2 }}>
           <Box

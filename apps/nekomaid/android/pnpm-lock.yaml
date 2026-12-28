@@ -17,9 +17,6 @@ importers:
       '@capacitor/core':
         specifier: 9.2.1
         version: 9.2.1
-      '@capacitor/network':
-        specifier: 9.0.3
-        version: 9.0.3(@capacitor/core@9.2.1)
       '@emotion/react':
         specifier: ^11.14.0
         version: 11.14.0(@types/react@19.3.4)(react@19.3.1)
@@ -179,11 +176,6 @@ packages:
 
   '@capacitor/core@9.2.1':
     resolution: {integrity: sha512-yckk7ImcP0zO3Ic9bK1SMx32YN8l86Hkfd69a5jBYtwPjfjjsEWrk37vukJLw/15jrUyKkbSvEZ5IHxbXPO8+w==}
-
-  '@capacitor/network@9.0.3':
-    resolution: {integrity: sha512-9Y+8J/c3WWuGJ6p26+gPA4tz5BhWjUl3EbcaTkwyL7HsBKYZvFvRr9Ik+MrPoiDX+za+0+ApW/fWx6iW0KMNUQ==}
-    peerDependencies:
-      '@capacitor/core': '>=9.0.0'
 
   '@emotion/babel-plugin@11.13.5':
     resolution: {integrity: sha512-pxHCpT2ex+0q+HH91/zsdHkw/lXd468DIN2zvfvLtPKLLMo6gQj7oLObq8PhkrxOZb/gGCq03S3Z7PDhS8pduQ==}
@@ -1744,10 +1736,6 @@ snapshots:
   '@capacitor/core@9.2.1':
     dependencies:
       tslib: 2.9.1
-
-  '@capacitor/network@9.0.3(@capacitor/core@9.2.1)':
-    dependencies:
-      '@capacitor/core': 9.2.1
 
   '@emotion/babel-plugin@11.13.5':
     dependencies:

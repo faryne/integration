@@ -7,12 +7,10 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 
 import { listenBackButton } from "@app/lib/backButton.ts";
-import { watchNetwork } from "@app/lib/network.ts";
 import { queryClient } from "@app/lib/queryClient.ts";
 import { router } from "@app/router.tsx";
 import { theme } from "@app/theme.ts";
 
-void watchNetwork();
 void listenBackButton(() => void router.navigate(-1));
 
 createRoot(document.getElementById("root")!).render(

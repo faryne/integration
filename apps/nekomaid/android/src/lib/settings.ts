@@ -5,8 +5,6 @@ export type ReadingMode = "horizontal" | "vertical";
 export interface AppSettings {
   /** 顯示 R18 作品；要先確認年滿 18 歲才能打開 */
   showR18: boolean;
-  /** 行動網路只載縮圖，點了才載原圖 */
-  saveMobileData: boolean;
   /** 漫畫閱讀方向 */
   readingMode: ReadingMode;
 }
@@ -14,7 +12,6 @@ export interface AppSettings {
 const storageKey = "nekomaid.app.settings";
 const defaults: AppSettings = {
   showR18: false,
-  saveMobileData: true,
   readingMode: "horizontal",
 };
 

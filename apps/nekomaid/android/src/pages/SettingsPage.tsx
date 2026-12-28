@@ -77,7 +77,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function SettingsPage() {
-  const { showR18, saveMobileData, readingMode } = useSettings();
+  const { showR18, readingMode } = useSettings();
   const [confirmingAge, setConfirmingAge] = useState(false);
 
   const clearCache = async () => {
@@ -131,12 +131,6 @@ export function SettingsPage() {
               : setConfirmingAge(true)
           }
           title="顯示 R18 作品"
-        />
-        <SettingRow
-          checked={saveMobileData}
-          description="連上 Wi-Fi 才載原圖"
-          onClick={() => updateSettings({ saveMobileData: !saveMobileData })}
-          title="行動網路只載縮圖"
         />
         <SettingRow
           description={readingMode === "horizontal" ? "左右翻頁" : "直向捲動"}
