@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import type {
   NekomaidArtworkDetailResponse,
@@ -20,26 +20,42 @@ function listUrl(input: NekomaidSearchRequest) {
   return segments.join("/");
 }
 
+async function fetchNekomaidSearch(input: NekomaidSearchRequest) {
+  const response = await axios.get<CommonResponse<NekomaidSearchResponse>>(
+    listUrl(input),
+    {
+      params: {
+        tag: input.tag || undefined,
+        sites: input.sites || undefined,
+        rating: input.rating || undefined,
+        type: input.type || undefined,
+        wallpaper: input.wallpaper || undefined,
+        min_width: input.min_width || undefined,
+        cursor: input.cursor || undefined,
+      },
+    },
+  );
+  return response.data.data;
+}
+
 export function useNekomaidSearch(input: NekomaidSearchRequest) {
   return useQuery({
     queryKey: ["nekomaid", "search", input],
-    queryFn: async () => {
-      const response = await axios.get<CommonResponse<NekomaidSearchResponse>>(
-        listUrl(input),
-        {
-          params: {
-            tag: input.tag || undefined,
-            sites: input.sites || undefined,
-            rating: input.rating || undefined,
-            type: input.type || undefined,
-            wallpaper: input.wallpaper || undefined,
-            min_width: input.min_width || undefined,
-            cursor: input.cursor || undefined,
-          },
-        },
-      );
-      return response.data.data;
-    },
+    queryFn: () => fetchNekomaidSearch(input),
+  });
+}
+
+/** 往下滑自動載入用的搜尋（Android 版）；下一頁的 cursor 由後端給 */
+export function useNekomaidInfiniteSearch(
+  input: Omit<NekomaidSearchRequest, "cursor">,
+) {
+  return useInfiniteQuery({
+    queryKey: ["nekomaid", "infinite-search", input],
+    initialPageParam: "",
+    queryFn: ({ pageParam }) =>
+      fetchNekomaidSearch({ ...input, cursor: pageParam }),
+    getNextPageParam: (lastPage) =>
+      (lastPage.has_next && lastPage.next_cursor) || undefined,
   });
 }
 

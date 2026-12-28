@@ -19,8 +19,10 @@ import (
 )
 
 const (
-	cloudFrontSignatureTTL     = time.Hour
-	cloudFrontSignatureRefresh = 5 * time.Minute
+	cloudFrontSignatureTTL = time.Hour
+	// 簽名網址會跟著作品詳情一起進快取（artworkDetailCacheTTL），剩餘效期要比快取時間長才能重用，
+	// 否則快取後段拿到的會是過期網址，前端重新打 API 也還是同一份。多留 5 分鐘給使用者載入圖片。
+	cloudFrontSignatureRefresh = artworkDetailCacheTTL + 5*time.Minute
 )
 
 type cachedSignedURL struct {
