@@ -1,6 +1,7 @@
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import FullscreenIcon from "@mui/icons-material/Fullscreen";
+import GridViewIcon from "@mui/icons-material/GridView";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import ShareIcon from "@mui/icons-material/Share";
 import { Stack } from "@mui/material";
@@ -15,14 +16,17 @@ import { StageButton } from "@app/components/StageButton.tsx";
 import { useBackHandler } from "@app/lib/backButton.ts";
 import { shareLink } from "@app/lib/shareText.ts";
 
-/** 作品頁上方的按鈕：返回、全螢幕、分享、更多（版權申告） */
+/** 作品頁上方的按鈕：返回、頁面總覽、全螢幕、分享、更多（版權申告） */
 export function ArtworkActions({
   artwork,
   authorName,
+  onOverview,
   onFullscreen,
 }: {
   artwork: NekomaidArtwork;
   authorName: string;
+  /** 只有一張或動圖時不傳，就不顯示總覽 */
+  onOverview?: () => void;
   onFullscreen: () => void;
 }) {
   const navigate = useNavigate();
@@ -58,6 +62,11 @@ export function ArtworkActions({
         <StageButton label="返回" onClick={() => navigate(-1)}>
           <ArrowBackIcon />
         </StageButton>
+        {onOverview && (
+          <StageButton label="頁面總覽" onClick={onOverview}>
+            <GridViewIcon />
+          </StageButton>
+        )}
         <StageButton label="全螢幕看圖" onClick={onFullscreen}>
           <FullscreenIcon />
         </StageButton>

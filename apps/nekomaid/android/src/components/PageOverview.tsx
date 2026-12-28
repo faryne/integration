@@ -4,23 +4,25 @@ import { Box, IconButton, Stack, Typography } from "@mui/material";
 import type { NekomaidPhoto } from "@/types/nekomaid.ts";
 import { PageThumb } from "@app/components/PageThumb.tsx";
 import { useBackHandler } from "@app/lib/backButton.ts";
+import { useSequentialLoad } from "@app/lib/useSequentialLoad.ts";
 import { stageColor } from "@app/theme.ts";
 
-/** 頁面總覽：一次列出所有頁，點了跳過去 */
+/** 頁面總覽：列出所有頁並依序載入圖片，點了跳過去；作品頁與全螢幕共用 */
 export function PageOverview({
   photos,
   index,
-  seen,
   onSelect,
   onClose,
+  onImageError,
 }: {
   photos: NekomaidPhoto[];
   index: number;
-  seen: ReadonlySet<number>;
   onSelect: (index: number) => void;
   onClose: () => void;
+  onImageError: () => void;
 }) {
   useBackHandler(true, onClose);
+  const { statusOf, settle } = useSequentialLoad(photos.map(({ url }) => url));
   return (
     <Box
       aria-label="頁面總覽"
@@ -62,8 +64,13 @@ export function PageOverview({
             active={page === index}
             key={page}
             onClick={() => onSelect(page)}
+            onSettle={(result) => {
+              settle(photo.url, result);
+              if (result === "failed") onImageError();
+            }}
             page={page}
-            url={seen.has(page) ? photo.url : undefined}
+            status={statusOf(photo.url)}
+            url={photo.url}
           />
         ))}
       </Box>

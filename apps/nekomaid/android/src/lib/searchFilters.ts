@@ -40,27 +40,35 @@ export const typeOptions = [
   { label: "漫畫", value: "manga" },
   { label: "動圖", value: animatedType },
 ];
+const phoneWallpaper = "phone";
 export const wallpaperOptions = [
   { label: "全部", value: "" },
   { label: "16:10", value: "16:10" },
   { label: "16:9", value: "16:9" },
   { label: "4:3", value: "4:3" },
+  // 涵蓋 9:16 到 9:21，見 service/nekomaid/search.go
+  { label: "手機直式", value: phoneWallpaper },
 ];
-export const minWidthOptions = [
+/** 手機直式的寬度比電腦桌布小很多，選項分開 */
+export const minWidthOptions = (wallpaper: string) => [
   { label: "不限", value: "" },
-  { label: "1920 px", value: "1920" },
-  { label: "2560 px", value: "2560" },
-  { label: "3840 px", value: "3840" },
+  ...(wallpaper === phoneWallpaper
+    ? ["1080", "1440"]
+    : ["1920", "2560", "3840"]
+  ).map((value) => ({ label: `${value} px`, value })),
 ];
 
-/** 動圖不支援桌布條件；最小寬度要搭配桌布比例，後端才會套用 */
+/** 動圖不支援桌布條件；最小寬度要搭配桌布比例，後端才會套用。電腦與手機的寬度選項不同，換過去時清掉 */
 export function normalizeFilters(filters: SearchFilters): SearchFilters {
   const wallpaper = filters.type === animatedType ? "" : filters.wallpaper;
+  const hasWidth = minWidthOptions(wallpaper).some(
+    ({ value }) => value === filters.min_width,
+  );
   return {
     ...filters,
     tag: filters.tag.trim(),
     wallpaper,
-    min_width: wallpaper ? filters.min_width : "",
+    min_width: wallpaper && hasWidth ? filters.min_width : "",
   };
 }
 
@@ -82,7 +90,13 @@ export function filtersToSearch(filters: SearchFilters) {
   return params && `?${params}`;
 }
 
-/** 組成 API 條件；設定沒開 R18 時一律只查全年齡，不管網址帶什麼 */
+/** 設定沒開 R18 時一律只查全年齡，不管網址帶什麼 */
+export const effectiveRating = (
+  { rating }: Pick<SearchFilters, "rating">,
+  showR18: boolean,
+) => (showR18 ? rating : ratingGeneral);
+
+/** 組成 API 條件 */
 export function toSearchRequest(
   filters: SearchFilters,
   showR18: boolean,
@@ -93,6 +107,6 @@ export function toSearchRequest(
     ...rest,
     ...route,
     sites: route.site ? "" : site,
-    rating: showR18 ? rating : ratingGeneral,
+    rating: effectiveRating({ rating }, showR18),
   };
 }

@@ -10,14 +10,12 @@ export function PhotoImage({
   near,
   placeholder,
   onError,
-  onLoad,
 }: {
   photo: NekomaidPhoto;
   alt: string;
   near: boolean;
   placeholder?: string;
   onError: () => void;
-  onLoad?: () => void;
 }) {
   const [loaded, setLoaded] = useState(false);
   // 載入過就留著，來回翻頁不用重載
@@ -55,10 +53,7 @@ export function PhotoImage({
           component="img"
           decoding="async"
           onError={onError}
-          onLoad={() => {
-            setLoaded(true);
-            onLoad?.();
-          }}
+          onLoad={() => setLoaded(true)}
           src={photo.url}
           sx={{ ...imageSx, opacity: loaded ? 1 : 0 }}
         />

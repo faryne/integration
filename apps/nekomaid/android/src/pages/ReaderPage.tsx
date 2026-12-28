@@ -10,7 +10,7 @@ import { PhotoImage } from "@app/components/PhotoImage.tsx";
 import { PhotoPager } from "@app/components/PhotoPager.tsx";
 import { PlayerBar } from "@app/components/PlayerBar.tsx";
 import {
-  PageControls,
+  PageCount,
   ReaderBottomBar,
   ReaderTopBar,
 } from "@app/components/ReaderControls.tsx";
@@ -30,14 +30,13 @@ function ReaderContent({
   state: ReturnType<typeof useArtwork>;
 }) {
   const navigate = useNavigate();
-  const { readingMode } = useSettings();
+  const { readingMode, volumeKeys } = useSettings();
   const { authorName, pageKey, handleImageError, refetch } = state;
   const photos = artwork.photos ?? [];
   const title = artwork.title || "未命名作品";
   const video = photos.find(isVideoPhoto);
   const loopVideo = useLoopVideo();
   const [index, setIndex] = useState(() => getPagePosition(pageKey));
-  const [seen, setSeen] = useState<ReadonlySet<number>>(new Set());
   const [controlsVisible, setControlsVisible] = useState(true);
   const [overviewOpen, setOverviewOpen] = useState(false);
   const { progress, save } = useSaveArtwork(artwork, refetch);
@@ -71,6 +70,7 @@ function ReaderContent({
           mode={mode}
           onIndexChange={goTo}
           photos={photos}
+          volumeKeys={volumeKeys && multiple && !overviewOpen}
           renderPage={(photo, page) => (
             <ZoomableFrame
               key={page}
@@ -86,7 +86,6 @@ function ReaderContent({
                 alt={`${title} 第 ${page + 1} 張`}
                 near={Math.abs(page - index) <= 1}
                 onError={handleImageError}
-                onLoad={() => setSeen((prev) => new Set(prev).add(page))}
                 photo={photo}
               />
             </ZoomableFrame>
@@ -109,7 +108,7 @@ function ReaderContent({
               {video ? (
                 <PlayerBar control={loopVideo} />
               ) : (
-                <PageControls index={index} total={photos.length} />
+                <PageCount index={index} total={photos.length} />
               )}
             </ReaderBottomBar>
           )}
@@ -119,12 +118,12 @@ function ReaderContent({
         <PageOverview
           index={index}
           onClose={() => setOverviewOpen(false)}
+          onImageError={handleImageError}
           onSelect={(next) => {
             goTo(next);
             setOverviewOpen(false);
           }}
           photos={photos}
-          seen={seen}
         />
       )}
     </Box>

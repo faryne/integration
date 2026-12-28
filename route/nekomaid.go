@@ -51,6 +51,9 @@ func Nekomaid(app *fiber.App) {
 	g.Get("/forbidden-submissions", nekomaid.PublicForbiddenSubmissions)
 	g.Get("/forbidden-submissions/:hash", nekomaid.ForbiddenSubmissionsByHash)
 
+	// 標籤 autocomplete：同樣要在 /:site/:authorId 之前
+	g.Get("/tags/suggest", nekomaid.SuggestTags)
+
 	// 原本在 route/opendata.go 底下的 /opendata/nekomaid 搜尋與作品詳情路由，
 	// 併入這裡並統一路徑為 /nekomaid/...。
 	g.Get("", nekomaid.Search)

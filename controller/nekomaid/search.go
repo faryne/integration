@@ -3,6 +3,8 @@ package nekomaid
 import (
 	"errors"
 
+	"faryne.dev/controller/helper"
+	nekomaidEntity "faryne.dev/model/entity/nekomaid"
 	nekomaidService "faryne.dev/service/nekomaid"
 	"faryne.dev/service/output"
 	"faryne.dev/service/rss"
@@ -71,4 +73,25 @@ func SearchRSS(ctx fiber.Ctx) error {
 	}
 	ctx.Set(fiber.HeaderContentType, rss.ContentType)
 	return ctx.SendString(response)
+}
+
+// SuggestTags 搜尋標籤的 autocomplete
+// @Summary Suggest nekomaid tags
+// @Tags Nekomaid
+// @Produce json
+// @Param q query string true "Keyword (contains)"
+// @Param rating query string false "2 = general, 3 = R18"
+// @Success 200 {object} output.CommonOutput
+// @Failure 500 {object} output.CommonOutput
+// @Router /nekomaid/tags/suggest [get]
+func SuggestTags(ctx fiber.Ctx) error {
+	var req nekomaidEntity.TagSuggestRequest
+	if err := helper.BindQuery(ctx, &req); err != nil {
+		return err
+	}
+	options, err := nekomaidService.SuggestTags(ctx.Context(), req.Q, req.Rating)
+	if err != nil {
+		return output.ESError(err)
+	}
+	return output.Success(options)
 }

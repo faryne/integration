@@ -5,15 +5,16 @@ import {
   Drawer,
   IconButton,
   Stack,
-  TextField,
   Typography,
 } from "@mui/material";
 import { type FormEvent, useState } from "react";
 
 import { PillChip } from "@app/components/PillChip.tsx";
+import { TagField } from "@app/components/TagField.tsx";
 import { useBackHandler } from "@app/lib/backButton.ts";
 import { useSettings } from "@app/lib/settings.ts";
 import {
+  effectiveRating,
   emptyFilters,
   minWidthOptions,
   normalizeFilters,
@@ -99,13 +100,10 @@ function SearchForm({
         </IconButton>
       </Stack>
       <Stack spacing={2.5} sx={{ overflowY: "auto", px: 2.5, py: 1.5 }}>
-        <TextField
-          label="標籤"
+        <TagField
           // 不用 patch：正規化會去掉前後空白，打字途中會打不出空格
-          onChange={(event) =>
-            setDraft((prev) => ({ ...prev, tag: event.target.value }))
-          }
-          slotProps={{ htmlInput: { enterKeyHint: "search" } }}
+          onChange={(tag) => setDraft((prev) => ({ ...prev, tag }))}
+          rating={effectiveRating(draft, showR18)}
           value={draft.tag}
         />
         {!fixedSite && (
@@ -142,7 +140,7 @@ function SearchForm({
           disabled={!draft.wallpaper}
           label="最小寬度（要先選桌布比例）"
           onChange={(min_width) => patch({ min_width })}
-          options={minWidthOptions}
+          options={minWidthOptions(draft.wallpaper)}
           value={draft.min_width}
         />
       </Stack>

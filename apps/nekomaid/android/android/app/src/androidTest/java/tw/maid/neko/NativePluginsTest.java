@@ -9,17 +9,19 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.SystemClock;
 import android.provider.MediaStore;
+import android.view.KeyEvent;
 import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** 原生外掛只能在 Android 上測：分享進來、存到相簿（需要網路；模擬器要 Android 10 以上） */
+/** 原生外掛只能在 Android 上測：分享進來、存到相簿、音量鍵（需要網路；模擬器要 Android 10 以上） */
 @RunWith(AndroidJUnit4.class)
 public class NativePluginsTest {
 
@@ -60,6 +62,34 @@ public class NativePluginsTest {
             assertEquals("Pictures/難以名狀的抓圖器/", cursor.getString(0));
             assertTrue(cursor.getLong(1) > 0);
         }
+    }
+
+    @Test
+    public void volumeKeysAreCapturedOnlyWhenRequested() throws Exception {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            waitFor(scenario, "Boolean(window.Capacitor && document.querySelector('nav'))", "true");
+            evaluate(
+                scenario,
+                "window.pressed = []; Capacitor.nativeCallback('VolumeKeys', 'addListener', { eventName: 'pressed' }, (e) => pressed.push(e.key));" +
+                "Capacitor.nativePromise('VolumeKeys', 'setCapturing', { capturing: true }).then(() => { window.capturing = true })"
+            );
+            waitFor(scenario, "window.capturing", "true");
+            pressVolume(KeyEvent.KEYCODE_VOLUME_DOWN);
+            pressVolume(KeyEvent.KEYCODE_VOLUME_UP);
+            waitFor(scenario, "pressed.join()", "\"down,up\"");
+            evaluate(
+                scenario,
+                "Capacitor.nativePromise('VolumeKeys', 'setCapturing', { capturing: false }).then(() => { window.capturing = false })"
+            );
+            waitFor(scenario, "window.capturing", "false");
+            pressVolume(KeyEvent.KEYCODE_VOLUME_DOWN);
+            SystemClock.sleep(500);
+            assertEquals("\"down,up\"", evaluate(scenario, "pressed.join()"));
+        }
+    }
+
+    private static void pressVolume(int keyCode) {
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(keyCode);
     }
 
     private static void save(ActivityScenario<MainActivity> scenario, String url, String name) throws Exception {

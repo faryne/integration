@@ -63,3 +63,15 @@ type ArtworkDetailResponse struct {
 	Author          *ArtworkAuthor          `json:"author,omitempty"`
 	Recommendations []ArtworkSearchClearRow `json:"recommendations"`
 }
+
+// TagSuggestRequest 搜尋標籤的 autocomplete；rating 跟搜尋相同（2＝全年齡、3＝R18、空字串＝全部）
+type TagSuggestRequest struct {
+	Q      string `query:"q"`
+	Rating string `query:"rating"`
+}
+
+// TagOption 標籤與有這個標籤的作品數
+type TagOption struct {
+	Value string `json:"value"`
+	Count int64  `json:"count"`
+}

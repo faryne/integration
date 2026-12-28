@@ -160,6 +160,10 @@ func searchByRequest(req SearchRequest, path string) (*nekomaid.ArtworkSearchRes
 		case "4:3":
 			search.SetQuery(map[string]any{"range": map[string]any{"photos.ratio": map[string]any{"gte": 1.33, "lte": 1.34}}}, true, q)
 			prependNekomaidSort(q, "photos.width", "desc")
+		case "phone":
+			// 手機直式：9:21（0.429）到 9:16（0.5625）。符合單一比例的作品太少，所以用範圍
+			search.SetQuery(map[string]any{"range": map[string]any{"photos.ratio": map[string]any{"gte": 0.42, "lte": 0.57}}}, true, q)
+			prependNekomaidSort(q, "photos.width", "desc")
 		}
 		if width, err := strconv.Atoi(minWidth); err == nil && width > 0 {
 			search.SetQuery(map[string]any{"range": map[string]any{"photos.width": map[string]any{"gte": width}}}, true, q)

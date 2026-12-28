@@ -4,6 +4,7 @@ import type {
   NekomaidArtworkDetailResponse,
   NekomaidSearchRequest,
   NekomaidSearchResponse,
+  NekomaidTagOption,
 } from "@/types/nekomaid.ts";
 import type { CommonResponse } from "@/apis/interfaces.ts";
 
@@ -72,6 +73,22 @@ export function useNekomaidArtworkDetail(
         CommonResponse<NekomaidArtworkDetailResponse>
       >(
         `${nekomaidBaseUrl}/${encodeURIComponent(site!)}/${encodeURIComponent(authorId!)}/${encodeURIComponent(artworkId!)}`,
+      );
+      return response.data.data;
+    },
+  });
+}
+
+/** 搜尋標籤的 autocomplete；後端有快取，前端也保留 10 分鐘 */
+export function useNekomaidTagSuggest(q: string, rating: string) {
+  return useQuery({
+    queryKey: ["nekomaid", "tag-suggest", q, rating],
+    enabled: q !== "",
+    staleTime: 600_000,
+    queryFn: async () => {
+      const response = await axios.get<CommonResponse<NekomaidTagOption[]>>(
+        `${nekomaidBaseUrl}/tags/suggest`,
+        { params: { q, rating: rating || undefined } },
       );
       return response.data.data;
     },

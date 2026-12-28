@@ -35,6 +35,12 @@ test("動圖不帶桌布條件，沒選桌布比例時不帶最小寬度", () =>
   expect(filtersToSearch({ ...base, type: "ugoira" })).toBe("?type=ugoira");
   expect(filtersToSearch({ ...base, wallpaper: "" })).toBe("");
   expect(filtersToSearch(base)).toBe("?wallpaper=16%3A9&min_width=1920");
+  // 手機直式沒有 1920 這個寬度
+  const phone = { ...base, wallpaper: "phone" };
+  expect(filtersToSearch(phone)).toBe("?wallpaper=phone");
+  expect(filtersToSearch({ ...phone, min_width: "1080" })).toBe(
+    "?wallpaper=phone&min_width=1080",
+  );
 });
 
 test("在畫師頁用路徑指定來源站，不重複帶 sites", () => {
