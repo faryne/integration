@@ -14,7 +14,7 @@ export interface AppSettings {
   showR18: boolean;
   /** 漫畫閱讀方向 */
   readingMode: ReadingMode;
-  /** 漫畫全螢幕時用音量鍵翻頁 */
+  /** 看漫畫時用音量鍵翻頁（作品頁與全螢幕） */
   volumeKeys: boolean;
   /** 動圖循環播放；在播放列切換 */
   loopAnimation: boolean;
