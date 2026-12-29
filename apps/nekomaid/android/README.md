@@ -4,7 +4,8 @@
 
 - `src/`：手機介面（`@app/`）。API hook、型別、neko helper 直接 import `static_site/src`（`@/`），不複製。
 - `android/`：原生專案。App 圖示取自 `DevelopDocuments/mascot/site-icons/masters/nekomaid-icon.png`。
-- `android/app/src/main/java/`：自己寫的原生外掛。`GalleryPlugin` 存圖到相簿、`ShareTextPlugin` 接收與送出分享、`VolumeKeysPlugin` 用音量鍵翻頁、`ImageCachePlugin` 查圖片快取用量與清除。
+- `android/app/src/main/java/`：自己寫的原生外掛。`GalleryPlugin` 存圖到相簿、`ShareTextPlugin` 接收與送出分享、`VolumeKeysPlugin` 用音量鍵翻頁、`ImageCachePlugin` 查圖片快取用量與清除、`DatabasePlugin` 執行 SQLite、`BackupFilePlugin` 存取匯出的檔案。
+- `src/lib/library/`：收藏、收藏集與抓圖紀錄，存在手機的 SQLite（`library.db`）。資料表在 `schema.ts`，匯出檔的格式在 `backup.ts`；SQL 要能在 Android 8 的 SQLite 3.18 執行。
 - `.env`：API 與正式站網址，沒有機密。
 
 ## 開發

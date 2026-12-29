@@ -1,0 +1,221 @@
+import { DatabaseSync } from "node:sqlite";
+
+import { beforeEach, expect, test } from "vitest";
+
+import type { NekomaidArtwork } from "@/types/nekomaid.ts";
+import {
+  BackupError,
+  exportLibrary,
+  importLibrary,
+  parseBackup,
+} from "@app/lib/library/backup.ts";
+import {
+  collectionIdsOf,
+  createCollection,
+  listCollections,
+  removeCollection,
+  setInCollection,
+} from "@app/lib/library/collections.ts";
+import { Database } from "@app/lib/library/database.ts";
+import {
+  addFavorite,
+  artworkIdOf,
+  isFavorite,
+  listFavorites,
+  newFavorite,
+  removeFavorite,
+} from "@app/lib/library/favorites.ts";
+import { listRetrieves, upsertRetrieve } from "@app/lib/library/retrieves.ts";
+
+/** 跟原生外掛一樣：查詢參數都以文字綁定，寫入包在交易裡 */
+function openMemoryDatabase() {
+  const sqlite = new DatabaseSync(":memory:");
+  return new Database({
+    query: async ({ sql, args }) => ({
+      rows: sqlite
+        .prepare(sql)
+        .all(...args.map(String))
+        .map((row) => ({ ...row })),
+    }),
+    batch: async ({ statements }) => {
+      sqlite.exec("BEGIN");
+      try {
+        for (const { sql, args } of statements)
+          sqlite.prepare(sql).run(...args);
+        sqlite.exec("COMMIT");
+      } catch (error) {
+        sqlite.exec("ROLLBACK");
+        throw error;
+      }
+    },
+  });
+}
+
+const artwork = (id: string, extra: Partial<NekomaidArtwork> = {}) =>
+  ({
+    artwork_id: id,
+    author_id: 9,
+    from: "pixiv",
+    title: `作品${id}`,
+    tags: [],
+    thumb: `http://cdn/${id}.jpg`,
+    photos: [{ url: "https://cdn/x", width: 700, height: 1000 }],
+    ...extra,
+  }) as NekomaidArtwork;
+const idOf = (id: string) => artworkIdOf(artwork(id));
+const add = (db: Database, id: string, at: number, extra = {}) =>
+  addFavorite(db, newFavorite(artwork(id, extra), "畫師", at));
+const list = (db: Database, options = {}) =>
+  listFavorites(db, { showR18: true, limit: 60, offset: 0, ...options });
+const ids = async (db: Database, options = {}) =>
+  (await list(db, options)).items.map((item) => item.artworkId);
+
+let db: Database;
+beforeEach(() => {
+  db = openMemoryDatabase();
+});
+
+test("收藏依時間新到舊分頁，沒開 R18 時不列出但告訴有幾件", async () => {
+  await add(db, "1", 1);
+  await add(db, "2", 2, { is_r18: true });
+  await add(db, "3", 3);
+  expect(await ids(db)).toEqual(["3", "2", "1"]);
+  expect(await ids(db, { limit: 1, offset: 1 })).toEqual(["2"]);
+  expect(await list(db, { showR18: false })).toMatchObject({
+    items: [{ artworkId: "3" }, { artworkId: "1" }],
+    total: 2,
+    hidden: 1,
+  });
+  expect((await list(db)).items[0]).toMatchObject({
+    thumb: "https://cdn/3.jpg",
+    authorId: "9",
+    isR18: false,
+    pageCount: 1,
+  });
+});
+
+test("取消收藏時也從收藏集拿掉，重新收藏不會自動回到收藏集", async () => {
+  await add(db, "1", 1);
+  const cats = await createCollection(db, " 貓 ");
+  await setInCollection(db, cats, idOf("1"), true);
+  expect(await listCollections(db, true)).toEqual([
+    { id: cats, name: "貓", count: 1, cover: "https://cdn/1.jpg" },
+  ]);
+  await removeFavorite(db, idOf("1"));
+  expect(await isFavorite(db, idOf("1"))).toBe(false);
+  await add(db, "1", 2);
+  expect(await isFavorite(db, idOf("1"))).toBe(true);
+  expect(await collectionIdsOf(db, idOf("1"))).toEqual([]);
+});
+
+test("作品可以放進多個收藏集；刪除收藏集時作品仍是收藏", async () => {
+  await add(db, "1", 1);
+  const cats = await createCollection(db, "貓", 1);
+  const walls = await createCollection(db, "桌布", 2);
+  await setInCollection(db, cats, idOf("1"), true);
+  await setInCollection(db, walls, idOf("1"), true);
+  expect((await collectionIdsOf(db, idOf("1"))).sort()).toEqual(
+    [cats, walls].sort(),
+  );
+  await setInCollection(db, cats, idOf("1"), false);
+  expect(await ids(db, { collectionId: cats })).toEqual([]);
+  expect(await ids(db, { collectionId: walls })).toEqual(["1"]);
+  await removeCollection(db, walls);
+  expect((await listCollections(db, true)).map(({ name }) => name)).toEqual([
+    "貓",
+  ]);
+  expect(await ids(db)).toEqual(["1"]);
+});
+
+test("沒開 R18 時，收藏集的件數與封面不含 R18", async () => {
+  await add(db, "1", 1, { is_r18: true });
+  const id = await createCollection(db, "貓");
+  await setInCollection(db, id, idOf("1"), true);
+  expect(await listCollections(db, false)).toMatchObject([
+    { count: 0, cover: null },
+  ]);
+});
+
+const done = {
+  site: "pixiv",
+  artworkId: "5",
+  status: "done",
+  createdAt: 5,
+  path: "/pixiv/9/5",
+  title: "五",
+  isR18: false,
+} as const;
+
+test("匯出後匯入新手機，資料一樣", async () => {
+  await add(db, "1", 1, { is_animated: 1 });
+  await add(db, "2", 2);
+  const id = await createCollection(db, "貓", 3);
+  await setInCollection(db, id, idOf("1"), true, 4);
+  await db.batch([upsertRetrieve(done)]);
+  await add(db, "3", 3);
+  await removeFavorite(db, idOf("3"));
+
+  const phone = openMemoryDatabase();
+  const text = await exportLibrary(db, 10);
+  expect(await importLibrary(phone, parseBackup(text))).toEqual({
+    favorites: 2,
+    retrieves: 1,
+  });
+  expect(await exportLibrary(phone, 10)).toBe(text);
+  // 同一個檔案再匯入一次，不會多出東西
+  expect(await importLibrary(phone, parseBackup(text))).toEqual({
+    favorites: 0,
+    retrieves: 0,
+  });
+  expect(await exportLibrary(phone, 10)).toBe(text);
+});
+
+test("匯入時跟現有的合併：同名收藏集合在一起，刪過的恢復，不刪原有的", async () => {
+  await add(db, "1", 1);
+  const old = await createCollection(db, "貓", 1);
+  await setInCollection(db, old, idOf("1"), true, 1);
+  await db.batch([upsertRetrieve(done)]);
+  const backup = parseBackup(await exportLibrary(db));
+
+  const phone = openMemoryDatabase();
+  await add(phone, "1", 1);
+  await removeFavorite(phone, idOf("1"));
+  await add(phone, "2", 2);
+  const mine = await createCollection(phone, "貓", 9);
+  await setInCollection(phone, mine, idOf("2"), true, 9);
+  await phone.batch([
+    upsertRetrieve({ ...done, status: "exists", createdAt: 8 }),
+  ]);
+  await importLibrary(phone, backup);
+  expect(await ids(phone)).toEqual(["2", "1"]);
+  expect(await listCollections(phone, true)).toMatchObject([
+    { id: mine, name: "貓", count: 2 },
+  ]);
+  expect(await listRetrieves(phone)).toMatchObject([{ status: "exists" }]);
+});
+
+test("不是匯出的檔案、較新的版本都不能匯入；壞掉的欄位略過", () => {
+  const file = (extra: object) =>
+    JSON.stringify({ format: "nekomaid-library", version: 1, ...extra });
+  expect(() => parseBackup("{")).toThrow(BackupError);
+  expect(() => parseBackup("null")).toThrow(BackupError);
+  expect(() => parseBackup('{"favorites":[]}')).toThrow(BackupError);
+  expect(() => parseBackup(file({ version: 2 }))).toThrow("較新的版本");
+  const id = idOf("1");
+  const backup = parseBackup(
+    file({
+      favorites: [null, { site: "pixiv" }, { ...id, thumb: "javascript:x" }],
+      collections: [
+        { id: "a", name: "貓", items: [id, { ...id, artworkId: "2" }] },
+      ],
+      retrieves: [
+        { ...done, status: "sending" },
+        { ...done, path: "//evil.test/a/b" },
+      ],
+    }),
+  );
+  expect(backup.favorites).toMatchObject([{ artworkId: "1", thumb: null }]);
+  expect(backup.collections[0].items).toHaveLength(1);
+  expect(backup.retrieves).toHaveLength(1);
+  expect(backup.retrieves[0].path).toBeUndefined();
+});

@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** 原生外掛只能在 Android 上測：分享進來、存到相簿、音量鍵、圖片快取（需要網路；模擬器要 Android 10 以上） */
+/** 原生外掛只能在 Android 上測：分享進來、存到相簿、音量鍵、圖片快取、SQLite（需要網路；模擬器要 Android 10 以上） */
 @RunWith(AndroidJUnit4.class)
 public class NativePluginsTest {
 
@@ -100,6 +100,41 @@ public class NativePluginsTest {
             waitForCacheSize(scenario, "> 50000");
             evaluate(scenario, "Capacitor.nativePromise('ImageCache', 'clear', {})");
             waitForCacheSize(scenario, "< 50000");
+        }
+    }
+
+    /** 資料表、寫入失敗時整批還原、畫面讀得到；測完刪掉測試資料 */
+    @Test
+    public void favoritesAreStoredInDatabase() throws Exception {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            waitFor(scenario, "Boolean(window.Capacitor && document.querySelector('nav'))", "true");
+            // 第一次查詢時建立資料表
+            evaluate(scenario, "document.querySelector('nav a[href=\"/favorites\"]').click()");
+            waitFor(scenario, "document.body.innerText.includes('還沒有收藏')", "true");
+            evaluate(
+                scenario,
+                "window.sql = (method, options) => Capacitor.nativePromise('Database', method, options);" +
+                "window.insert = (id, title) => ({ sql: 'INSERT INTO favorites VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'," +
+                " args: ['test', '1', id, title, 'a', null, 700, 1000, 1, 0, 0, 1798505271000, 1798505271000, null] });" +
+                "sql('batch', { statements: [insert('1', '測試')] })" +
+                ".then(() => sql('batch', { statements: [insert('2', '還原'), insert('1', '重複')] }))" +
+                ".catch(({ code }) => { window.failure = code })" +
+                ".then(() => sql('query', { sql: 'SELECT title, thumb, added_at FROM favorites WHERE site = ? LIMIT ?', args: ['test', 5] }))" +
+                ".then(({ rows }) => { window.rows = JSON.stringify(rows).replaceAll('\"', '') })"
+            );
+            waitFor(scenario, "window.rows", "\"[{title:測試,thumb:null,added_at:1798505271000}]\"");
+            assertEquals("\"FAILED\"", evaluate(scenario, "window.failure"));
+        }
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            waitFor(scenario, "Boolean(window.Capacitor && document.querySelector('nav'))", "true");
+            evaluate(scenario, "document.querySelector('nav a[href=\"/favorites\"]').click()");
+            waitFor(scenario, "document.querySelectorAll('a[href=\"/test/1/1\"]').length", "1");
+            evaluate(
+                scenario,
+                "Capacitor.nativePromise('Database', 'batch', { statements: [{ sql: 'DELETE FROM favorites WHERE site = ?', args: ['test'] }] })" +
+                ".then(() => { window.cleaned = true })"
+            );
+            waitFor(scenario, "window.cleaned", "true");
         }
     }
 

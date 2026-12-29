@@ -17,11 +17,15 @@ import neko from "@app/neko.webp";
 import { handleRetrieveText } from "@app/lib/retrieve.ts";
 import { clearRecords, useRetrieveHistory } from "@app/lib/retrieveHistory.ts";
 
+// 還沒有標題的紀錄會各查一次作品，不要一次全部畫出來
+const pageSize = 50;
+
 /** 抓圖分頁：教使用者從其他 App 分享、貼網址、看這支手機的抓圖紀錄 */
 export function RetrievePage() {
   const navigate = useNavigate();
   const records = useRetrieveHistory();
   const [url, setUrl] = useState("");
+  const [limit, setLimit] = useState(pageSize);
   const [clearing, setClearing] = useState(false);
 
   const submit = (event: FormEvent) => {
@@ -110,16 +114,23 @@ export function RetrievePage() {
           )}
         </Stack>
         {records.length ? (
-          records.map((record) => (
-            <RetrieveRow
-              key={`${record.site}/${record.artworkId}`}
-              record={record}
-            />
-          ))
+          records
+            .slice(0, limit)
+            .map((record) => (
+              <RetrieveRow
+                key={`${record.site}/${record.artworkId}`}
+                record={record}
+              />
+            ))
         ) : (
           <Typography color="text.secondary" fontSize={14}>
             還沒有紀錄
           </Typography>
+        )}
+        {records.length > limit && (
+          <Button fullWidth onClick={() => setLimit(limit + pageSize)}>
+            顯示更多
+          </Button>
         )}
       </Box>
       <ConfirmDialog
