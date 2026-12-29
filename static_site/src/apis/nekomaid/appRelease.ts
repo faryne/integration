@@ -10,7 +10,8 @@ export async function fetchNekomaidAppRelease() {
     `${import.meta.env.VITE_API_BASE}/nekomaid/app/latest`,
     { validateStatus: (status) => status === 200 || status === 404 },
   );
-  return response.status === 404 ? null : response.data.data;
+  // 後端還沒部署這支 API 時，網址會被搜尋路由接走，回 200 但不是版本資料
+  return response.data.data?.version ? response.data.data : null;
 }
 
 export function useNekomaidAppRelease() {
