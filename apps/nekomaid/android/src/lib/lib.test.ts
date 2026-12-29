@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 
 import { parseNekomaidTargetUrl } from "@/helpers/nekomaidForbidden.ts";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
+import { formatCacheSize } from "@app/lib/imageCache.ts";
 import { splitColumns } from "@app/lib/masonry.ts";
 import { artworkThumb, isVideoPhoto, photoFile } from "@app/lib/photo.ts";
 import { toRetrieveResult } from "@app/lib/retrieve.ts";
@@ -138,4 +139,10 @@ test("存檔的檔名與格式", () => {
       1,
     ),
   ).toMatchObject({ fileName: "pixiv_123_p02.jpg", mimeType: "image/jpeg" });
+});
+
+test("快取用量", () => {
+  expect(formatCacheSize(4096)).toBe("目前沒有快取");
+  expect(formatCacheSize(2.54 * 1024 ** 2)).toBe("目前使用 2.5 MB");
+  expect(formatCacheSize(128.4 * 1024 ** 2)).toBe("目前使用 128 MB");
 });

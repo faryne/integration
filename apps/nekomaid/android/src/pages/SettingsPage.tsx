@@ -1,23 +1,27 @@
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
-import { Box, ButtonBase, Stack, Switch, Typography } from "@mui/material";
-import { type ReactNode, useState } from "react";
-import { useNavigate } from "react-router-dom";
-
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import {
-  copyrightClaimNewPath,
-  copyrightClaimPath,
-} from "@/helpers/nekomaidForbidden.ts";
+  Box,
+  ButtonBase,
+  Link,
+  Stack,
+  Switch,
+  Typography,
+} from "@mui/material";
+import { type ReactNode, useState } from "react";
+
 import { AgeDialog } from "@app/components/AgeDialog.tsx";
 import { PillChip } from "@app/components/PillChip.tsx";
 import { TabBar } from "@app/components/TabBar.tsx";
 import icon from "@app/icon.webp";
-import { ImageCache } from "@app/lib/imageCache.ts";
+import { useImageCache } from "@app/lib/imageCache.ts";
 import {
   readingModeOptions,
   updateSettings,
   useSettings,
 } from "@app/lib/settings.ts";
-import { showSnack } from "@app/lib/snack.ts";
+
+const websiteUrl = import.meta.env.VITE_NEKOMAID_APP_ORIGIN;
 
 function SettingRow({
   title,
@@ -87,18 +91,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function SettingsPage() {
-  const navigate = useNavigate();
   const { showR18, readingMode, volumeKeys } = useSettings();
+  const imageCache = useImageCache();
   const [confirmingAge, setConfirmingAge] = useState(false);
-
-  const clearCache = async () => {
-    try {
-      await ImageCache.clear();
-      showSnack("已清除圖片快取");
-    } catch {
-      showSnack("無法清除圖片快取");
-    }
-  };
 
   return (
     <Stack
@@ -130,6 +125,22 @@ export function SettingsPage() {
           <Typography color="text.secondary" fontSize={13}>
             版本 {__APP_VERSION__}
           </Typography>
+          <Link
+            href={websiteUrl}
+            rel="noreferrer"
+            sx={{
+              alignItems: "center",
+              display: "inline-flex",
+              fontSize: 14,
+              fontWeight: 700,
+              gap: 0.5,
+              minHeight: 32,
+            }}
+            target="_blank"
+          >
+            {new URL(websiteUrl).host}
+            <OpenInNewIcon sx={{ fontSize: 16 }} />
+          </Link>
         </Box>
       </Stack>
       <Section title="瀏覽">
@@ -173,17 +184,10 @@ export function SettingsPage() {
         />
       </Section>
       <Section title="儲存">
-        <SettingRow onClick={() => void clearCache()} title="清除圖片快取" />
-      </Section>
-      <Section title="關於">
         <SettingRow
-          description="畫師可以申請停止收錄"
-          onClick={() => navigate(copyrightClaimNewPath())}
-          title="版權申告"
-        />
-        <SettingRow
-          onClick={() => navigate(copyrightClaimPath())}
-          title="申告處理結果"
+          description={imageCache.usage}
+          onClick={() => void imageCache.clear()}
+          title="清除圖片快取"
         />
       </Section>
       <AgeDialog onClose={() => setConfirmingAge(false)} open={confirmingAge} />
