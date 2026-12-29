@@ -29,11 +29,14 @@ import { useActionFeedback } from "@/components/backendAdmin/useActionFeedback.t
 import { useTabParam } from "@/components/backendAdmin/useTabParam.ts";
 import { CustomSnackbar } from "@/components/common/CustomSnackbar.tsx";
 import { formatSubmissionTime } from "@/helpers/avActressSubmission.ts";
-import { siteAuthorUrl, siteLabels } from "@/helpers/nekomaid.ts";
+import {
+  nekomaidTargetPath,
+  siteAuthorUrl,
+  siteLabels,
+} from "@/helpers/nekomaid.ts";
 import {
   CLAIM_STATUS_COLOR,
   CLAIM_STATUS_LABEL,
-  nekomaidTargetPath,
 } from "@/helpers/nekomaidForbidden.ts";
 import type { CopyrightClaimAdminItem } from "@/types/nekomaidForbidden.ts";
 

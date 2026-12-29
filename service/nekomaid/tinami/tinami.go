@@ -111,7 +111,7 @@ func (i *instance) parseGetArtwork(id string, response *Response) (*nekomaid.Art
 		Tags:        response.Content.Tags.Items,
 		Thumb:       thumbs.Thumb,
 		Thumb480:    thumbs.Thumb480,
-		PreviewUrl:  fmt.Sprintf(nm.PreviewUrlPattern, enum.NekomaidSiteTinami, o.AuthorId, o.ArtworkId),
+		PreviewUrl:  nm.ArtworkPreviewURL(enum.NekomaidSiteTinami, o.AuthorId, o.ArtworkId),
 		Description: response.Content.Description,
 	}
 

@@ -480,6 +480,9 @@ func isSteamLoomHost(host string) bool {
 	return host == "steamloom.works" || host == "www.steamloom.works"
 }
 
+// tinamiPrefixPattern 舊的 TINAMI 作品網址帶 ti 前綴，一律轉成只有數字的正式網址，避免同一件作品有兩個 canonical
+var tinamiPrefixPattern = regexp.MustCompile(`^((?:/nekomaid)?/tinami/[^/]+/)ti(\d+)$`)
+
 // normalizeFrontendPath 把爬蟲請求的路徑還原成前端路徑：
 //   - 先解碼：有些平台會把 @ 送成 %40（/data/vtubers/%40name），不解碼就比對不到
 //   - 開頭的 sns 段全部剝掉：og:url 指向 /sns/...，平台照它重抓時 nginx 又會再補一層 /sns，
@@ -503,7 +506,7 @@ func normalizeFrontendPath(value string) string {
 	if cleaned == "" || cleaned == "." || cleaned == "/." {
 		return "/"
 	}
-	return cleaned
+	return tinamiPrefixPattern.ReplaceAllString(cleaned, "$1$2")
 }
 
 func absoluteURL(origin string, targetPath string) string {

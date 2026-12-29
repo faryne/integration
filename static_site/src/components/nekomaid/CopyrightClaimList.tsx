@@ -18,11 +18,10 @@ import {
   useCopyrightClaims,
 } from "@/apis/nekomaid/copyrightClaim.ts";
 import { formatSubmissionTime } from "@/helpers/avActressSubmission.ts";
-import { siteLabels } from "@/helpers/nekomaid.ts";
+import { nekomaidTargetPath, siteLabels } from "@/helpers/nekomaid.ts";
 import {
   CLAIM_STATUS_COLOR,
   CLAIM_STATUS_LABEL,
-  nekomaidTargetPath,
 } from "@/helpers/nekomaidForbidden.ts";
 import type {
   CopyrightClaim,
