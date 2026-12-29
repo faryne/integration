@@ -97,7 +97,15 @@ public class NativePluginsTest {
             // 離開探索頁，清除後才不會又有縮圖進來
             evaluate(scenario, "document.querySelector('nav a[href=\"/settings\"]').click()");
             waitFor(scenario, "location.pathname", "\"/settings\"");
-            evaluate(scenario, "new Image().src = '" + IMAGE_URL + "?' + Date.now()");
+            // 模擬器剛開機時網路可能還沒好：載入失敗就重試，先確定圖片載到了再量快取
+            evaluate(
+                scenario,
+                "window.loadImage = () => { const image = new Image();" +
+                " image.onload = () => { window.imageLoaded = true };" +
+                " image.onerror = () => setTimeout(loadImage, 1000);" +
+                " image.src = '" + IMAGE_URL + "?' + Date.now() }; loadImage()"
+            );
+            waitFor(scenario, "window.imageLoaded", "true");
             // 快取在背景寫檔，等到量得到為止
             waitForCacheSize(scenario, "> 50000");
             evaluate(scenario, "Capacitor.nativePromise('ImageCache', 'clear', {})");
