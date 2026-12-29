@@ -105,7 +105,11 @@ function DetailContent({
       recommendations={recommendations}
       forceRecommendationBlur={forceRecommendationBlur}
       placement={side ? "side" : "overlay"}
-      photo={hasVideo ? undefined : photos[initialPhotoIndex ?? 0]}
+      photo={
+        hasVideo
+          ? undefined
+          : photos[Math.min(initialPhotoIndex ?? 0, photos.length - 1)]
+      }
     />
   );
   const overlayInfo = side ? undefined : (
@@ -405,14 +409,12 @@ function ListPage({
       </Box>
       <Box sx={{ minWidth: 0, order: { xs: 1, lg: 2 } }}>
         <Stack spacing={compact ? 1.5 : 2.5}>
+          {isNekomaidSite() && isAndroidUserAgent() && <AppBanner />}
           {compact && (
-            <>
-              {isAndroidUserAgent() && <AppBanner />}
-              <CollapsibleSearchPanel
-                onSearch={applySearch}
-                value={searchValue}
-              />
-            </>
+            <CollapsibleSearchPanel
+              onSearch={applySearch}
+              value={searchValue}
+            />
           )}
           {(routeSite || routeAuthorId || author?.nickname) && (
             <NekomaidBreadcrumb
@@ -425,6 +427,8 @@ function ListPage({
           <Stack
             direction={compact ? "row" : { xs: "column", sm: "row" }}
             alignItems={compact ? "center" : undefined}
+            flexWrap={compact ? "wrap" : undefined}
+            useFlexGap={compact}
             justifyContent="space-between"
             spacing={1.5}
           >
@@ -446,7 +450,8 @@ function ListPage({
               direction="row"
               spacing={1}
               alignItems={compact ? "center" : "flex-start"}
-              flexShrink={0}
+              flexWrap={compact ? "wrap" : undefined}
+              useFlexGap={compact}
             >
               {routeSite && routeAuthorId && (
                 <FollowAuthorButton authorId={routeAuthorId} site={routeSite} />

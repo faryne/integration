@@ -26,7 +26,12 @@ export function ViewerPager({
       direction="row"
       // 點到按鈕旁邊的空隙時，不要觸發外層的放大圖片
       onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
+      // Enter、空白鍵只按按鈕；左右鍵要放行，焦點在按鈕上時一樣能翻頁
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.stopPropagation();
+        }
+      }}
       spacing={1.75}
       sx={{ color: "#f8fafc", cursor: "default", mt: 0.5 }}
     >

@@ -16,11 +16,10 @@ export function RelatedTagRow({ tags }: { tags: string[] }) {
         alignItems: "center",
         display: "flex",
         gap: 1,
-        // 滑到畫面邊緣，看得出來後面還有
-        mr: { xs: -2, md: -4 },
         overflowX: "auto",
-        pr: { xs: 2, md: 4 },
         scrollbarWidth: "none",
+        // 用滑鼠時留一條細捲軸，不然後面的 tag 拉不到
+        "@media (pointer: fine)": { pb: 0.5, scrollbarWidth: "thin" },
       }}
     >
       <Typography
