@@ -10,7 +10,7 @@ import { useCopyrightClaimForm } from "@/components/nekomaid/useCopyrightClaimFo
 import { siteLabels } from "@/helpers/nekomaid.ts";
 import { parseNekomaidTargetUrl } from "@/helpers/nekomaidForbidden.ts";
 
-/** 申告整個畫師的表單：貼畫師頁網址，截出站台與畫師 ID；網站與 Android 版共用 */
+/** 申告整個畫師的表單：貼畫師頁網址，截出站台與畫師 ID */
 export function CopyrightClaimAuthorForm() {
   const [url, setUrl] = useState("");
   const form = useCopyrightClaimForm();
