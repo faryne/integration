@@ -1,7 +1,7 @@
-import { Box, Divider, Stack, Typography } from "@mui/material";
+import { Box, Divider, Link, Stack, Typography } from "@mui/material";
 import { Link as RouterLink, Outlet } from "react-router-dom";
 import "@/styles/common.css";
-import { nekomaidPath } from "@/helpers/nekomaid.ts";
+import { nekomaidPath, nekomaidToolsPath } from "@/helpers/nekomaid.ts";
 import { copyrightClaimNewPath } from "@/helpers/nekomaidForbidden.ts";
 import { MASCOT_ASSET_CDN_BASE } from "@/helpers/mascotAssets.ts";
 import IndependentFooter from "@/components/common/IndependentFooter.tsx";
@@ -37,10 +37,11 @@ export function NekomaidLayout() {
         }}
       >
         <Stack
-          direction={{ xs: "column", sm: "row" }}
-          alignItems={{ xs: "stretch", sm: "center" }}
+          direction="row"
+          alignItems="center"
           justifyContent="space-between"
-          spacing={2}
+          flexWrap="wrap"
+          gap={2}
           sx={{ width: "100%" }}
         >
           <Stack
@@ -81,6 +82,16 @@ export function NekomaidLayout() {
             flexWrap="wrap"
             useFlexGap
           >
+            <Link
+              component={RouterLink}
+              to={nekomaidToolsPath()}
+              color="inherit"
+              fontSize={14}
+              fontWeight={700}
+              underline="hover"
+            >
+              抓圖工具
+            </Link>
             <AccountMenu />
           </Stack>
         </Stack>
@@ -104,6 +115,7 @@ export function NekomaidLayout() {
         <IndependentFooter
           service_name="難以名狀的抓圖器"
           links={[
+            { href: nekomaidToolsPath(), label: "抓圖工具", internal: true },
             // 給畫師申告整個帳號停止收錄（作品頁的小旗子則可以只申告單一作品）
             {
               href: copyrightClaimNewPath(),

@@ -7,8 +7,9 @@ interface Userscript {
 export const userscripts: Record<string, Userscript> = {
   nekomaid: {
     name: "難以名狀的抓圖器",
-    description: "抓取 Pixiv / NicoSeiga / Tinami 的圖片並儲存到 neko.maid.app",
-    url: "https://raw.githubusercontent.com/faryne/faryne.github.com/refs/heads/master/userscripts/nekomaid-retriever-userscript.js",
+    description: "抓取 Pixiv / NicoSeiga / Tinami 的圖片並儲存到 neko.maid.tw",
+    // 原始檔在 static_site/public；改內容時要一起調高 @version，已安裝的人才會自動更新
+    url: "https://neko.maid.tw/nekomaid.user.js",
   },
   av: {
     name: "AV 女優換圖",

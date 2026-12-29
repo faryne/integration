@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 
 import type { CommonResponse } from "@/apis/interfaces.ts";
@@ -10,4 +11,11 @@ export async function fetchNekomaidAppRelease() {
     { validateStatus: (status) => status === 200 || status === 404 },
   );
   return response.status === 404 ? null : response.data.data;
+}
+
+export function useNekomaidAppRelease() {
+  return useQuery({
+    queryKey: ["nekomaid", "app-release"],
+    queryFn: fetchNekomaidAppRelease,
+  });
 }

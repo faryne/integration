@@ -47,7 +47,7 @@ import {
 } from "@/components/nekomaid/SearchPanel.tsx";
 import {
   PaypalDonateCard,
-  UserscriptPromotionCard,
+  ToolsPromotionCard,
 } from "@/components/nekomaid/SidebarCards.tsx";
 import {
   artworkShareUrl,
@@ -543,7 +543,7 @@ function ListPage({
               minWidth={minWidth}
               onSearch={applySearch}
             />
-            <UserscriptPromotionCard />
+            <ToolsPromotionCard />
             <PaypalDonateCard />
           </Stack>
         </Box>

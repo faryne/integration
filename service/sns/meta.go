@@ -27,6 +27,8 @@ const (
 	steamloomOrigin     = "https://steamloom.works"
 	defaultDescription  = "Faryne 的個人實驗室，整理開放資料、ETF 與匯率工具、爬蟲工具、Threads 截圖工具，以及一些 side project。"
 	nekomaidDescription = "搜尋與瀏覽難以名狀的抓圖器收錄的 Pixiv、Niconico 靜畫與 TINAMI 作品索引。"
+	// 跟前端 static_site/src/pages/nekomaid/Tools.tsx 同一句
+	nekomaidToolsDescription = "手機用 Android App，電腦用瀏覽器 userscript，在 Pixiv、Niconico 靜畫與 TINAMI 看到喜歡的作品就能直接抓圖。"
 	// steamloomDescription、nekomaidDescription 跟前端 static_site/src/data/siteBranding.ts 同一句，改的時候兩邊一起改
 	steamloomDescription = "SteamLoom 是故事創作與發表平台：閱讀公開連載與親友分享的作品，也能用你習慣的 AI 透過 MCP 一起寫故事。"
 	defaultImagePath     = "/faryne-icon-1024.jpg"
@@ -134,6 +136,7 @@ var pathCollection = []pathMeta{
 	{Path: "/tools/thread/capture", Title: "Threads 截圖工具", Description: "將 Threads 貼文轉成適合保存與分享的截圖。"},
 	{Path: "/tools/webshot", Title: "網站截圖工具", Description: "產生網站完整頁面截圖、縮圖與歷史紀錄連結，方便保存網頁狀態。", Prefix: true},
 	{Path: "/tools/userscripts", Title: "Userscripts 列表", Description: "整理 Faryne 維護或使用中的 userscripts 工具列表。"},
+	{Path: "/nekomaid/tools", Title: "抓圖工具", SiteName: nekomaidSiteName, Description: nekomaidToolsDescription, Prefix: true},
 	{Path: "/nekomaid", Title: nekomaidSiteName, SiteName: nekomaidSiteName, Description: nekomaidDescription, Prefix: true},
 }
 

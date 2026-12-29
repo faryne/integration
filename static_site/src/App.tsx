@@ -188,6 +188,7 @@ const NekomaidCopyrightClaims = lazy(
 const NekomaidCopyrightClaimNew = lazy(
   () => import("@/pages/nekomaid/CopyrightClaimNew.tsx"),
 );
+const NekomaidTools = lazy(() => import("@/pages/nekomaid/Tools.tsx"));
 // neko 帳號與我的追蹤（開關見 nekomaidAccountEnabled；沒開時 NekomaidAccountGate 回 404）
 const NekomaidLogin = lazy(() => import("@/pages/nekomaid/account/Login.tsx"));
 const NekomaidRegister = lazy(
@@ -608,6 +609,7 @@ function App() {
                 path={"/copyright-claim/:hash"}
                 element={<NekomaidCopyrightClaims />}
               />
+              <Route path={"/tools/:tool?"} element={<NekomaidTools />} />
               <Route
                 path={"/login"}
                 element={
@@ -720,6 +722,7 @@ function App() {
                     path={"copyright-claim/:hash"}
                     element={<NekomaidCopyrightClaims />}
                   />
+                  <Route path={"tools/:tool?"} element={<NekomaidTools />} />
                   <Route
                     path={"login"}
                     element={

@@ -319,3 +319,13 @@ func TestBuildMetaRefetchViaOpenGraphURL(t *testing.T) {
 		t.Fatalf("canonical (og:url) should point to the real page, got %s", meta.Canonical)
 	}
 }
+
+// 抓圖工具頁有自己的標題，不能落到 /nekomaid 的通用卡
+func TestBuildMetaNekomaidTools(t *testing.T) {
+	for _, path := range []string{"nekomaid/tools", "nekomaid/tools/app"} {
+		meta := BuildMeta(modelSNS.RenderRequest{Path: path})
+		if meta.Title != "抓圖工具 | "+nekomaidSiteName || meta.Description != nekomaidToolsDescription {
+			t.Fatalf("%s: got %q, %q", path, meta.Title, meta.Description)
+		}
+	}
+}
