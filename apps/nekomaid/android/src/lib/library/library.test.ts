@@ -183,6 +183,47 @@ test("匯出後匯入新手機，資料一樣", async () => {
   expect(await exportLibrary(phone, 10)).toBe(text);
 });
 
+test("第 1 版的檔案（作品列在收藏集裡）仍然可以匯入", async () => {
+  const backup = parseBackup(
+    JSON.stringify({
+      format: "nekomaid-library",
+      version: 1,
+      exportedAt: 9,
+      favorites: [
+        { ...idOf("1"), title: "一", addedAt: 1 },
+        { ...idOf("2"), title: "二", addedAt: 2 },
+      ],
+      collections: [
+        {
+          id: "a",
+          name: "貓",
+          createdAt: 3,
+          items: [
+            { ...idOf("1"), addedAt: 4 },
+            { ...idOf("9"), addedAt: 5 },
+          ],
+        },
+        { id: "b", name: "空的", createdAt: 2, items: [] },
+      ],
+    }),
+  );
+  await importLibrary(db, backup);
+  expect(await ids(db)).toEqual(["2", "1"]);
+  expect(await ids(db, { collectionId: "a" })).toEqual(["1"]);
+  expect(await listCollections(db, true)).toMatchObject([
+    { id: "a", count: 1 },
+    { id: "b", count: 0 },
+  ]);
+  const exported = JSON.parse(await exportLibrary(db));
+  expect(exported.version).toBe(2);
+  expect(exported.favorites[1].collections).toEqual([{ id: "a", addedAt: 4 }]);
+  expect(exported.collections[0]).toEqual({
+    id: "a",
+    name: "貓",
+    createdAt: 3,
+  });
+});
+
 test("匯入時跟現有的合併：同名收藏集合在一起，刪過的恢復，不刪原有的", async () => {
   await add(db, "1", 1);
   const old = await createCollection(db, "貓", 1);
@@ -213,14 +254,21 @@ test("不是匯出的檔案、較新的版本都不能匯入；壞掉的欄位�
   expect(() => parseBackup("{")).toThrow(BackupError);
   expect(() => parseBackup("null")).toThrow(BackupError);
   expect(() => parseBackup('{"favorites":[]}')).toThrow(BackupError);
-  expect(() => parseBackup(file({ version: 2 }))).toThrow("較新的版本");
+  expect(() => parseBackup(file({ version: 3 }))).toThrow("較新的版本");
   const id = idOf("1");
   const backup = parseBackup(
     file({
-      favorites: [null, { site: "pixiv" }, { ...id, thumb: "javascript:x" }],
-      collections: [
-        { id: "a", name: "貓", items: [id, { ...id, artworkId: "2" }] },
+      version: 2,
+      favorites: [
+        null,
+        { site: "pixiv" },
+        {
+          ...id,
+          thumb: "javascript:x",
+          collections: [{ id: "a" }, { id: "b" }],
+        },
       ],
+      collections: [{ id: "a", name: "貓" }, { id: "b" }],
       retrieves: [
         { ...done, status: "sending" },
         { ...done, path: "//evil.test/a/b" },
@@ -228,7 +276,8 @@ test("不是匯出的檔案、較新的版本都不能匯入；壞掉的欄位�
     }),
   );
   expect(backup.favorites).toMatchObject([{ artworkId: "1", thumb: null }]);
-  expect(backup.collections[0].items).toHaveLength(1);
+  expect(backup.favorites[0].collections).toEqual([{ id: "a", addedAt: 0 }]);
+  expect(backup.collections).toHaveLength(1);
   expect(backup.retrieves).toHaveLength(1);
   expect(backup.retrieves[0].path).toBeUndefined();
 });

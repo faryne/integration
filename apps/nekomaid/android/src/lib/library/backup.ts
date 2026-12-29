@@ -18,21 +18,27 @@ import {
 } from "@app/lib/retrieveHistory.ts";
 
 const format = "nekomaid-library";
-const version = 1;
-
-type CollectionItem = ArtworkId & { addedAt: number };
+// 第 1 版（App 0.3.0、0.3.1）把作品列在收藏集的 items 裡，仍然可以匯入
+const version = 2;
 
 interface BackupCollection {
   id: string;
   name: string;
   createdAt: number;
-  items: CollectionItem[];
 }
+
+/** 作品在哪個收藏集、什麼時候放進去的 */
+interface Membership {
+  id: string;
+  addedAt: number;
+}
+
+type BackupFavorite = Favorite & { collections: Membership[] };
 
 /** 匯出的檔案內容；只有目前看得到的資料，不含刪除過的 */
 export interface Backup {
   exportedAt: number;
-  favorites: Favorite[];
+  favorites: BackupFavorite[];
   collections: BackupCollection[];
   retrieves: RetrieveRecord[];
 }
@@ -42,33 +48,38 @@ const idKey = ({ site, authorId, artworkId }: ArtworkId) =>
 const retrieveKey = ({ site, artworkId }: RetrieveRecord) =>
   `${site}/${artworkId}`;
 
+/** 每件作品所在的收藏集 */
+function groupMemberships(items: (ArtworkId & Membership)[]) {
+  const groups = new Map<string, Membership[]>();
+  for (const item of items) {
+    const group = groups.get(idKey(item)) ?? [];
+    group.push({ id: item.id, addedAt: item.addedAt });
+    groups.set(idKey(item), group);
+  }
+  return groups;
+}
+
 async function readLibrary(db: Database) {
   const [favorites, collections, items, retrieves] = await Promise.all([
     db.query<FavoriteRow>(
       `SELECT ${favoriteColumns} FROM favorites f WHERE f.deleted_at IS NULL ORDER BY f.added_at DESC`,
     ),
-    db.query<Omit<BackupCollection, "items">>(
+    db.query<BackupCollection>(
       `SELECT id, name, created_at AS createdAt FROM collections WHERE deleted_at IS NULL ORDER BY created_at DESC`,
     ),
-    db.query<CollectionItem & { collectionId: string }>(
-      `SELECT collection_id AS collectionId, site, author_id AS authorId, artwork_id AS artworkId, added_at AS addedAt
-       FROM collection_items WHERE deleted_at IS NULL ORDER BY added_at DESC`,
+    db.query<ArtworkId & Membership>(
+      `SELECT collection_id AS id, site, author_id AS authorId, artwork_id AS artworkId, added_at AS addedAt
+       FROM collection_items WHERE deleted_at IS NULL ORDER BY added_at, collection_id`,
     ),
     listRetrieves(db),
   ]);
+  const memberships = groupMemberships(items);
   return {
-    favorites: favorites.map(toFavorite),
-    collections: collections.map((collection) => ({
-      ...collection,
-      items: items
-        .filter((item) => item.collectionId === collection.id)
-        .map(({ site, authorId, artworkId, addedAt }) => ({
-          site,
-          authorId,
-          artworkId,
-          addedAt,
-        })),
+    favorites: favorites.map((row) => ({
+      ...toFavorite(row),
+      collections: memberships.get(idKey(row)) ?? [],
     })),
+    collections,
     retrieves,
   };
 }
@@ -115,6 +126,22 @@ const statuses = new Set<unknown>([
   "failed",
 ] satisfies RetrieveRecord["status"][]);
 
+/** 第 1 版的收藏集內容，換成記在作品上 */
+const legacyMemberships = (collections: Json[], exportedAt: number) =>
+  groupMemberships(
+    collections.flatMap((collection) =>
+      rows(collection.items)
+        .filter(hasArtworkId)
+        .map(({ site, authorId, artworkId, addedAt }) => ({
+          id: collection.id as string,
+          site,
+          authorId,
+          artworkId,
+          addedAt: numberOr(addedAt, exportedAt),
+        })),
+    ),
+  );
+
 /** 讀取匯出的檔案。檔案可能被改過，欄位逐一檢查，壞掉的那幾筆略過 */
 export function parseBackup(text: string): Backup {
   let file: Json;
@@ -129,9 +156,15 @@ export function parseBackup(text: string): Backup {
     throw new BackupError("這個檔案來自較新的版本，請先更新 App");
 
   const exportedAt = numberOr(file.exportedAt, 0);
+  const collections = rows(file.collections).filter(
+    (row) => isText(row.id) && isText(row.name),
+  );
+  const collectionIds = new Set(collections.map((row) => row.id));
+  const legacy =
+    file.version === 1 ? legacyMemberships(collections, exportedAt) : undefined;
   const favorites = rows(file.favorites)
     .filter(hasArtworkId)
-    .map((row): Favorite => ({
+    .map((row): BackupFavorite => ({
       site: row.site,
       authorId: row.authorId,
       artworkId: row.artworkId,
@@ -144,27 +177,23 @@ export function parseBackup(text: string): Backup {
       isAnimated: row.isAnimated === true,
       isR18: row.isR18 === true,
       addedAt: numberOr(row.addedAt, exportedAt),
+      collections:
+        legacy?.get(idKey(row)) ??
+        rows(row.collections)
+          .filter(({ id }) => collectionIds.has(id))
+          .map(({ id, addedAt }) => ({
+            id: id as string,
+            addedAt: numberOr(addedAt, exportedAt),
+          })),
     }));
-  const known = new Set(favorites.map(idKey));
   return {
     exportedAt,
     favorites,
-    collections: rows(file.collections)
-      .filter((row) => isText(row.id) && isText(row.name))
-      .map((row) => ({
-        id: row.id as string,
-        name: row.name as string,
-        createdAt: numberOr(row.createdAt, exportedAt),
-        items: rows(row.items)
-          .filter(hasArtworkId)
-          .filter((item) => known.has(idKey(item)))
-          .map((item) => ({
-            site: item.site,
-            authorId: item.authorId,
-            artworkId: item.artworkId,
-            addedAt: numberOr(item.addedAt, exportedAt),
-          })),
-      })),
+    collections: collections.map((row) => ({
+      id: row.id as string,
+      name: row.name as string,
+      createdAt: numberOr(row.createdAt, exportedAt),
+    })),
     retrieves: rows(file.retrieves)
       .filter(
         (row) =>
@@ -198,7 +227,9 @@ export async function importLibrary(
   now = Date.now(),
 ) {
   const local = await readLibrary(db);
-  const localFavorites = new Set(local.favorites.map(idKey));
+  const localFavorites = new Map(
+    local.favorites.map((item) => [idKey(item), item.collections]),
+  );
   const localRetrieves = new Map(
     local.retrieves.map((record) => [retrieveKey(record), record.createdAt]),
   );
@@ -210,28 +241,27 @@ export async function importLibrary(
     (record) =>
       record.createdAt > (localRetrieves.get(retrieveKey(record)) ?? -1),
   );
-  const collections = backup.collections.flatMap((collection): Statement[] => {
+  const collections: Statement[] = [];
+  // 檔案裡的收藏集在這支手機上是哪一個
+  const targets = new Map<string, string>();
+  for (const collection of backup.collections) {
     const same =
       local.collections.find(({ id }) => id === collection.id) ??
       local.collections.find(({ name }) => name === collection.name);
-    const existing = new Set(same?.items.map(idKey));
-    return [
-      ...(same ? [] : [upsertCollection(collection, now)]),
-      ...collection.items
-        .filter((item) => !existing.has(idKey(item)))
-        .map((item) =>
-          upsertCollectionItem(
-            same?.id ?? collection.id,
-            item,
-            item.addedAt,
-            now,
-          ),
-        ),
-    ];
+    targets.set(collection.id, same?.id ?? collection.id);
+    if (!same) collections.push(upsertCollection(collection, now));
+  }
+  const memberships = backup.favorites.flatMap((item) => {
+    const existing = localFavorites.get(idKey(item)) ?? [];
+    return item.collections
+      .map(({ id, addedAt }) => ({ id: targets.get(id)!, addedAt }))
+      .filter(({ id }) => !existing.some((current) => current.id === id))
+      .map(({ id, addedAt }) => upsertCollectionItem(id, item, addedAt, now));
   });
   await db.batch([
     ...favorites.map((item) => upsertFavorite(item, now)),
     ...collections,
+    ...memberships,
     ...retrieves.map(upsertRetrieve),
   ]);
   return { favorites: favorites.length, retrieves: retrieves.length };
