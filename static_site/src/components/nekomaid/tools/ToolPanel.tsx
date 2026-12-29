@@ -46,7 +46,7 @@ export function ToolPanel({
             alignSelf: { md: "flex-start" },
             "&:hover": { bgcolor: "#9C2C52" },
             bgcolor: "#B93A64",
-            borderRadius: 7,
+            borderRadius: "28px",
             fontWeight: 700,
             minHeight: 50,
             px: 3.5,
@@ -106,7 +106,7 @@ export function ToolPanel({
         component="img"
         src={image}
         sx={{
-          borderRadius: 4,
+          borderRadius: "16px",
           display: { xs: "none", md: "block" },
           width: "100%",
         }}

@@ -2,3 +2,7 @@
 export const isMobileUserAgent = () =>
   typeof navigator !== "undefined" &&
   /iPhone|iPod|Android.+Mobile|Windows Phone|Mobi/i.test(navigator.userAgent);
+
+/** Android 裝置（含平板），可以安裝 APK */
+export const isAndroidUserAgent = () =>
+  typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);

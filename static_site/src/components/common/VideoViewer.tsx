@@ -14,6 +14,10 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import StopIcon from "@mui/icons-material/Stop";
 import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
 import type { ReactNode } from "react";
+import {
+  defaultViewerTone,
+  type ViewerTone,
+} from "@/components/common/viewerTone.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -172,12 +176,17 @@ function formatTime(seconds: number) {
 }
 
 export function VideoViewer({
+  bare = false,
   children,
   title,
+  tone = defaultViewerTone,
   videos,
 }: {
+  /** 由外層提供外框時使用：不畫外框，手機上看圖區的高度跟著影片走 */
+  bare?: boolean;
   children?: ReactNode;
   title: string;
+  tone?: ViewerTone;
   videos: VideoViewerSource[];
 }) {
   const { t } = useTranslation();
@@ -278,6 +287,7 @@ export function VideoViewer({
         minWidth: 0,
         overflow: "hidden",
         p: { xs: 1.5, md: 2 },
+        ...(bare && { bgcolor: "transparent", border: 0, p: 0 }),
       }}
     >
       <Stack spacing={1.5}>
@@ -292,13 +302,18 @@ export function VideoViewer({
           <Box
             sx={{
               alignItems: "center",
-              bgcolor: "#0f172a",
+              bgcolor: tone.stage,
               borderRadius: 1.5,
+              boxSizing: bare ? "border-box" : undefined,
               display: "flex",
               flexDirection: "column",
               gap: 1,
               justifyContent: "center",
-              minHeight: isEmbedded ? 0 : "min(76vh, 860px)",
+              minHeight: isEmbedded
+                ? 0
+                : bare
+                  ? { xs: 240, md: "min(76vh, 860px)" }
+                  : "min(76vh, 860px)",
               p: isEmbedded ? 0 : { xs: 1, md: 2 },
               position: "relative",
               width: "100%",
