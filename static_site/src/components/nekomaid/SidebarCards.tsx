@@ -9,9 +9,10 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { nekomaidUserscriptUrl } from "@/helpers/nekomaid.ts";
+import { Link as RouterLink } from "react-router-dom";
+import { nekomaidToolsPath } from "@/helpers/nekomaid.ts";
 
-export function UserscriptPromotionCard() {
+export function ToolsPromotionCard() {
   return (
     <Paper
       variant="outlined"
@@ -26,21 +27,19 @@ export function UserscriptPromotionCard() {
       <Stack spacing={1.5}>
         <Box>
           <Typography fontWeight={900} variant="h6">
-            安裝抓圖 userscript
+            安裝抓圖工具
           </Typography>
           <Typography color="text.secondary" variant="body2">
-            在 Pixiv、Niconico 靜畫與 TINAMI
-            頁面加入抓圖入口，減少手動複製作品資訊。
+            手機用 Android App，電腦用瀏覽器 userscript，在 Pixiv、Niconico
+            靜畫與 TINAMI 看到喜歡的作品就能直接抓圖。
           </Typography>
         </Box>
         <Button
-          component="a"
-          href={nekomaidUserscriptUrl}
-          target="_blank"
-          rel="noreferrer"
+          component={RouterLink}
+          to={nekomaidToolsPath()}
           variant="contained"
         >
-          查看 userscript
+          查看抓圖工具
         </Button>
       </Stack>
     </Paper>

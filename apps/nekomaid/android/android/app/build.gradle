@@ -27,13 +27,13 @@ android {
     }
     buildTypes {
         debug {
-            // 測試版用不同的 applicationId，之後可以跟正式版同時安裝
+            // 測試版用不同的 applicationId，可以跟正式版同時安裝
             applicationIdSuffix ".debug"
             versionNameSuffix "-debug"
         }
         release {
-            minifyEnabled true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // 不做 R8 縮減：畫面都在網頁裡，省不了多少；正式版也才會跟模擬器測過的測試版是同一份程式
+            minifyEnabled false
         }
     }
 }

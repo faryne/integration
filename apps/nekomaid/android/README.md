@@ -31,3 +31,24 @@ App 內的 origin 是 `https://localhost`，已列在 `config/cors.go`。
 原生外掛的測試（`android/app/src/androidTest`）在同一個 workflow 用模擬器跑；本機接上裝置後用 `./gradlew connectedDebugAndroidTest`。
 
 版本號只改 `package.json` 的 `version`。
+
+## 正式發佈
+
+正式版的 applicationId 是 `tw.maid.neko`，不上 Google Play，APK 放在 GitHub Releases。
+App 與網站從 `GET /api/nekomaid/app/latest` 取得最新版本（後端快取 10 分鐘）。
+
+第一次發佈前，在自己的電腦執行一次（需要 JDK 與登入過的 `gh`）：
+
+```sh
+scripts/create-signing-key.sh
+```
+
+金鑰存在 `~/nekomaid-android-signing`，同時寫進 repo secrets。**這個資料夾一定要另外備份**：遺失後無法再發佈更新，使用者只能移除重裝，收藏也會一起刪掉。
+印出來的 SHA-256 指紋要拿到 [Android Developer Console](https://developer.android.com/developer-verification/guides/android-developer-console) 登記套件名稱。
+
+每次發佈：
+
+1. 改 `package.json` 的 `version`（minor 與 patch 都不能超過 99），把這一版的更新內容寫進 `RELEASE_NOTES.md`，合併到 main。
+2. 在 main 上推 tag：`git tag nekomaid-android-v1.0.0 && git push origin nekomaid-android-v1.0.0`。
+
+workflow 會在模擬器測試通過後簽章並建立 Release。

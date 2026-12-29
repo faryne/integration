@@ -38,6 +38,12 @@ export function nekomaidPath(path = "") {
   return `${isNekomaidSite() ? "" : "/nekomaid"}${normalizedPath}` || "/";
 }
 
+export type NekomaidTool = "app" | "userscript";
+
+/** 抓圖工具頁；不指定 tab 時由頁面依裝置決定 */
+export const nekomaidToolsPath = (tool?: NekomaidTool) =>
+  nekomaidPath(tool ? `tools/${tool}` : "tools");
+
 export function itemSite(item: NekomaidArtwork) {
   return String(item.site ?? item.from ?? "");
 }

@@ -54,6 +54,9 @@ func Nekomaid(app *fiber.App) {
 	// 標籤 autocomplete：同樣要在 /:site/:authorId 之前
 	g.Get("/tags/suggest", nekomaid.SuggestTags)
 
+	// Android 版的最新版本（App 檢查更新、網站下載頁）：同樣要在 /:site/:authorId 之前
+	g.Get("/app/latest", nekomaid.LatestAppRelease)
+
 	// 原本在 route/opendata.go 底下的 /opendata/nekomaid 搜尋與作品詳情路由，
 	// 併入這裡並統一路徑為 /nekomaid/...。
 	g.Get("", nekomaid.Search)

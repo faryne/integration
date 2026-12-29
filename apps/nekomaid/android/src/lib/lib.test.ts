@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 
+import { releaseNoteItems } from "@/helpers/nekomaidAppRelease.ts";
 import { parseNekomaidTargetUrl } from "@/helpers/nekomaidForbidden.ts";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
 import { formatCacheSize } from "@app/lib/imageCache.ts";
@@ -13,6 +14,7 @@ import {
   filtersToSearch,
   toSearchRequest,
 } from "@app/lib/searchFilters.ts";
+import { isNewerVersion } from "@app/lib/update.ts";
 
 const artwork = (id: string, width: number, height: number) =>
   ({
@@ -155,4 +157,18 @@ test("快取用量", () => {
   expect(formatCacheSize(4096)).toBe("目前沒有快取");
   expect(formatCacheSize(2.54 * 1024 ** 2)).toBe("目前使用 2.5 MB");
   expect(formatCacheSize(128.4 * 1024 ** 2)).toBe("目前使用 128 MB");
+});
+
+test("版本用數字比較，只有較新的才算更新", () => {
+  expect(isNewerVersion("1.10.0", "1.9.3")).toBe(true);
+  expect(isNewerVersion("2.0.0", "1.9.3")).toBe(true);
+  expect(isNewerVersion("1.9.3", "1.9.3")).toBe(false);
+  expect(isNewerVersion("1.9.3", "1.10.0")).toBe(false);
+});
+
+test("更新內容拆成一項一項", () => {
+  expect(releaseNoteItems("- 修正 A\r\n\n- 新增 B-1\n")).toEqual([
+    "修正 A",
+    "新增 B-1",
+  ]);
 });

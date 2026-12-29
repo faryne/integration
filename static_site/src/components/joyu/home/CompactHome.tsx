@@ -2,24 +2,12 @@ import type { ReactNode } from "react";
 import { Box, Stack, Typography, useMediaQuery, useTheme } from "@mui/material";
 
 import { JoyuAdSlot } from "@/components/joyu/promo/JoyuAdSlot.tsx";
+import { visuallyHidden } from "@/helpers/visuallyHidden.ts";
 
 import { BirthdaySection } from "./BirthdaySection.tsx";
 import { NewActressesSection } from "./NewActressesSection.tsx";
 import { NewVideosSection } from "./NewVideosSection.tsx";
 import { TopicsSection } from "./TopicsSection.tsx";
-
-// 只給螢幕閱讀器與搜尋引擎看（畫面上不佔位）
-const visuallyHidden = {
-  border: 0,
-  clip: "rect(0 0 0 0)",
-  height: "1px",
-  margin: "-1px",
-  overflow: "hidden",
-  padding: 0,
-  position: "absolute",
-  whiteSpace: "nowrap",
-  width: "1px",
-} as const;
 
 /**
  * 一屏版首頁：主要區塊不用捲動就看得到（1366×768 筆電、iPhone 可視範圍）。
