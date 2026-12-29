@@ -22,6 +22,10 @@ import { showSnack } from "@app/lib/snack.ts";
 
 const pageSize = 60;
 
+/** 資料改過後，重讀畫面上的收藏 */
+export const reloadLibrary = () =>
+  queryClient.invalidateQueries({ queryKey: ["library"] });
+
 /** 執行寫入，成功後重讀畫面上的收藏；回傳有沒有成功 */
 export async function changeLibrary(write: Promise<unknown>) {
   try {
@@ -30,7 +34,7 @@ export async function changeLibrary(write: Promise<unknown>) {
     showSnack("沒有存成功，請再試一次");
     return false;
   }
-  await queryClient.invalidateQueries({ queryKey: ["library"] });
+  await reloadLibrary();
   return true;
 }
 

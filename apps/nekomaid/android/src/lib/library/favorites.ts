@@ -106,23 +106,38 @@ export function removeFavorite(db: Database, id: ArtworkId, now = Date.now()) {
   );
 }
 
-/** 從列表收藏時還不知道畫師名稱（API 沒有回傳），打開作品時補上 */
-export const fillAuthorName = (
+/**
+ * 打開作品時更新收藏裡存的資料：縮圖換成現在的（舊作品會陸續補上 480 px 版本），
+ * 從列表收藏時還不知道的畫師名稱也補上。回傳有沒有改到
+ */
+export async function refreshFavorite(
   db: Database,
-  id: ArtworkId,
-  authorName: string,
-) =>
-  db.batch([
+  { site, authorId, artworkId, thumb, authorName }: Favorite,
+) {
+  const where = `site = ? AND author_id = ? AND artwork_id = ? AND deleted_at IS NULL`;
+  const key = [site, authorId, artworkId] as const;
+  const [saved] = await db.query<{ thumb: string | null; authorName: string }>(
+    `SELECT thumb, author_name AS authorName FROM favorites WHERE ${where}`,
+    ...key,
+  );
+  if (!saved) return false;
+  const next = {
+    thumb: thumb ?? saved.thumb,
+    authorName: saved.authorName || authorName,
+  };
+  if (next.thumb === saved.thumb && next.authorName === saved.authorName)
+    return false;
+  await db.batch([
     [
-      `UPDATE favorites SET author_name = ?, updated_at = ?
-       WHERE site = ? AND author_id = ? AND artwork_id = ? AND author_name = ''`,
-      authorName,
+      `UPDATE favorites SET thumb = ?, author_name = ?, updated_at = ? WHERE ${where}`,
+      next.thumb,
+      next.authorName,
       Date.now(),
-      id.site,
-      id.authorId,
-      id.artworkId,
+      ...key,
     ],
   ]);
+  return true;
+}
 
 /** 所有收藏的「來源站/畫師/作品」，跟 lib/photo.ts 的 artworkKey 相同；給列表標示用 */
 export async function favoriteKeys(db: Database) {

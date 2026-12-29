@@ -21,10 +21,10 @@ import {
   addFavorite,
   artworkIdOf,
   favoriteKeys,
-  fillAuthorName,
   isFavorite,
   listFavorites,
   newFavorite,
+  refreshFavorite,
   removeFavorite,
 } from "@app/lib/library/favorites.ts";
 import { listRetrieves, upsertRetrieve } from "@app/lib/library/retrieves.ts";
@@ -110,13 +110,21 @@ test("取消收藏時也從收藏集拿掉，重新收藏不會自動回到收�
   expect(await collectionIdsOf(db, idOf("1"))).toEqual([]);
 });
 
-test("從列表收藏時沒有畫師名稱，之後補上，已經有的不會蓋掉", async () => {
+test("打開作品時換成新的縮圖、補上畫師名稱，其他資料不變", async () => {
   await addFavorite(db, newFavorite(artwork("1"), "", 1));
   await add(db, "2", 2);
-  for (const id of ["1", "2"]) await fillAuthorName(db, idOf(id), "新名稱");
-  expect((await list(db)).items.map((item) => item.authorName)).toEqual([
-    "畫師",
-    "新名稱",
+  const opened = (id: string, extra = {}) =>
+    refreshFavorite(db, newFavorite(artwork(id, extra), "新名稱", 9));
+  const thumb_480 = "https://cdn/480.jpg";
+  expect(await opened("1", { thumb_480 })).toBe(true);
+  expect(await opened("1", { thumb_480 })).toBe(false);
+  // 有畫師名稱、縮圖一樣，或這次沒有縮圖時不動
+  expect(await opened("2")).toBe(false);
+  expect(await opened("2", { thumb: undefined })).toBe(false);
+  expect(await opened("3")).toBe(false);
+  expect((await list(db)).items).toMatchObject([
+    { artworkId: "2", authorName: "畫師", thumb: "https://cdn/2.jpg" },
+    { artworkId: "1", authorName: "新名稱", thumb: thumb_480, addedAt: 1 },
   ]);
   expect(await favoriteKeys(db)).toEqual(new Set(["pixiv/9/1", "pixiv/9/2"]));
 });
