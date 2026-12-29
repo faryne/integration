@@ -4,9 +4,11 @@ import {
   addFavorite,
   artworkIdOf,
   isFavorite,
+  type Favorite,
   newFavorite,
+  refreshFavorite,
 } from "@app/lib/library/favorites.ts";
-import { changeLibrary } from "@app/lib/library/useLibrary.ts";
+import { changeLibrary, reloadLibrary } from "@app/lib/library/useLibrary.ts";
 import { showSnack } from "@app/lib/snack.ts";
 import { createStore } from "@app/lib/store.ts";
 
@@ -36,4 +38,10 @@ export async function pressFavorite(artwork: NekomaidArtwork, authorName = "") {
       label: "加入收藏集",
       onClick: () => openCollectionSheet(artwork),
     });
+}
+
+/** 打開收藏過的作品時，更新存在手機裡的縮圖與畫師名稱；失敗也沒關係，下次打開再試 */
+export async function updateSavedFavorite(item: Favorite) {
+  const changed = await refreshFavorite(database, item).catch(() => false);
+  if (changed) await reloadLibrary();
 }
