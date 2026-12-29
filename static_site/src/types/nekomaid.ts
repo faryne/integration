@@ -34,6 +34,8 @@ export interface NekomaidArtwork {
   title: string;
   tags: string[];
   thumb?: string;
+  /** 寬 480 px 的縮圖；舊作品補做完之前沒有這個欄位 */
+  thumb_480?: string;
   photos: NekomaidPhoto[];
   photos_cnt?: number;
   gif?: boolean | number;

@@ -24,6 +24,7 @@ func TestBuildArtworkIndexDocument(t *testing.T) {
 			Title:      "title",
 			Tags:       []string{"tag-a", "tag-b"},
 			Thumb:      "https://example.com/thumb.png",
+			Thumb480:   "https://example.com/thumb480.jpg",
 			IsAnimated: 1,
 			Photos: []nekomaid.ArtworkPhoto{
 				{Width: 400, Height: 200, Url: "https://example.com/1.webm"},
@@ -40,6 +41,9 @@ func TestBuildArtworkIndexDocument(t *testing.T) {
 	}
 	if doc.PublishedDt != createdAt.Unix() {
 		t.Fatalf("published_dt = %d, want %d", doc.PublishedDt, createdAt.Unix())
+	}
+	if doc.Thumb480 != "https://example.com/thumb480.jpg" {
+		t.Fatalf("thumb_480 = %q", doc.Thumb480)
 	}
 	if doc.PhotosCnt != 1 || len(doc.Photos) != 1 {
 		t.Fatalf("photos count mismatch: %+v", doc.Photos)

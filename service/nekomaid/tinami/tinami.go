@@ -81,14 +81,14 @@ func (i *instance) parseGetArtwork(id string, response *Response) (*nekomaid.Art
 	}
 
 	var photos []nekomaid.ArtworkPhoto
-	var thumb string
+	var thumbs nm.ArtworkThumbs
 
 	if response.Content.Type == "illust" {
 		p, t, err := i.getImageUpload(o.AuthorId, o.ArtworkId, response.Content.Image.Url, 0)
 		if err != nil {
 			return nil, err
 		}
-		thumb = t
+		thumbs = t
 		photos = append(photos, p)
 	} else {
 		for idx, img := range response.Content.Images.Items {
@@ -97,7 +97,7 @@ func (i *instance) parseGetArtwork(id string, response *Response) (*nekomaid.Art
 				return nil, err
 			}
 			if idx == 0 {
-				thumb = t
+				thumbs = t
 			}
 			photos = append(photos, p)
 		}
@@ -112,7 +112,8 @@ func (i *instance) parseGetArtwork(id string, response *Response) (*nekomaid.Art
 		Author:      response.Content.Creator.Name,
 		Photos:      photos,
 		Tags:        response.Content.Tags.Items,
-		Thumb:       thumb,
+		Thumb:       thumbs.Thumb,
+		Thumb480:    thumbs.Thumb480,
 		PreviewUrl:  fmt.Sprintf(nm.PreviewUrlPattern, enum.NekomaidSiteTinami, o.AuthorId, o.ArtworkId),
 		Description: response.Content.Description,
 	}
@@ -120,10 +121,10 @@ func (i *instance) parseGetArtwork(id string, response *Response) (*nekomaid.Art
 	return o, nil
 }
 
-func (i *instance) getImageUpload(authorId, artworkId string, u string, idx int) (nekomaid.ArtworkPhoto, string, error) {
+func (i *instance) getImageUpload(authorId, artworkId string, u string, idx int) (nekomaid.ArtworkPhoto, nm.ArtworkThumbs, error) {
 	resp, err := http.Get(u)
 	if err != nil {
-		return nekomaid.ArtworkPhoto{}, "", err
+		return nekomaid.ArtworkPhoto{}, nm.ArtworkThumbs{}, err
 	}
 	defer resp.Body.Close()
 

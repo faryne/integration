@@ -198,7 +198,7 @@ func esRequest(es *elasticsearch.Client, body any, send func(io.Reader) (*esapi.
 	if resp.IsError() {
 		defer resp.Body.Close()
 		detail, _ := io.ReadAll(resp.Body)
-		return nil, fmt.Errorf("nekomaid takedown elasticsearch request failed: status=%s body=%s", resp.Status(), detail)
+		return nil, fmt.Errorf("nekomaid elasticsearch request failed: status=%s body=%s", resp.Status(), detail)
 	}
 	return resp, nil
 }

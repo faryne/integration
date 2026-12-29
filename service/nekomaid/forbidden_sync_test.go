@@ -55,16 +55,20 @@ func TestArtworkObjectKeys(t *testing.T) {
 		{Url: "http://cdn-pixiv.maid.tw/pixiv/1/2_abc_p1.jpg"},
 		// ugoira：Original 是本站的 zip
 		{Filename: "ugoira/pixiv/2/2_def.webm", Original: "https://pcdn2.ha2.tw/ugoira/pixiv/2/2_def.zip"},
+		// 舊網域的檔案也在同一個 bucket
+		{Url: "http://cdn-pixiv.lolita.tw/3_ghi.jpg"},
 		// 外站網址不能刪
 		{Url: "https://example.com/pixiv/1/x.jpg"},
 	}
-	got := artworkObjectKeys(photos, "https://pcdn1.ha2.tw/thumb/pixiv/1/2_abc_thumb.jpg")
+	got := artworkObjectKeys(photos, "https://pcdn1.ha2.tw/thumb/pixiv/1/2_abc_thumb.jpg", "https://pcdn1.ha2.tw/thumb/pixiv/1/2_abc_thumb480.jpg")
 	want := []string{
 		"pixiv/1/2_abc.jpg",
 		"pixiv/1/2_abc_p1.jpg",
 		"ugoira/pixiv/2/2_def.webm",
 		"ugoira/pixiv/2/2_def.zip",
+		"3_ghi.jpg",
 		"thumb/pixiv/1/2_abc_thumb.jpg",
+		"thumb/pixiv/1/2_abc_thumb480.jpg",
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("keys = %v, want %v", got, want)

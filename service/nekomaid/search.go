@@ -35,6 +35,7 @@ var f = func(input nekomaid.ArtworkSearchResult) nekomaid.ArtworkSearchClearRow 
 		Title:        input.Title,
 		Type:         input.Type,
 		Thumb:        input.Thumb,
+		Thumb480:     input.Thumb480,
 		Gif:          input.Gif == 1,
 		IsAnimated:   input.Gif == 1 || input.Type == "ugoira",
 		PhotosCnt:    input.PhotosCnt,

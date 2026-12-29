@@ -399,14 +399,14 @@ func (i *instance) parseGetArtwork(result *Response) (*nekomaid.ArtworkMain, err
 	}
 
 	var photos []nekomaid.ArtworkPhoto
-	var thumb string
+	var thumbs nm.ArtworkThumbs
 
 	if o.IsAnimated {
 		p, t, err := i.getUgoiraUpload(o.ArtworkId)
 		if err != nil {
 			return nil, err
 		}
-		thumb = t
+		thumbs = t
 		photos = append(photos, p)
 	} else if result.Illust.PageCount > 1 {
 		for idx, page := range result.Illust.MetaPages {
@@ -415,7 +415,7 @@ func (i *instance) parseGetArtwork(result *Response) (*nekomaid.ArtworkMain, err
 				return nil, err
 			}
 			if idx == 0 {
-				thumb = t
+				thumbs = t
 			}
 			photos = append(photos, p)
 		}
@@ -424,7 +424,7 @@ func (i *instance) parseGetArtwork(result *Response) (*nekomaid.ArtworkMain, err
 		if err != nil {
 			return nil, err
 		}
-		thumb = t
+		thumbs = t
 		photos = append(photos, p)
 	}
 
@@ -437,7 +437,8 @@ func (i *instance) parseGetArtwork(result *Response) (*nekomaid.ArtworkMain, err
 		Author:     result.Illust.User.Name,
 		Photos:     photos,
 		Tags:       tags,
-		Thumb:      thumb,
+		Thumb:      thumbs.Thumb,
+		Thumb480:   thumbs.Thumb480,
 		IsAnimated: map[bool]int{true: 1, false: 0}[o.IsAnimated],
 		PreviewUrl: fmt.Sprintf(nm.PreviewUrlPattern, enum.NekomaidSitePixiv, o.AuthorId, o.ArtworkId),
 	}
@@ -445,37 +446,37 @@ func (i *instance) parseGetArtwork(result *Response) (*nekomaid.ArtworkMain, err
 	return o, nil
 }
 
-func (i *instance) getImageUpload(authorId, artworkId string, u string, idx int) (nekomaid.ArtworkPhoto, string, error) {
+func (i *instance) getImageUpload(authorId, artworkId string, u string, idx int) (nekomaid.ArtworkPhoto, nm.ArtworkThumbs, error) {
 	req, _ := http.NewRequest(http.MethodGet, u, nil)
 	req.Header.Add("Referer", fmt.Sprintf(RefererUrl, artworkId))
 	req.Header.Add("User-Agent", "PixivAndroidApp/5.0.64 (Android 6.0)")
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nekomaid.ArtworkPhoto{}, "", err
+		return nekomaid.ArtworkPhoto{}, nm.ArtworkThumbs{}, err
 	}
 	defer resp.Body.Close()
 
 	return nm.UploadImage(enum.NekomaidSitePixiv, authorId, artworkId, resp, idx)
 }
 
-func (i *instance) getUgoiraUpload(artworkId string) (nekomaid.ArtworkPhoto, string, error) {
+func (i *instance) getUgoiraUpload(artworkId string) (nekomaid.ArtworkPhoto, nm.ArtworkThumbs, error) {
 	metadata, err := i.getUgoiraMetadata(artworkId)
 	if err != nil {
-		return nekomaid.ArtworkPhoto{}, "", err
+		return nekomaid.ArtworkPhoto{}, nm.ArtworkThumbs{}, err
 	}
 	if metadata.UgoiraMetadata.ZipUrls.Medium == "" {
-		return nekomaid.ArtworkPhoto{}, "", fmt.Errorf("pixiv ugoira metadata has no zip url: artwork_id=%s", artworkId)
+		return nekomaid.ArtworkPhoto{}, nm.ArtworkThumbs{}, fmt.Errorf("pixiv ugoira metadata has no zip url: artwork_id=%s", artworkId)
 	}
 
 	zipData, err := i.downloadPixivAsset(metadata.UgoiraMetadata.ZipUrls.Medium)
 	if err != nil {
-		return nekomaid.ArtworkPhoto{}, "", err
+		return nekomaid.ArtworkPhoto{}, nm.ArtworkThumbs{}, err
 	}
 
 	webmData, preview, duration, err := buildUgoiraWebM(zipData, metadata.UgoiraMetadata.Frames)
 	if err != nil {
-		return nekomaid.ArtworkPhoto{}, "", err
+		return nekomaid.ArtworkPhoto{}, nm.ArtworkThumbs{}, err
 	}
 
 	return nm.UploadUgoira(enum.NekomaidSitePixiv, artworkId, webmData, zipData, preview, metadata.UgoiraMetadata.ZipUrls.Medium, duration)

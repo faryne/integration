@@ -87,6 +87,8 @@ type envConfig struct {
 	NekomaidTinamiKey string `env:"NEKOMAID_TINAMI_KEY"`
 	NekomaidS3Key     string `env:"NEKOMAID_S3_KEY"`
 	NekomaidS3Secret  string `env:"NEKOMAID_S3_SECRET"`
+	// NekomaidThumb480DailyLimit 舊作品每天最多補做幾件 480 縮圖；0 代表暫停。補完後可連同排程一起移除
+	NekomaidThumb480DailyLimit int `env:"NEKOMAID_THUMB480_DAILY_LIMIT,default=2000"`
 	// NekomaidIPHashSecret 版權申告查詢網址 /copyright-claim/:hash 的 IP 雜湊鑰匙（HMAC-SHA256）；
 	// 不能留空：IPv4 只有 43 億種，沒有鑰匙的雜湊可以被暴力反推回 IP。換鑰匙會讓既有的查詢網址全部失效。
 	NekomaidIPHashSecret string `env:"NEKOMAID_IP_HASH_SECRET"`
