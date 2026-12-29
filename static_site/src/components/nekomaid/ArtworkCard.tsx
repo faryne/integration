@@ -2,11 +2,13 @@ import { Box, Chip, Paper, Stack, Typography } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { Link as RouterLink } from "react-router-dom";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
+import { nekomaidSurface } from "@/components/nekomaid/nekomaidTheme.ts";
 import { FavoriteHeart } from "@/components/nekomaid/account/FavoriteButtons.tsx";
 import {
   artworkPath,
   artworkPhotoCount,
   isAnimatedArtwork,
+  isNekomaidSite,
   isR18Artwork,
   itemSite,
   siteLabels,
@@ -28,6 +30,7 @@ export function ArtworkCard({
   const isR18 = !r18Confirmed && (forceBlur || isR18Artwork(item));
   const isAnimated = isAnimatedArtwork(item);
   const photoCount = artworkPhotoCount(item);
+  const themed = isNekomaidSite();
 
   return (
     <Paper
@@ -52,7 +55,7 @@ export function ArtworkCard({
       <Box
         sx={{
           alignItems: "center",
-          bgcolor: "#f3f4f6",
+          bgcolor: themed ? nekomaidSurface.well : "#f3f4f6",
           display: "flex",
           justifyContent: "center",
           minHeight: 174,
@@ -80,6 +83,15 @@ export function ArtworkCard({
               overflow: "hidden",
               p: 0.5,
               position: "relative",
+              // neko.maid.tw 不加白框與陰影，直接把圖片切成圓角
+              ...(themed && {
+                bgcolor: "transparent",
+                borderRadius: "14px",
+                boxShadow: "none",
+                minHeight: 0,
+                minWidth: 0,
+                p: 0,
+              }),
             }}
           >
             <Box

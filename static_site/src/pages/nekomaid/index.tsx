@@ -2,17 +2,12 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   Grid,
-  Link,
-  Paper,
   Skeleton,
-  Snackbar,
   Stack,
   Typography,
+  useMediaQuery,
 } from "@mui/material";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
-import ShareIcon from "@mui/icons-material/Share";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Link as RouterLink,
@@ -33,28 +28,32 @@ import { ImageViewer } from "@/components/common/ImageViewer.tsx";
 import { EsCursorPagination } from "@/components/common/EsCursorPagination.tsx";
 import { isVideoMedia, VideoViewer } from "@/components/common/VideoViewer.tsx";
 import { CollapsibleRelatedTags } from "@/components/nekomaid/CollapsibleRelatedTags.tsx";
-import { CompactRecommendations } from "@/components/nekomaid/CompactRecommendations.tsx";
 import {
-  FavoriteArtworkButton,
-  FavoriteTagChip,
+  AppBanner,
+  AppPromotionCard,
+} from "@/components/nekomaid/AppPromotion.tsx";
+import { ArtworkInfoPanel } from "@/components/nekomaid/ArtworkInfoPanel.tsx";
+import { ArtworkViewerLayout } from "@/components/nekomaid/ArtworkViewerLayout.tsx";
+import { CollapsibleSearchPanel } from "@/components/nekomaid/CollapsibleSearchPanel.tsx";
+import { RelatedTagRow } from "@/components/nekomaid/RelatedTagRow.tsx";
+import { nekomaidViewerTone } from "@/components/nekomaid/nekomaidTheme.ts";
+import {
   FollowAuthorButton,
   FollowTagButton,
 } from "@/components/nekomaid/account/FavoriteButtons.tsx";
 import { NekomaidBreadcrumb } from "@/components/nekomaid/NekomaidBreadcrumb.tsx";
+import { SearchPanel } from "@/components/nekomaid/SearchPanel.tsx";
 import {
+  activeFilterLabels,
   type NekomaidSearchFormValue,
-  SearchPanel,
-} from "@/components/nekomaid/SearchPanel.tsx";
+} from "@/components/nekomaid/searchForm.ts";
 import {
   PaypalDonateCard,
   ToolsPromotionCard,
 } from "@/components/nekomaid/SidebarCards.tsx";
 import {
-  artworkShareUrl,
   artworkPhotoCount,
-  externalArtworkUrl,
-  externalAuthorUrl,
-  isAnimatedArtwork,
+  isNekomaidSite,
   isR18Artwork,
   itemSite,
   nekomaidPath,
@@ -62,197 +61,12 @@ import {
   setR18ConfirmedCookie,
   useR18Confirmed,
 } from "@/helpers/nekomaid.ts";
+import { isAndroidUserAgent, isMobileUserAgent } from "@/helpers/device.ts";
+import { imageMetadataLines } from "@/helpers/nekomaidPhoto.ts";
 import { useNekomaidImageRetry } from "@/helpers/nekomaidImageRetry.ts";
-import { shareUrl } from "@/helpers/share.ts";
 import { useTitle } from "@/helpers/title.tsx";
 import { ErrorPage } from "@/pages/ErrorPage.tsx";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
-import type { NekomaidPhoto } from "@/types/nekomaid.ts";
-
-function formatFileSize(size?: number) {
-  if (!size || size <= 0) {
-    return "";
-  }
-  if (size >= 1024 * 1024) {
-    return `${(size / 1024 / 1024).toFixed(2)} MB`;
-  }
-  if (size >= 1024) {
-    return `${(size / 1024).toFixed(1)} KB`;
-  }
-  return `${size} B`;
-}
-
-function imageMetadataLines(photo: NekomaidPhoto) {
-  const dimensions =
-    photo.width && photo.height
-      ? `${Math.round(photo.width)} x ${Math.round(photo.height)} px`
-      : "";
-  const fileSize = formatFileSize(photo.size);
-  return [dimensions, fileSize].filter(Boolean);
-}
-
-function ArtworkInfoPanel({
-  artwork,
-  authorName,
-  recommendations,
-  forceRecommendationBlur,
-}: {
-  artwork: NekomaidArtwork;
-  authorName: string;
-  recommendations: NekomaidArtwork[];
-  forceRecommendationBlur: boolean;
-}) {
-  const title = artwork.title || "未命名作品";
-  const [shareNotice, setShareNotice] = useState("");
-
-  const handleShare = async () => {
-    const result = await shareUrl({
-      title: `${title} | 難以名狀的抓圖器`,
-      url: artworkShareUrl(artwork),
-    });
-    if (result === "copied") {
-      setShareNotice("分享連結已複製");
-    } else if (result === "failed") {
-      setShareNotice("無法分享連結");
-    }
-  };
-
-  return (
-    <Paper
-      variant="outlined"
-      sx={{
-        backdropFilter: "blur(18px)",
-        bgcolor: "rgba(255, 255, 255, 0.92)",
-        borderRadius: 2,
-        boxShadow: "0 18px 60px rgba(15, 23, 42, 0.24)",
-        maxHeight: { xs: "58vh", md: "min(68vh, 720px)" },
-        overflow: "auto",
-        p: { xs: 2, md: 2.5 },
-      }}
-    >
-      <Stack spacing={2}>
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          <Chip label={siteLabels[itemSite(artwork)] ?? itemSite(artwork)} />
-          {isR18Artwork(artwork) && (
-            <Chip color="error" label="R18" variant="outlined" />
-          )}
-          {artworkPhotoCount(artwork) > 1 && (
-            <Chip
-              label={`漫畫（共${artworkPhotoCount(artwork)}張）`}
-              variant="outlined"
-            />
-          )}
-          {isAnimatedArtwork(artwork) && (
-            <Chip color="secondary" label="動圖" variant="outlined" />
-          )}
-        </Stack>
-
-        <Box>
-          <Typography
-            component="h2"
-            fontWeight={950}
-            sx={{
-              fontSize: { xs: "1.65rem", md: "2.25rem" },
-              lineHeight: 1.15,
-            }}
-          >
-            {title}
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 1 }} variant="subtitle1">
-            by{" "}
-            <Link
-              component={RouterLink}
-              to={nekomaidPath(`${itemSite(artwork)}/${artwork.author_id}`)}
-              underline="hover"
-              sx={{ fontWeight: 800 }}
-            >
-              {authorName}
-            </Link>
-            <Box component="span" sx={{ mx: 0.75 }}>
-              /
-            </Box>
-            <Box component="span">作者 ID：{artwork.author_id}</Box>
-          </Typography>
-        </Box>
-
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          {externalArtworkUrl(artwork) && (
-            <Button
-              component="a"
-              href={externalArtworkUrl(artwork)}
-              target="_blank"
-              rel="noreferrer"
-              startIcon={<OpenInNewIcon />}
-              variant="contained"
-            >
-              圖片原始頁
-            </Button>
-          )}
-          {externalAuthorUrl(artwork) && (
-            <Button
-              component="a"
-              href={externalAuthorUrl(artwork)}
-              target="_blank"
-              rel="noreferrer"
-              variant="outlined"
-            >
-              畫師頁面
-            </Button>
-          )}
-          <Button
-            component={RouterLink}
-            to={nekomaidPath(`${itemSite(artwork)}/${artwork.author_id}`)}
-            variant="outlined"
-          >
-            同畫師作品
-          </Button>
-          <Button
-            onClick={handleShare}
-            startIcon={<ShareIcon />}
-            variant="outlined"
-          >
-            分享
-          </Button>
-        </Stack>
-
-        {/* 收藏作品、追蹤畫師（只在 neko.maid.tw 顯示） */}
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          <FavoriteArtworkButton
-            artworkId={artwork.artwork_id}
-            authorId={String(artwork.author_id)}
-            site={itemSite(artwork)}
-          />
-          <FollowAuthorButton
-            authorId={String(artwork.author_id)}
-            site={itemSite(artwork)}
-          />
-        </Stack>
-
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          {/* 標籤：點了連到標籤搜尋，右邊小愛心收藏標籤（只在 neko.maid.tw 有愛心） */}
-          {artwork.tags?.map((tag) => (
-            <FavoriteTagChip
-              key={tag}
-              tag={tag}
-              to={nekomaidPath(`?tag=${encodeURIComponent(tag)}`)}
-            />
-          ))}
-        </Stack>
-
-        <CompactRecommendations
-          items={recommendations}
-          forceBlur={forceRecommendationBlur}
-        />
-      </Stack>
-      <Snackbar
-        autoHideDuration={2400}
-        message={shareNotice}
-        onClose={() => setShareNotice("")}
-        open={Boolean(shareNotice)}
-      />
-    </Paper>
-  );
-}
 
 function DetailContent({
   artwork,
@@ -271,6 +85,8 @@ function DetailContent({
   initialPhotoIndex?: number;
   onPhotoIndexChange?: (index: number) => void;
 }) {
+  // neko.maid.tw：資訊直接放在圖片旁邊（窄畫面在下方），不用按鈕打開、也不蓋住圖
+  const side = isNekomaidSite();
   const viewerAnchorRef = useRef<HTMLDivElement | null>(null);
   const photos = artwork.photos ?? [];
   const hasVideo = photos.some(isVideoMedia);
@@ -279,18 +95,41 @@ function DetailContent({
     : photos.map((photo) => ({
         ...photo,
         description: photo.description,
-        metadataLines: imageMetadataLines(photo),
+        metadataLines: side ? undefined : imageMetadataLines(photo),
       }));
   const viewerTitle = artwork.title || "未命名作品";
   const infoPanel = (
-    <Box sx={{ maxWidth: { xs: "100%", md: 520, xl: 620 } }}>
-      <ArtworkInfoPanel
-        artwork={artwork}
-        authorName={authorName}
-        recommendations={recommendations}
-        forceRecommendationBlur={forceRecommendationBlur}
-      />
-    </Box>
+    <ArtworkInfoPanel
+      artwork={artwork}
+      authorName={authorName}
+      recommendations={recommendations}
+      forceRecommendationBlur={forceRecommendationBlur}
+      placement={side ? "side" : "overlay"}
+      photo={hasVideo ? undefined : photos[initialPhotoIndex ?? 0]}
+    />
+  );
+  const overlayInfo = side ? undefined : (
+    <Box sx={{ maxWidth: { xs: "100%", md: 520, xl: 620 } }}>{infoPanel}</Box>
+  );
+  const viewerProps = {
+    bare: side,
+    title: viewerTitle,
+    tone: side ? nekomaidViewerTone : undefined,
+  };
+  const viewer = hasVideo ? (
+    <VideoViewer {...viewerProps} videos={photos}>
+      {overlayInfo}
+    </VideoViewer>
+  ) : (
+    <ImageViewer
+      {...viewerProps}
+      initialIndex={initialPhotoIndex}
+      onImageError={onImageError}
+      onIndexChange={onPhotoIndexChange}
+      photos={imagePhotos}
+    >
+      {overlayInfo}
+    </ImageViewer>
   );
   const viewerKey = `${itemSite(artwork)}-${artwork.author_id}-${artwork.artwork_id}`;
 
@@ -298,7 +137,8 @@ function DetailContent({
     const frame = window.requestAnimationFrame(() => {
       viewerAnchorRef.current?.scrollIntoView({
         behavior: "smooth",
-        block: "center",
+        // 資訊接在圖片下面時整塊會比畫面高，置中會捲過圖片
+        block: side ? "start" : "center",
       });
     });
 
@@ -320,20 +160,10 @@ function DetailContent({
         ref={viewerAnchorRef}
         sx={{ scrollMarginBlock: "24px" }}
       >
-        {hasVideo ? (
-          <VideoViewer videos={photos} title={viewerTitle}>
-            {infoPanel}
-          </VideoViewer>
+        {side ? (
+          <ArtworkViewerLayout info={infoPanel}>{viewer}</ArtworkViewerLayout>
         ) : (
-          <ImageViewer
-            initialIndex={initialPhotoIndex}
-            onImageError={onImageError}
-            onIndexChange={onPhotoIndexChange}
-            photos={imagePhotos}
-            title={viewerTitle}
-          >
-            {infoPanel}
-          </ImageViewer>
+          viewer
         )}
       </Box>
     </Stack>
@@ -445,6 +275,19 @@ function DetailPage({
   );
 }
 
+// 手機：上一頁、下一頁放同一排，筆數放下面
+const compactPaginationSx = {
+  display: { xs: "grid", sm: "flex" },
+  gap: 1,
+  gridTemplateColumns: "auto auto",
+  justifyContent: "center",
+  textAlign: "center",
+  // Stack 的 spacing 會替每個項目加外距，這裡改用 gap
+  "&& > *": { m: 0 },
+  "& > button": { gridRow: 1 },
+  "& > p": { gridColumn: "1 / -1" },
+};
+
 function ListPage({
   routeSite,
   routeAuthorId,
@@ -490,6 +333,19 @@ function ListPage({
 
   useTitle("難以名狀的抓圖器", { path: nekomaidPath() });
 
+  // 側邊欄排到結果下面的寬度：搜尋條件改放最上面、可以收合
+  // 查詢條件寫成字串：faryne.dev/nekomaid 沒有主題，用函式取斷點會拿到 null
+  const wide = useMediaQuery("(min-width:1200px)", { noSsr: true });
+  const compact = isNekomaidSite() && !wide;
+  const searchValue = {
+    site: routeSite ? "" : site,
+    tag,
+    rating,
+    type,
+    wallpaper,
+    minWidth,
+  };
+
   const applySearch = (next: NekomaidSearchFormValue) => {
     const params = new URLSearchParams();
     if (next.tag) params.set("tag", next.tag);
@@ -534,22 +390,30 @@ function ListPage({
       <Box sx={{ order: { xs: 2, lg: 1 } }}>
         <Box sx={{ position: { md: "sticky" }, top: 24 }}>
           <Stack spacing={2}>
-            <SearchPanel
-              site={routeSite ? "" : site}
-              tag={tag}
-              rating={rating}
-              type={type}
-              wallpaper={wallpaper}
-              minWidth={minWidth}
-              onSearch={applySearch}
-            />
-            <ToolsPromotionCard />
+            {!compact && (
+              <SearchPanel onSearch={applySearch} value={searchValue} />
+            )}
+            {!isNekomaidSite() ? (
+              <ToolsPromotionCard />
+            ) : (
+              !isMobileUserAgent() &&
+              !isAndroidUserAgent() && <AppPromotionCard />
+            )}
             <PaypalDonateCard />
           </Stack>
         </Box>
       </Box>
       <Box sx={{ minWidth: 0, order: { xs: 1, lg: 2 } }}>
-        <Stack spacing={2.5}>
+        <Stack spacing={compact ? 1.5 : 2.5}>
+          {compact && (
+            <>
+              {isAndroidUserAgent() && <AppBanner />}
+              <CollapsibleSearchPanel
+                onSearch={applySearch}
+                value={searchValue}
+              />
+            </>
+          )}
           {(routeSite || routeAuthorId || author?.nickname) && (
             <NekomaidBreadcrumb
               site={routeSite}
@@ -559,12 +423,13 @@ function ListPage({
           )}
 
           <Stack
-            direction={{ xs: "column", sm: "row" }}
+            direction={compact ? "row" : { xs: "column", sm: "row" }}
+            alignItems={compact ? "center" : undefined}
             justifyContent="space-between"
             spacing={1.5}
           >
             <Box>
-              <Typography fontWeight={900} variant="h5">
+              <Typography fontWeight={900} variant={compact ? "h6" : "h5"}>
                 搜尋結果
               </Typography>
               <Typography color="text.secondary" variant="body2">
@@ -573,24 +438,36 @@ function ListPage({
                   : typeof total === "number"
                     ? `共 ${total.toLocaleString()} 筆資料`
                     : "讀取中"}
+                {compact &&
+                  activeFilterLabels(searchValue).map((label) => ` · ${label}`)}
               </Typography>
             </Box>
-            <Stack direction="row" spacing={1} alignItems="flex-start">
+            <Stack
+              direction="row"
+              spacing={1}
+              alignItems={compact ? "center" : "flex-start"}
+              flexShrink={0}
+            >
               {routeSite && routeAuthorId && (
                 <FollowAuthorButton authorId={routeAuthorId} site={routeSite} />
               )}
               {tag && <FollowTagButton tag={tag} />}
               <Button
                 component={RouterLink}
+                sx={compact ? { px: 1 } : undefined}
                 to={nekomaidPath()}
-                variant="outlined"
+                variant={compact ? "text" : "outlined"}
               >
                 清除條件
               </Button>
             </Stack>
           </Stack>
 
-          <CollapsibleRelatedTags tags={tags} />
+          {compact ? (
+            <RelatedTagRow tags={tags} />
+          ) : (
+            <CollapsibleRelatedTags tags={tags} />
+          )}
 
           {search.isError && (
             <Alert severity="error">搜尋發生錯誤，請稍後再試。</Alert>
@@ -632,6 +509,7 @@ function ListPage({
               to={search.data.to ?? 0}
               total={total}
               perPage={search.data.per_page}
+              sx={compact ? compactPaginationSx : undefined}
               hasPrevious={cursorHistory.length > 0 || !!cursor}
               hasNext={!!search.data.has_next}
               onPrevious={() => {

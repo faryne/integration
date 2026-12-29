@@ -10,6 +10,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
+import { alpha } from "@mui/material/styles";
 import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import ArrowForwardIosIcon from "@mui/icons-material/ArrowForwardIos";
 import CloseIcon from "@mui/icons-material/Close";
@@ -18,6 +19,11 @@ import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
 import type { ReactNode, TouchEvent } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ViewerPager } from "@/components/common/ViewerPager.tsx";
+import {
+  defaultViewerTone,
+  type ViewerTone,
+} from "@/components/common/viewerTone.ts";
 import { ImagePuzzleDialog } from "@/components/common/ImagePuzzleDialog.tsx";
 import {
   SLIDE_DURATION,
@@ -40,6 +46,7 @@ const NEARBY_BEFORE = 1;
 const NEARBY_AFTER = 2;
 
 export function ImageViewer({
+  bare = false,
   children,
   initialIndex = 0,
   onImageError,
@@ -47,7 +54,13 @@ export function ImageViewer({
   photos,
   preload = "all",
   title,
+  tone = defaultViewerTone,
 }: {
+  /**
+   * 由外層提供外框、作品資訊放在看圖區外面時使用：不畫外框、翻頁列改用精簡版，
+   * 手機上看圖區的高度跟著圖片走，不留空白
+   */
+  bare?: boolean;
   children?: ReactNode;
   initialIndex?: number;
   onImageError?: () => void;
@@ -57,7 +70,11 @@ export function ImageViewer({
   // nearby：只預讀目前這張附近幾張，翻到哪載到哪（AV 影片頁預設就停在圖片預覽，避免一進頁面就抓二十幾張大圖）
   preload?: "all" | "nearby";
   title: string;
+  tone?: ViewerTone;
 }) {
+  const stageMinHeight = bare
+    ? { xs: 0, md: "min(76vh, 860px)" }
+    : "min(76vh, 860px)";
   const [currentIndex, setCurrentIndex] = useState(0);
   const [childrenVisible, setChildrenVisible] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -455,6 +472,13 @@ export function ImageViewer({
           minWidth: 0,
           overflow: "hidden",
           p: { xs: 1.5, md: 2 },
+          ...(bare && {
+            bgcolor: "transparent",
+            border: 0,
+            // 選中縮圖的外框光暈會超出一點，不能裁掉
+            overflow: "visible",
+            p: 0,
+          }),
         }}
       >
         <Stack spacing={1.5}>
@@ -462,7 +486,7 @@ export function ImageViewer({
             <Box
               sx={{
                 alignItems: "center",
-                bgcolor: "#0f172a",
+                bgcolor: tone.stage,
                 borderRadius: 1.5,
                 display: "flex",
                 justifyContent: "center",
@@ -535,10 +559,10 @@ export function ImageViewer({
                           appearance: "none",
                           bgcolor: selected ? "#f8fafc" : "#111827",
                           border: "2px solid",
-                          borderColor: selected ? "#f59e0b" : "transparent",
+                          borderColor: selected ? tone.accent : "transparent",
                           borderRadius: 1.25,
                           boxShadow: selected
-                            ? "0 0 0 3px rgba(245, 158, 11, 0.24)"
+                            ? `0 0 0 3px ${alpha(tone.accent, 0.24)}`
                             : "none",
                           cursor: "pointer",
                           flex: "0 0 auto",
@@ -554,7 +578,7 @@ export function ImageViewer({
                             transform: "translateY(-1px)",
                           },
                           "&:focus-visible": {
-                            outline: "3px solid rgba(245, 158, 11, 0.46)",
+                            outline: `3px solid ${alpha(tone.accent, 0.46)}`,
                             outlineOffset: 2,
                           },
                         }}
@@ -602,12 +626,14 @@ export function ImageViewer({
                   ref={imageStageRef}
                   sx={{
                     appearance: "none",
-                    bgcolor: "#0f172a",
+                    bgcolor: tone.stage,
                     border: 0,
                     borderRadius: 1.5,
+                    // 沒有外框幫忙裁切時，內距要算在寬度裡才不會超出去
+                    boxSizing: bare ? "border-box" : undefined,
                     cursor: expanded ? "zoom-out" : "zoom-in",
                     display: "block",
-                    minHeight: "min(76vh, 860px)",
+                    minHeight: stageMinHeight,
                     // 放大檢視要能捲動所以平常是 auto；換頁動畫時圖片會被 translateX 推出舞台外，
                     // 若仍是 auto 會短暫冒出橫向捲軸（連帶整頁高度跳動），動畫期間改成裁切
                     overflow: slideTransition ? "hidden" : "auto",
@@ -623,7 +649,7 @@ export function ImageViewer({
                       flexDirection: "column",
                       gap: 1,
                       justifyContent: "center",
-                      minHeight: "min(76vh, 860px)",
+                      minHeight: stageMinHeight,
                       minWidth: expanded ? "max-content" : 0,
                       mx: expanded ? "auto" : 0,
                       width: expanded ? "max-content" : "100%",
@@ -707,165 +733,173 @@ export function ImageViewer({
                       />
                     </Box>
 
-                    {(isCarousel ||
-                      children ||
-                      currentMetadataLines.length > 0) && (
-                      <Stack
-                        alignItems={{ xs: "stretch", sm: "center" }}
-                        direction={{ xs: "column", sm: "row" }}
-                        justifyContent="space-between"
-                        spacing={1}
-                        sx={{
-                          bgcolor: "rgba(255, 255, 255, 0.06)",
-                          border: "1px solid rgba(255, 255, 255, 0.1)",
-                          borderRadius: 1,
-                          boxSizing: "border-box",
-                          color: "#e5e7eb",
-                          mt: 1,
-                          mx: "auto",
-                          px: { xs: 1.25, md: 1.5 },
-                          py: 1,
-                          width: {
-                            xs: "min(100%, 360px)",
-                            sm: "min(100%, 460px)",
-                            md: "min(100%, 520px)",
-                          },
-                        }}
-                      >
-                        <Stack
-                          direction="row"
-                          spacing={1}
-                          flexWrap="wrap"
-                          useFlexGap
-                          sx={{ minWidth: 0 }}
-                        >
-                          {isCarousel && (
-                            <>
-                              <Tooltip title="上一張">
-                                <span>
-                                  <IconButton
-                                    aria-label="上一張"
-                                    disabled={!canGoPrev}
-                                    onClick={(event) => {
-                                      event.stopPropagation();
-                                      goTo(currentIndex - 1);
-                                    }}
-                                    sx={{
-                                      border:
-                                        "1px solid rgba(248,250,252,0.42)",
-                                      color: "#f8fafc",
-                                    }}
-                                  >
-                                    <ArrowBackIosNewIcon fontSize="small" />
-                                  </IconButton>
-                                </span>
-                              </Tooltip>
-                              <Tooltip title="下一張">
-                                <span>
-                                  <IconButton
-                                    aria-label="下一張"
-                                    disabled={!canGoNext}
-                                    onClick={(event) => {
-                                      event.stopPropagation();
-                                      goTo(currentIndex + 1);
-                                    }}
-                                    sx={{
-                                      border:
-                                        "1px solid rgba(248,250,252,0.42)",
-                                      color: "#f8fafc",
-                                    }}
-                                  >
-                                    <ArrowForwardIosIcon fontSize="small" />
-                                  </IconButton>
-                                </span>
-                              </Tooltip>
-                            </>
-                          )}
-                        </Stack>
+                    {bare && isCarousel && (
+                      <ViewerPager
+                        count={photos.length}
+                        index={currentIndex}
+                        onChange={goTo}
+                      />
+                    )}
+                    {!bare &&
+                      (isCarousel ||
+                        children ||
+                        currentMetadataLines.length > 0) && (
                         <Stack
                           alignItems={{ xs: "stretch", sm: "center" }}
                           direction={{ xs: "column", sm: "row" }}
-                          flexShrink={0}
+                          justifyContent="space-between"
                           spacing={1}
+                          sx={{
+                            bgcolor: "rgba(255, 255, 255, 0.06)",
+                            border: "1px solid rgba(255, 255, 255, 0.1)",
+                            borderRadius: 1,
+                            boxSizing: "border-box",
+                            color: "#e5e7eb",
+                            mt: 1,
+                            mx: "auto",
+                            px: { xs: 1.25, md: 1.5 },
+                            py: 1,
+                            width: {
+                              xs: "min(100%, 360px)",
+                              sm: "min(100%, 460px)",
+                              md: "min(100%, 520px)",
+                            },
+                          }}
                         >
-                          {currentMetadataLines.length > 0 && (
-                            <Stack
-                              spacing={0.25}
-                              sx={{
-                                color: "rgba(248,250,252,0.78)",
-                                minWidth: { sm: 128 },
-                                textAlign: { xs: "left", sm: "right" },
-                              }}
-                            >
-                              {currentMetadataLines.map((line) => (
-                                <Typography
-                                  key={line}
-                                  color="inherit"
-                                  fontWeight={800}
-                                  lineHeight={1.25}
-                                  variant="caption"
-                                >
-                                  {line}
-                                </Typography>
-                              ))}
-                            </Stack>
-                          )}
-                          {children && (
-                            <Tooltip
-                              title={
-                                childrenVisible
-                                  ? "收合作品資訊"
-                                  : "點擊展開作品資訊與相關內容"
-                              }
-                            >
-                              <Button
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  setChildrenVisible((visible) => !visible);
-                                }}
-                                startIcon={
-                                  childrenVisible ? (
-                                    <VisibilityOffOutlinedIcon fontSize="small" />
-                                  ) : (
-                                    <InfoOutlinedIcon fontSize="small" />
-                                  )
-                                }
-                                sx={
-                                  childrenVisible
-                                    ? {
+                          <Stack
+                            direction="row"
+                            spacing={1}
+                            flexWrap="wrap"
+                            useFlexGap
+                            sx={{ minWidth: 0 }}
+                          >
+                            {isCarousel && (
+                              <>
+                                <Tooltip title="上一張">
+                                  <span>
+                                    <IconButton
+                                      aria-label="上一張"
+                                      disabled={!canGoPrev}
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        goTo(currentIndex - 1);
+                                      }}
+                                      sx={{
+                                        border:
+                                          "1px solid rgba(248,250,252,0.42)",
                                         color: "#f8fafc",
-                                        borderColor: "rgba(248,250,252,0.42)",
-                                      }
-                                    : {
-                                        bgcolor: "rgba(245, 158, 11, 0.16)",
-                                        borderColor: "#f59e0b",
-                                        color: "#fbbf24",
-                                        fontWeight: 900,
-                                        "&:hover": {
-                                          bgcolor: "rgba(245, 158, 11, 0.24)",
-                                          borderColor: "#fbbf24",
-                                        },
-                                      }
-                                }
-                                variant="outlined"
+                                      }}
+                                    >
+                                      <ArrowBackIosNewIcon fontSize="small" />
+                                    </IconButton>
+                                  </span>
+                                </Tooltip>
+                                <Tooltip title="下一張">
+                                  <span>
+                                    <IconButton
+                                      aria-label="下一張"
+                                      disabled={!canGoNext}
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        goTo(currentIndex + 1);
+                                      }}
+                                      sx={{
+                                        border:
+                                          "1px solid rgba(248,250,252,0.42)",
+                                        color: "#f8fafc",
+                                      }}
+                                    >
+                                      <ArrowForwardIosIcon fontSize="small" />
+                                    </IconButton>
+                                  </span>
+                                </Tooltip>
+                              </>
+                            )}
+                          </Stack>
+                          <Stack
+                            alignItems={{ xs: "stretch", sm: "center" }}
+                            direction={{ xs: "column", sm: "row" }}
+                            flexShrink={0}
+                            spacing={1}
+                          >
+                            {currentMetadataLines.length > 0 && (
+                              <Stack
+                                spacing={0.25}
+                                sx={{
+                                  color: "rgba(248,250,252,0.78)",
+                                  minWidth: { sm: 128 },
+                                  textAlign: { xs: "left", sm: "right" },
+                                }}
                               >
-                                {childrenVisible ? "隱藏資訊" : "顯示資訊"}
-                              </Button>
-                            </Tooltip>
-                          )}
-                          {isCarousel && (
-                            <Chip
-                              label={`第 ${currentIndex + 1} / ${photos.length} 張`}
-                              sx={{
-                                bgcolor: "rgba(255,255,255,0.1)",
-                                color: "#f8fafc",
-                                fontWeight: 800,
-                              }}
-                            />
-                          )}
+                                {currentMetadataLines.map((line) => (
+                                  <Typography
+                                    key={line}
+                                    color="inherit"
+                                    fontWeight={800}
+                                    lineHeight={1.25}
+                                    variant="caption"
+                                  >
+                                    {line}
+                                  </Typography>
+                                ))}
+                              </Stack>
+                            )}
+                            {children && (
+                              <Tooltip
+                                title={
+                                  childrenVisible
+                                    ? "收合作品資訊"
+                                    : "點擊展開作品資訊與相關內容"
+                                }
+                              >
+                                <Button
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    setChildrenVisible((visible) => !visible);
+                                  }}
+                                  startIcon={
+                                    childrenVisible ? (
+                                      <VisibilityOffOutlinedIcon fontSize="small" />
+                                    ) : (
+                                      <InfoOutlinedIcon fontSize="small" />
+                                    )
+                                  }
+                                  sx={
+                                    childrenVisible
+                                      ? {
+                                          color: "#f8fafc",
+                                          borderColor: "rgba(248,250,252,0.42)",
+                                        }
+                                      : {
+                                          bgcolor: "rgba(245, 158, 11, 0.16)",
+                                          borderColor: "#f59e0b",
+                                          color: "#fbbf24",
+                                          fontWeight: 900,
+                                          "&:hover": {
+                                            bgcolor: "rgba(245, 158, 11, 0.24)",
+                                            borderColor: "#fbbf24",
+                                          },
+                                        }
+                                  }
+                                  variant="outlined"
+                                >
+                                  {childrenVisible ? "隱藏資訊" : "顯示資訊"}
+                                </Button>
+                              </Tooltip>
+                            )}
+                            {isCarousel && (
+                              <Chip
+                                label={`第 ${currentIndex + 1} / ${photos.length} 張`}
+                                sx={{
+                                  bgcolor: "rgba(255,255,255,0.1)",
+                                  color: "#f8fafc",
+                                  fontWeight: 800,
+                                }}
+                              />
+                            )}
+                          </Stack>
                         </Stack>
-                      </Stack>
-                    )}
+                      )}
                   </Box>
                 </Box>
                 {canPlayPuzzle && (
@@ -878,19 +912,19 @@ export function ImageViewer({
                       startIcon={<ExtensionOutlinedIcon fontSize="small" />}
                       sx={{
                         backdropFilter: "blur(10px)",
-                        bgcolor: "rgba(251, 191, 36, 0.18)",
-                        border: "1px solid rgba(251, 191, 36, 0.72)",
+                        bgcolor: alpha(tone.accentText, 0.18),
+                        border: `1px solid ${alpha(tone.accentText, 0.72)}`,
                         borderRadius: 999,
                         bottom: { xs: 12, md: 18 },
                         boxShadow: "0 14px 36px rgba(0, 0, 0, 0.28)",
-                        color: "#fbbf24",
+                        color: tone.accentText,
                         fontWeight: 900,
                         position: "absolute",
                         right: { xs: 12, md: 18 },
                         zIndex: 4,
                         "&:hover": {
-                          bgcolor: "rgba(251, 191, 36, 0.28)",
-                          borderColor: "#fbbf24",
+                          bgcolor: alpha(tone.accentText, 0.28),
+                          borderColor: tone.accentText,
                         },
                       }}
                       variant="outlined"
@@ -949,6 +983,7 @@ export function ImageViewer({
           {currentPhotoReady && (
             <Typography
               color="text.secondary"
+              sx={{ display: bare ? { xs: "none", md: "block" } : undefined }}
               textAlign="center"
               variant="body2"
             >

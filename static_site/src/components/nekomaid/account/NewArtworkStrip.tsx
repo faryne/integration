@@ -6,6 +6,7 @@ import {
   isR18Artwork,
   useR18Confirmed,
 } from "@/helpers/nekomaid.ts";
+import { nekomaidSurface } from "@/components/nekomaid/nekomaidTheme.ts";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
 
 /**
@@ -41,7 +42,7 @@ export function NewArtworkStrip({ artworks }: { artworks: NekomaidArtwork[] }) {
             key={artwork.artwork_id}
             sx={{
               alignItems: "center",
-              bgcolor: "#f3f4f6",
+              bgcolor: nekomaidSurface.well,
               borderRadius: 1,
               display: "flex",
               flexShrink: 0,

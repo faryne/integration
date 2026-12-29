@@ -21,9 +21,9 @@ import {
 } from "@/helpers/nekomaidAccount.ts";
 
 const pinkSx = {
-  bgcolor: "#e91e63",
-  borderColor: "#e91e63",
-  "&:hover": { bgcolor: "#c2185b" },
+  bgcolor: "#B93A64",
+  borderColor: "#B93A64",
+  "&:hover": { bgcolor: "#9C2C52" },
 };
 
 /**
@@ -124,7 +124,7 @@ export function FavoriteHeart({
       size="small"
       sx={{
         bgcolor: state.on ? "#fff" : "rgba(0,0,0,0.45)",
-        color: state.on ? "#e91e63" : "#fff",
+        color: state.on ? "#B93A64" : "#fff",
         position: "absolute",
         right: 8,
         top: 8,
@@ -161,7 +161,15 @@ export function FollowTagButton({ tag }: { tag: string }) {
  * 作品頁的標籤 chip：點標籤連到標籤搜尋，右邊的小愛心收藏／取消收藏這個標籤；
  * 沒開帳號功能時（faryne.dev/nekomaid）就是一般的標籤 chip
  */
-export function FavoriteTagChip({ tag, to }: { tag: string; to: string }) {
+export function FavoriteTagChip({
+  tag,
+  to,
+  size = "small",
+}: {
+  tag: string;
+  to: string;
+  size?: "small" | "medium";
+}) {
   const state = useFavoriteToggle("tags", tag);
   return (
     <Chip
@@ -171,7 +179,7 @@ export function FavoriteTagChip({ tag, to }: { tag: string; to: string }) {
         state?.on ? (
           <FavoriteIcon
             aria-label="取消收藏標籤"
-            sx={{ "&&": { color: "#e91e63" } }}
+            sx={{ "&&": { color: "#B93A64" } }}
           />
         ) : (
           <FavoriteBorderIcon aria-label="收藏標籤" />
@@ -179,7 +187,7 @@ export function FavoriteTagChip({ tag, to }: { tag: string; to: string }) {
       }
       label={tag}
       onDelete={state ? (e: MouseEvent) => state.onClick(e) : undefined}
-      size="small"
+      size={size}
       to={to}
     />
   );

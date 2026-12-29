@@ -17,14 +17,14 @@ import {
 } from "@/apis/nekomaid/account.ts";
 import { useNekomaidSession } from "@/apis/nekomaid/accountSession.ts";
 import { ChangeEmailDialog } from "@/components/nekomaid/account/ChangeEmailDialog.tsx";
-import { nekomaidPath } from "@/helpers/nekomaid.ts";
+import { isNekomaidSite, nekomaidPath } from "@/helpers/nekomaid.ts";
 import {
   nekomaidAccountEnabled,
   nekomaidLoginPath,
   nekomaidMePath,
 } from "@/helpers/nekomaidAccount.ts";
 
-// 深色 header 上的外框按鈕樣式（跟「回 faryne.dev」一致）
+// faryne.dev/nekomaid 深色 header 上的外框按鈕；neko.maid.tw 是白色 header，用主題的樣式
 const ghostButtonSx = {
   borderColor: "rgba(255,255,255,0.28)",
   color: "#f8fafc",
@@ -49,7 +49,7 @@ export function AccountMenu() {
       <Button
         component={RouterLink}
         size="small"
-        sx={ghostButtonSx}
+        sx={isNekomaidSite() ? undefined : ghostButtonSx}
         to={nekomaidLoginPath(location.pathname + location.search)}
         variant="outlined"
       >
@@ -66,7 +66,12 @@ export function AccountMenu() {
         size="small"
       >
         <Avatar
-          sx={{ bgcolor: "#f59e0b", fontWeight: 900, height: 34, width: 34 }}
+          sx={{
+            bgcolor: "primary.main",
+            fontWeight: 900,
+            height: 34,
+            width: 34,
+          }}
         >
           {name.slice(0, 1).toUpperCase()}
         </Avatar>
