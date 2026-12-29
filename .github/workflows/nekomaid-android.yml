@@ -1,10 +1,12 @@
 # 難以名狀的抓圖器 Android 版（apps/nekomaid/android）的編譯。
-# main／PR：App 或它共用的 static_site 檔案有變動才編譯，測試版 APK 放在 workflow artifacts。
+# - main／PR：App 或它共用的 static_site 檔案有變動才編譯，測試版 APK 放在 workflow artifacts
+# - 推 nekomaid-android-v* tag：測試通過後用正式簽章簽署，並建立 GitHub Release（tag 推送不套用 paths 過濾）
 name: Nekomaid Android
 
 on:
   push:
     branches: [main]
+    tags: ['nekomaid-android-v*']
     paths: &app-paths
       - 'apps/nekomaid/android/**'
       # App 透過 alias（@/）直接 import static_site 的原始碼，網站原始碼有任何變動都重新編譯
@@ -51,15 +53,21 @@ jobs:
           java-version: 21
           cache: gradle
 
+      # App 用版本號判斷有沒有更新，tag 跟 package.json 不一致就不發佈
+      - name: Check tag matches app version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "$GITHUB_REF_NAME" = "nekomaid-android-v$(jq -r .version package.json)"
+
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       # 編譯網頁並複製到 Android 專案
       - run: pnpm run sync
 
       # 測試簽章由每次的 runner 各自產生，換一次編譯就不能直接覆蓋安裝，要先移除舊的測試版
-      - name: Build debug APK
+      # 正式版在這裡只編譯、不簽章，讓簽章金鑰不會跟第三方套件的程式出現在同一個 job
+      - name: Build APKs
         working-directory: ${{ env.APP_DIR }}/android
-        run: ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon
+        run: ./gradlew assembleDebug assembleDebugAndroidTest assembleRelease --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
@@ -72,6 +80,13 @@ jobs:
         with:
           name: nekomaid-android-test
           path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if-no-files-found: error
+          retention-days: 1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nekomaid-release-unsigned
+          path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 1
 
@@ -104,3 +119,40 @@ jobs:
             adb shell am instrument -w tw.maid.neko.debug.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
             adb logcat -d -s Capacitor:* Capacitor/Console:* AndroidRuntime:E | tail -n 80
             grep -q '^OK (' result.txt
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/nekomaid-android-v')
+    needs: [build, device-test]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: nekomaid-release-unsigned
+
+      # 金鑰由 scripts/create-signing-key.sh 產生並存進 repo secrets
+      - name: Sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NEKOMAID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.NEKOMAID_KEYSTORE_PASSWORD }}
+        run: |
+          build_tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          keystore="$RUNNER_TEMP/release.keystore"
+          apk="$GITHUB_REF_NAME.apk"
+          base64 -d <<< "$KEYSTORE_BASE64" > "$keystore"
+          "$build_tools/zipalign" -c 4 app-release-unsigned.apk
+          "$build_tools/apksigner" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD --out "$apk" app-release-unsigned.apk
+          rm "$keystore"
+          "$build_tools/apksigner" verify --print-certs "$apk"
+
+      # 說明會顯示在 App 的更新提示與網站下載頁
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$GITHUB_REF_NAME.apk" \
+            --title "難以名狀的抓圖器 Android ${GITHUB_REF_NAME#nekomaid-android-v}" \
+            --notes-file "$APP_DIR/RELEASE_NOTES.md"
