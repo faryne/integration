@@ -3,7 +3,6 @@ package tinami
 import (
 	"encoding/xml"
 	"fmt"
-	"net/http"
 	"time"
 
 	"faryne.dev/config"
@@ -30,7 +29,10 @@ type image struct {
 }
 
 type Response struct {
-	Stat    string `xml:"stat,attr"`
+	Stat string `xml:"stat,attr"`
+	Err  struct {
+		Msg string `xml:"msg,attr"`
+	} `xml:"err"`
 	Content struct {
 		Title   string `xml:"title"`
 		Creator struct {
@@ -55,8 +57,9 @@ func (i *instance) Login() error {
 }
 
 func (i *instance) Get(id string) (*nekomaid.ArtworkMain, error) {
-	apiUrl := fmt.Sprintf("%s/content/info?api_key=%s&cont_id=%s", i.Base, i.ApiKey, id)
-	resp, err := http.Get(apiUrl)
+	// models=1：模型作品有多張圖時，要帶這個參數才會全部回傳
+	apiUrl := fmt.Sprintf("%s/content/info?api_key=%s&cont_id=%s&models=1", i.Base, i.ApiKey, id)
+	resp, err := httpGet(apiUrl)
 	if err != nil {
 		return nil, err
 	}
@@ -64,6 +67,9 @@ func (i *instance) Get(id string) (*nekomaid.ArtworkMain, error) {
 
 	var result Response
 	if err := xml.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return nil, err
+	}
+	if err := checkResponse(&result); err != nil {
 		return nil, err
 	}
 
@@ -83,24 +89,15 @@ func (i *instance) parseGetArtwork(id string, response *Response) (*nekomaid.Art
 	var photos []nekomaid.ArtworkPhoto
 	var thumbs nm.ArtworkThumbs
 
-	if response.Content.Type == "illust" {
-		p, t, err := i.getImageUpload(o.AuthorId, o.ArtworkId, response.Content.Image.Url, 0)
+	for idx, imageURL := range response.imageURLs() {
+		p, t, err := i.getImageUpload(o.AuthorId, o.ArtworkId, imageURL, idx)
 		if err != nil {
 			return nil, err
 		}
-		thumbs = t
-		photos = append(photos, p)
-	} else {
-		for idx, img := range response.Content.Images.Items {
-			p, t, err := i.getImageUpload(o.AuthorId, o.ArtworkId, img.Url, idx)
-			if err != nil {
-				return nil, err
-			}
-			if idx == 0 {
-				thumbs = t
-			}
-			photos = append(photos, p)
+		if idx == 0 {
+			thumbs = t
 		}
+		photos = append(photos, p)
 	}
 
 	o.FullContent = nekomaid.ArtworkMainFullContent{
@@ -122,7 +119,7 @@ func (i *instance) parseGetArtwork(id string, response *Response) (*nekomaid.Art
 }
 
 func (i *instance) getImageUpload(authorId, artworkId string, u string, idx int) (nekomaid.ArtworkPhoto, nm.ArtworkThumbs, error) {
-	resp, err := http.Get(u)
+	resp, err := httpGet(u)
 	if err != nil {
 		return nekomaid.ArtworkPhoto{}, nm.ArtworkThumbs{}, err
 	}
