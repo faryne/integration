@@ -11,6 +11,9 @@ import { useBackHandler } from "@app/lib/backButton.ts";
 
 export interface MenuAction {
   label: string;
+  description?: string;
+  /** 刪除這類動作用紅字 */
+  danger?: boolean;
   icon: ReactNode;
   onClick: () => void;
 }
@@ -42,17 +45,23 @@ export function BottomMenu({
       }}
     >
       <List sx={{ py: 1.5 }}>
-        {actions.map(({ label, icon, onClick }) => (
+        {actions.map(({ label, description, danger, icon, onClick }) => (
           <ListItemButton
             key={label}
             onClick={() => {
               onClose();
               onClick();
             }}
-            sx={{ minHeight: 56, px: 2.5 }}
+            sx={{
+              color: danger ? "error.main" : undefined,
+              minHeight: 56,
+              px: 2.5,
+            }}
           >
-            <ListItemIcon sx={{ minWidth: 40 }}>{icon}</ListItemIcon>
-            <ListItemText primary={label} />
+            <ListItemIcon sx={{ color: "inherit", minWidth: 40 }}>
+              {icon}
+            </ListItemIcon>
+            <ListItemText primary={label} secondary={description} />
           </ListItemButton>
         ))}
       </List>

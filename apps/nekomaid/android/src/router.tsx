@@ -2,11 +2,10 @@ import { createBrowserRouter } from "react-router-dom";
 
 import { Layout } from "@app/components/Layout.tsx";
 import { ArtworkPage } from "@app/pages/ArtworkPage.tsx";
-import {
-  CopyrightClaimNewPage,
-  CopyrightClaimsPage,
-} from "@app/pages/CopyrightClaimPages.tsx";
+import { CollectionPage } from "@app/pages/CollectionPage.tsx";
+import { CopyrightClaimsPage } from "@app/pages/CopyrightClaimsPage.tsx";
 import { ExplorePage } from "@app/pages/ExplorePage.tsx";
+import { FavoritesPage } from "@app/pages/FavoritesPage.tsx";
 import { ReaderPage } from "@app/pages/ReaderPage.tsx";
 import { RetrievePage } from "@app/pages/RetrievePage.tsx";
 import { SettingsPage } from "@app/pages/SettingsPage.tsx";
@@ -17,10 +16,10 @@ export const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: "/", element: <ExplorePage /> },
+      { path: "/favorites", element: <FavoritesPage /> },
+      { path: "/favorites/:collectionId", element: <CollectionPage /> },
       { path: "/retrieve", element: <RetrievePage /> },
       { path: "/settings", element: <SettingsPage /> },
-      { path: "/copyright-claim", element: <CopyrightClaimsPage /> },
-      { path: "/copyright-claim/new", element: <CopyrightClaimNewPage /> },
       { path: "/copyright-claim/:hash", element: <CopyrightClaimsPage /> },
       { path: "/:site/:authorId", element: <ExplorePage /> },
       { path: "/:site/:authorId/:artworkId", element: <ArtworkPage /> },

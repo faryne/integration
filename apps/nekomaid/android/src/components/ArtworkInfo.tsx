@@ -1,5 +1,6 @@
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { Box, Stack, Typography } from "@mui/material";
+import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import {
@@ -19,9 +20,12 @@ import { emptyFilters, filtersToSearch } from "@app/lib/searchFilters.ts";
 export function ArtworkHeader({
   artwork,
   authorName,
+  action,
 }: {
   artwork: NekomaidArtwork;
   authorName: string;
+  /** 標題右邊的按鈕 */
+  action: ReactNode;
 }) {
   const site = itemSite(artwork);
   const count = artworkPhotoCount(artwork);
@@ -34,23 +38,28 @@ export function ArtworkHeader({
   ];
   return (
     <Box sx={{ pb: 1, px: 2.5 }}>
-      <Typography
-        component="h1"
-        fontWeight={900}
-        sx={{
-          WebkitBoxOrient: "vertical",
-          WebkitLineClamp: 2,
-          display: "-webkit-box",
-          fontSize: 22,
-          lineHeight: 1.3,
-          overflow: "hidden",
-        }}
-      >
-        {artwork.title || "未命名作品"}
-      </Typography>
-      <Typography color="text.secondary" fontSize={13}>
-        {summary.filter(Boolean).join(" · ")}
-      </Typography>
+      <Stack direction="row" spacing={1} sx={{ mr: -1 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography
+            component="h1"
+            fontWeight={900}
+            sx={{
+              WebkitBoxOrient: "vertical",
+              WebkitLineClamp: 2,
+              display: "-webkit-box",
+              fontSize: 22,
+              lineHeight: 1.3,
+              overflow: "hidden",
+            }}
+          >
+            {artwork.title || "未命名作品"}
+          </Typography>
+          <Typography color="text.secondary" fontSize={13}>
+            {summary.filter(Boolean).join(" · ")}
+          </Typography>
+        </Box>
+        {action}
+      </Stack>
       <Stack
         alignItems="center"
         component={Link}
