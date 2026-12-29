@@ -8,6 +8,8 @@ import { ArtworkActions } from "@app/components/ArtworkActions.tsx";
 import { ArtworkFooter } from "@app/components/ArtworkFooter.tsx";
 import { ArtworkGate } from "@app/components/ArtworkGate.tsx";
 import { ArtworkHeader, ArtworkMore } from "@app/components/ArtworkInfo.tsx";
+import { CollectionSheet } from "@app/components/CollectionSheet.tsx";
+import { FavoriteButton } from "@app/components/FavoriteButton.tsx";
 import { InfoDrawer } from "@app/components/InfoDrawer.tsx";
 import { PageOverview } from "@app/components/PageOverview.tsx";
 import { PhotoImage } from "@app/components/PhotoImage.tsx";
@@ -37,6 +39,7 @@ function ArtworkContent({
   const { readingMode, volumeKeys } = useSettings();
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [collectionsOpen, setCollectionsOpen] = useState(false);
   const goTo = (next: number) => {
     setIndex(next);
     setPagePosition(pageKey, next);
@@ -62,7 +65,11 @@ function ArtworkContent({
         onIndexChange={goTo}
         photos={photos}
         volumeKeys={
-          volumeKeys && photos.length > 1 && !overviewOpen && !infoOpen
+          volumeKeys &&
+          photos.length > 1 &&
+          !overviewOpen &&
+          !infoOpen &&
+          !collectionsOpen
         }
         renderPage={(photo, page) => (
           <Box key={page} onClick={openReader} sx={{ width: "100%" }}>
@@ -115,7 +122,19 @@ function ArtworkContent({
         footer={
           <ArtworkFooter artwork={artwork} index={index} refetch={refetch} />
         }
-        header={<ArtworkHeader artwork={artwork} authorName={authorName} />}
+        header={
+          <ArtworkHeader
+            action={
+              <FavoriteButton
+                artwork={artwork}
+                authorName={authorName}
+                onOpenCollections={() => setCollectionsOpen(true)}
+              />
+            }
+            artwork={artwork}
+            authorName={authorName}
+          />
+        }
         onOpenChange={setInfoOpen}
         open={infoOpen}
         stage={stage()}
@@ -129,6 +148,11 @@ function ArtworkContent({
         onOverview={
           !video && photos.length > 1 ? () => setOverviewOpen(true) : undefined
         }
+      />
+      <CollectionSheet
+        artwork={artwork}
+        onClose={() => setCollectionsOpen(false)}
+        open={collectionsOpen}
       />
       {overviewOpen && (
         <PageOverview

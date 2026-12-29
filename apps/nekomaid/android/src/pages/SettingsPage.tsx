@@ -1,20 +1,13 @@
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
-import {
-  Box,
-  ButtonBase,
-  Link,
-  Stack,
-  Switch,
-  Typography,
-} from "@mui/material";
-import { type ReactNode, useState } from "react";
+import { Box, Link, Stack, Typography } from "@mui/material";
+import { useState } from "react";
 
 import { AgeDialog } from "@app/components/AgeDialog.tsx";
+import { DataSection } from "@app/components/DataSection.tsx";
 import { PillChip } from "@app/components/PillChip.tsx";
+import { SettingRow, SettingSection } from "@app/components/SettingRow.tsx";
 import { TabBar } from "@app/components/TabBar.tsx";
 import icon from "@app/icon.webp";
-import { useImageCache } from "@app/lib/imageCache.ts";
 import {
   readingModeOptions,
   updateSettings,
@@ -23,76 +16,8 @@ import {
 
 const websiteUrl = import.meta.env.VITE_NEKOMAID_APP_ORIGIN;
 
-function SettingRow({
-  title,
-  description,
-  onClick,
-  checked,
-}: {
-  title: string;
-  description?: string;
-  onClick: () => void;
-  /** 有值時是開關，沒有時是可以點的項目 */
-  checked?: boolean;
-}) {
-  const isSwitch = checked !== undefined;
-  return (
-    <ButtonBase
-      aria-checked={checked}
-      onClick={onClick}
-      role={isSwitch ? "switch" : undefined}
-      sx={{
-        borderBottom: 1,
-        borderColor: "divider",
-        justifyContent: "space-between",
-        minHeight: 60,
-        py: 1,
-        textAlign: "left",
-        width: "100%",
-      }}
-    >
-      <Box>
-        <Typography fontSize={16} fontWeight={500}>
-          {title}
-        </Typography>
-        {description && (
-          <Typography color="text.secondary" fontSize={13}>
-            {description}
-          </Typography>
-        )}
-      </Box>
-      {isSwitch ? (
-        <Switch
-          checked={checked}
-          // 整列就是開關，裡面這個只負責顯示狀態
-          inert
-        />
-      ) : (
-        <ChevronRightIcon color="action" />
-      )}
-    </ButtonBase>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Box component="section">
-      <Typography
-        color="text.secondary"
-        component="h2"
-        fontSize={14}
-        fontWeight={700}
-      >
-        {title}
-      </Typography>
-      {children}
-    </Box>
-  );
-}
-
 export function SettingsPage() {
   const { showR18, readingMode, volumeKeys } = useSettings();
-  const imageCache = useImageCache();
   const [confirmingAge, setConfirmingAge] = useState(false);
 
   return (
@@ -143,10 +68,10 @@ export function SettingsPage() {
           </Link>
         </Box>
       </Stack>
-      <Section title="瀏覽">
+      <SettingSection title="瀏覽">
         <SettingRow
           checked={showR18}
-          description="關閉時不會出現在探索和搜尋"
+          description="關閉時不會出現在探索、搜尋和收藏"
           onClick={() =>
             showR18
               ? updateSettings({ showR18: false })
@@ -182,14 +107,8 @@ export function SettingsPage() {
           onClick={() => updateSettings({ volumeKeys: !volumeKeys })}
           title="用音量鍵翻頁"
         />
-      </Section>
-      <Section title="儲存">
-        <SettingRow
-          description={imageCache.usage}
-          onClick={() => void imageCache.clear()}
-          title="清除圖片快取"
-        />
-      </Section>
+      </SettingSection>
+      <DataSection />
       <AgeDialog onClose={() => setConfirmingAge(false)} open={confirmingAge} />
       <TabBar />
     </Stack>

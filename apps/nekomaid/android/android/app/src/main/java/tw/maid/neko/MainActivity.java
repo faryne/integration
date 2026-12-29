@@ -11,6 +11,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // App 自己的外掛要在 super.onCreate 之前註冊
+        registerPlugin(BackupFilePlugin.class);
+        registerPlugin(DatabasePlugin.class);
         registerPlugin(GalleryPlugin.class);
         registerPlugin(ImageCachePlugin.class);
         registerPlugin(ShareTextPlugin.class);

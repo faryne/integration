@@ -9,6 +9,7 @@ import { RouterProvider } from "react-router-dom";
 import { listenBackButton } from "@app/lib/backButton.ts";
 import { queryClient } from "@app/lib/queryClient.ts";
 import { handleRetrieveText } from "@app/lib/retrieve.ts";
+import { loadRecords } from "@app/lib/retrieveHistory.ts";
 import { listenSharedText } from "@app/lib/shareText.ts";
 import { router } from "@app/router.tsx";
 import { theme } from "@app/theme.ts";
@@ -19,6 +20,7 @@ listenSharedText((text) => {
   void router.navigate("/retrieve");
   handleRetrieveText(text, router.navigate);
 });
+void loadRecords();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
