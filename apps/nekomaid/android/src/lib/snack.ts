@@ -22,9 +22,4 @@ export function hideSnack() {
   store.set({ ...store.get(), message: "" });
 }
 
-/** 離開頁面時收掉還帶著按鈕的提示，按鈕只對原本那一頁有用 */
-export function hideSnackAction() {
-  if (store.get().action) hideSnack();
-}
-
 export const useSnack = store.use;

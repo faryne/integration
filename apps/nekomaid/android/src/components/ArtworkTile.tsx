@@ -1,3 +1,4 @@
+import FavoriteIcon from "@mui/icons-material/Favorite";
 import ImageNotSupportedOutlinedIcon from "@mui/icons-material/ImageNotSupportedOutlined";
 import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import { Box, Stack, Typography } from "@mui/material";
@@ -13,6 +14,9 @@ import {
   siteLabels,
 } from "@/helpers/nekomaid.ts";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
+import { vibrateLongPress } from "@app/lib/haptics.ts";
+import { pressFavorite } from "@app/lib/library/favoriteAction.ts";
+import { useIsFavorite } from "@app/lib/library/useLibrary.ts";
 import { tileRatio } from "@app/lib/masonry.ts";
 import { artworkThumb } from "@app/lib/photo.ts";
 
@@ -55,7 +59,7 @@ function Badges({ item }: { item: NekomaidArtwork }) {
   );
 }
 
-/** 列表與相關作品的卡片；只載縮圖，動圖也不自動播放 */
+/** 列表與相關作品的卡片；只載縮圖，動圖也不自動播放。長按加入收藏，已收藏的選收藏集 */
 export function ArtworkTile({
   item,
   square = false,
@@ -65,14 +69,28 @@ export function ArtworkTile({
   square?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const favorite = useIsFavorite(item);
   const thumb = artworkThumb(item);
   const title = item.title || "未命名作品";
   const site = itemSite(item);
   return (
     <Box
-      aria-label={title}
+      aria-label={favorite ? `${title}，已收藏` : title}
       component={Link}
-      sx={{ color: "inherit", display: "block", textDecoration: "none" }}
+      // 長按連結預設是拖曳，會收不到 contextmenu
+      draggable={false}
+      onContextMenu={(event) => {
+        // Android 長按會觸發這個事件；手指開始捲動時不會
+        event.preventDefault();
+        vibrateLongPress();
+        void pressFavorite(item);
+      }}
+      sx={{
+        color: "inherit",
+        display: "block",
+        textDecoration: "none",
+        userSelect: "none",
+      }}
       to={artworkPath(item)}
     >
       <Box
@@ -107,6 +125,24 @@ export function ArtworkTile({
           />
         )}
         <Badges item={item} />
+        {favorite && (
+          <Box
+            sx={{
+              bgcolor: "background.paper",
+              borderRadius: "50%",
+              color: "primary.main",
+              display: "grid",
+              height: 28,
+              placeItems: "center",
+              position: "absolute",
+              right: 8,
+              top: 8,
+              width: 28,
+            }}
+          >
+            <FavoriteIcon sx={{ fontSize: 18 }} />
+          </Box>
+        )}
       </Box>
       {!square && (
         <Box sx={{ pt: 0.75, px: 0.25 }}>

@@ -12,9 +12,10 @@ import {
 import { database } from "@app/lib/library/database.ts";
 import {
   artworkIdOf,
-  isFavorite,
+  favoriteKeys,
   listFavorites,
 } from "@app/lib/library/favorites.ts";
+import { artworkKey } from "@app/lib/photo.ts";
 import { queryClient } from "@app/lib/queryClient.ts";
 import { useSettings } from "@app/lib/settings.ts";
 import { showSnack } from "@app/lib/snack.ts";
@@ -61,11 +62,10 @@ export function useFavorites(collectionId?: string) {
 
 /** 這件作品有沒有收藏；還沒讀到時是 undefined */
 export function useIsFavorite(artwork: NekomaidArtwork) {
-  const id = artworkIdOf(artwork);
   return useQuery({
-    queryKey: ["library", "is-favorite", id],
-    queryFn: () => isFavorite(database, id),
-  }).data;
+    queryKey: ["library", "favorite-keys"],
+    queryFn: () => favoriteKeys(database),
+  }).data?.has(artworkKey(artwork));
 }
 
 export function useCollectionIds(artwork: NekomaidArtwork) {

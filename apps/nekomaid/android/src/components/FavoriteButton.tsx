@@ -5,35 +5,33 @@ import { useEffect } from "react";
 
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
 import { database } from "@app/lib/library/database.ts";
-import { addFavorite, newFavorite } from "@app/lib/library/favorites.ts";
-import { changeLibrary, useIsFavorite } from "@app/lib/library/useLibrary.ts";
-import { hideSnackAction, showSnack } from "@app/lib/snack.ts";
+import { pressFavorite } from "@app/lib/library/favoriteAction.ts";
+import { artworkIdOf, fillAuthorName } from "@app/lib/library/favorites.ts";
+import { useIsFavorite } from "@app/lib/library/useLibrary.ts";
 
 /** 作品頁的愛心：按一下就收藏；已經收藏的再按是選收藏集 */
 export function FavoriteButton({
   artwork,
   authorName,
-  onOpenCollections,
 }: {
   artwork: NekomaidArtwork;
   authorName: string;
-  onOpenCollections: () => void;
 }) {
   const favorite = useIsFavorite(artwork);
-  useEffect(() => hideSnackAction, []);
-
-  const add = async () => {
-    const item = newFavorite(artwork, authorName);
-    if (await changeLibrary(addFavorite(database, item)))
-      showSnack("已收藏", { label: "加入收藏集", onClick: onOpenCollections });
-  };
+  useEffect(() => {
+    // 補不上也沒關係，下次打開再試
+    if (favorite)
+      fillAuthorName(database, artworkIdOf(artwork), authorName).catch(
+        () => undefined,
+      );
+  }, [artwork, authorName, favorite]);
 
   return (
     <IconButton
       aria-label={favorite ? "已收藏，選擇收藏集" : "收藏"}
       color="primary"
       disabled={favorite === undefined}
-      onClick={() => (favorite ? onOpenCollections() : void add())}
+      onClick={() => void pressFavorite(artwork, authorName)}
       sx={{ bgcolor: favorite ? "primary.light" : undefined }}
     >
       {favorite ? <FavoriteIcon /> : <FavoriteBorderIcon />}

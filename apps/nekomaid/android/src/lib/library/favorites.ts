@@ -17,6 +17,7 @@ export interface ArtworkId {
 /** 收藏的作品；連同列表要用的資料一起存，沒有網路也看得到清單 */
 export interface Favorite extends ArtworkId {
   title: string;
+  /** 從列表收藏、還沒打開過的是空字串 */
   authorName: string;
   thumb: string | null;
   width: number | null;
@@ -103,6 +104,32 @@ export function removeFavorite(db: Database, id: ArtworkId, now = Date.now()) {
       ...key,
     ]),
   );
+}
+
+/** 從列表收藏時還不知道畫師名稱（API 沒有回傳），打開作品時補上 */
+export const fillAuthorName = (
+  db: Database,
+  id: ArtworkId,
+  authorName: string,
+) =>
+  db.batch([
+    [
+      `UPDATE favorites SET author_name = ?, updated_at = ?
+       WHERE site = ? AND author_id = ? AND artwork_id = ? AND author_name = ''`,
+      authorName,
+      Date.now(),
+      id.site,
+      id.authorId,
+      id.artworkId,
+    ],
+  ]);
+
+/** 所有收藏的「來源站/畫師/作品」，跟 lib/photo.ts 的 artworkKey 相同；給列表標示用 */
+export async function favoriteKeys(db: Database) {
+  const rows = await db.query<{ key: string }>(
+    `SELECT site || '/' || author_id || '/' || artwork_id AS key FROM favorites WHERE deleted_at IS NULL`,
+  );
+  return new Set(rows.map((row) => row.key));
 }
 
 export async function isFavorite(db: Database, id: ArtworkId) {

@@ -108,7 +108,7 @@ export function FavoritesPage() {
         empty={
           <StatusMessage
             actionLabel="去探索"
-            description="在作品頁按愛心，作品就會出現在這裡。"
+            description="在作品頁按愛心，或在列表長按作品，就會出現在這裡。"
             onAction={() => navigate("/")}
             title="還沒有收藏"
           />

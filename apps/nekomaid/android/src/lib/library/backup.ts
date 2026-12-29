@@ -136,7 +136,7 @@ export function parseBackup(text: string): Backup {
       authorId: row.authorId,
       artworkId: row.artworkId,
       title: textOr(row.title, "未命名作品"),
-      authorName: textOr(row.authorName, `作者 ${row.authorId}`),
+      authorName: textOr(row.authorName, ""),
       thumb: thumbOr(row.thumb, null),
       width: numberOr(row.width, null),
       height: numberOr(row.height, null),
