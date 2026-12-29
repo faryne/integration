@@ -18,6 +18,10 @@ import {
   setInCollection,
 } from "@app/lib/library/collections.ts";
 import { database } from "@app/lib/library/database.ts";
+import {
+  closeCollectionSheet,
+  useCollectionSheet,
+} from "@app/lib/library/favoriteAction.ts";
 import { artworkIdOf, removeFavorite } from "@app/lib/library/favorites.ts";
 import {
   changeLibrary,
@@ -35,14 +39,12 @@ const rowSx = {
 };
 
 /** 選這件收藏要放進哪些收藏集，勾選後馬上存；也在這裡取消收藏 */
-export function CollectionSheet({
+function ArtworkCollections({
   artwork,
   open,
-  onClose,
 }: {
   artwork: NekomaidArtwork;
   open: boolean;
-  onClose: () => void;
 }) {
   const collections = useCollections().data ?? [];
   const selected = useCollectionIds(artwork);
@@ -54,7 +56,7 @@ export function CollectionSheet({
     await setInCollection(database, collectionId, id, true);
   };
   const unfavorite = async () => {
-    onClose();
+    closeCollectionSheet();
     if (await changeLibrary(removeFavorite(database, id)))
       showSnack("已取消收藏");
   };
@@ -63,7 +65,7 @@ export function CollectionSheet({
     <>
       <BottomSheet
         description="可以選好幾個，也可以都不選"
-        onClose={onClose}
+        onClose={closeCollectionSheet}
         open={open}
         title="放進收藏集"
       >
@@ -131,7 +133,11 @@ export function CollectionSheet({
           <Button onClick={() => void unfavorite()} variant="outlined">
             取消收藏
           </Button>
-          <Button onClick={onClose} sx={{ flex: 1 }} variant="contained">
+          <Button
+            onClick={closeCollectionSheet}
+            sx={{ flex: 1 }}
+            variant="contained"
+          >
             完成
           </Button>
         </Stack>
@@ -146,4 +152,10 @@ export function CollectionSheet({
       )}
     </>
   );
+}
+
+/** 全 App 共用一個，由 lib/library/favoriteAction.ts 打開 */
+export function CollectionSheet() {
+  const { artwork, open } = useCollectionSheet();
+  return artwork && <ArtworkCollections artwork={artwork} open={open} />;
 }

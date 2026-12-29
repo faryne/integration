@@ -9,7 +9,9 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.SystemClock;
 import android.provider.MediaStore;
+import android.view.InputDevice;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
@@ -21,7 +23,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** 原生外掛只能在 Android 上測：分享進來、存到相簿、音量鍵、圖片快取、SQLite（需要網路；模擬器要 Android 10 以上） */
+/** 原生外掛只能在 Android 上測：分享進來、存到相簿、音量鍵、圖片快取、SQLite、長按（需要網路；模擬器要 Android 10 以上） */
 @RunWith(AndroidJUnit4.class)
 public class NativePluginsTest {
 
@@ -136,6 +138,49 @@ public class NativePluginsTest {
             );
             waitFor(scenario, "window.cleaned", "true");
         }
+    }
+
+    /** 用真的觸控事件長按：會收藏、放開後不會點進作品；再長按一次是選收藏集 */
+    @Test
+    public void longPressAddsFavorite() throws Exception {
+        String tile = "document.querySelector('main a[draggable=false] img')";
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            waitFor(scenario, "Boolean(" + tile + ")", "true");
+            longPress(scenario, tile);
+            waitFor(scenario, "document.body.innerText.includes('已收藏')", "true");
+            waitFor(scenario, "document.querySelectorAll('a[aria-label$=\"，已收藏\"]').length", "1");
+            assertEquals("\"/\"", evaluate(scenario, "location.pathname"));
+            longPress(scenario, tile);
+            waitFor(scenario, "document.body.innerText.includes('放進收藏集')", "true");
+            assertEquals("\"/\"", evaluate(scenario, "location.pathname"));
+            evaluate(scenario, "[...document.querySelectorAll('button')].find((e) => e.innerText === '取消收藏').click()");
+            waitFor(scenario, "document.querySelectorAll('a[aria-label$=\"，已收藏\"]').length", "0");
+        }
+    }
+
+    private static void longPress(ActivityScenario<MainActivity> scenario, String element) throws Exception {
+        String center = evaluate(
+            scenario,
+            "(() => { const r = " + element + ".getBoundingClientRect();" +
+            " return [(r.x + r.width / 2) * devicePixelRatio, (r.y + Math.min(r.height / 2, 60)) * devicePixelRatio].join() })()"
+        );
+        String[] point = center.replace("\"", "").split(",");
+        int[] origin = new int[2];
+        scenario.onActivity((activity) -> activity.getBridge().getWebView().getLocationOnScreen(origin));
+        float x = origin[0] + Float.parseFloat(point[0]);
+        float y = origin[1] + Float.parseFloat(point[1]);
+        long start = SystemClock.uptimeMillis();
+        sendTouch(start, MotionEvent.ACTION_DOWN, x, y);
+        SystemClock.sleep(1_000);
+        sendTouch(start, MotionEvent.ACTION_UP, x, y);
+        SystemClock.sleep(500);
+    }
+
+    private static void sendTouch(long start, int action, float x, float y) {
+        MotionEvent event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x, y, 0);
+        event.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        InstrumentationRegistry.getInstrumentation().sendPointerSync(event);
+        event.recycle();
     }
 
     private static void waitForCacheSize(ActivityScenario<MainActivity> scenario, String condition) throws Exception {

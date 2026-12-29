@@ -20,6 +20,8 @@ import { Database } from "@app/lib/library/database.ts";
 import {
   addFavorite,
   artworkIdOf,
+  favoriteKeys,
+  fillAuthorName,
   isFavorite,
   listFavorites,
   newFavorite,
@@ -106,6 +108,17 @@ test("取消收藏時也從收藏集拿掉，重新收藏不會自動回到收�
   await add(db, "1", 2);
   expect(await isFavorite(db, idOf("1"))).toBe(true);
   expect(await collectionIdsOf(db, idOf("1"))).toEqual([]);
+});
+
+test("從列表收藏時沒有畫師名稱，之後補上，已經有的不會蓋掉", async () => {
+  await addFavorite(db, newFavorite(artwork("1"), "", 1));
+  await add(db, "2", 2);
+  for (const id of ["1", "2"]) await fillAuthorName(db, idOf(id), "新名稱");
+  expect((await list(db)).items.map((item) => item.authorName)).toEqual([
+    "畫師",
+    "新名稱",
+  ]);
+  expect(await favoriteKeys(db)).toEqual(new Set(["pixiv/9/1", "pixiv/9/2"]));
 });
 
 test("作品可以放進多個收藏集；刪除收藏集時作品仍是收藏", async () => {

@@ -8,13 +8,13 @@ import { ArtworkActions } from "@app/components/ArtworkActions.tsx";
 import { ArtworkFooter } from "@app/components/ArtworkFooter.tsx";
 import { ArtworkGate } from "@app/components/ArtworkGate.tsx";
 import { ArtworkHeader, ArtworkMore } from "@app/components/ArtworkInfo.tsx";
-import { CollectionSheet } from "@app/components/CollectionSheet.tsx";
 import { FavoriteButton } from "@app/components/FavoriteButton.tsx";
 import { InfoDrawer } from "@app/components/InfoDrawer.tsx";
 import { PageOverview } from "@app/components/PageOverview.tsx";
 import { PhotoImage } from "@app/components/PhotoImage.tsx";
 import { PhotoPager } from "@app/components/PhotoPager.tsx";
 import { PlayerBar } from "@app/components/PlayerBar.tsx";
+import { useCollectionSheet } from "@app/lib/library/favoriteAction.ts";
 import { useLoopVideo } from "@app/lib/loopVideo.ts";
 import { getPagePosition, setPagePosition } from "@app/lib/pagePosition.ts";
 import { artworkThumb, isVideoPhoto } from "@app/lib/photo.ts";
@@ -39,7 +39,7 @@ function ArtworkContent({
   const { readingMode, volumeKeys } = useSettings();
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
-  const [collectionsOpen, setCollectionsOpen] = useState(false);
+  const collectionsOpen = useCollectionSheet().open;
   const goTo = (next: number) => {
     setIndex(next);
     setPagePosition(pageKey, next);
@@ -125,11 +125,7 @@ function ArtworkContent({
         header={
           <ArtworkHeader
             action={
-              <FavoriteButton
-                artwork={artwork}
-                authorName={authorName}
-                onOpenCollections={() => setCollectionsOpen(true)}
-              />
+              <FavoriteButton artwork={artwork} authorName={authorName} />
             }
             artwork={artwork}
             authorName={authorName}
@@ -148,11 +144,6 @@ function ArtworkContent({
         onOverview={
           !video && photos.length > 1 ? () => setOverviewOpen(true) : undefined
         }
-      />
-      <CollectionSheet
-        artwork={artwork}
-        onClose={() => setCollectionsOpen(false)}
-        open={collectionsOpen}
       />
       {overviewOpen && (
         <PageOverview

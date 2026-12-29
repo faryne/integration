@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BackupFilePlugin.class);
         registerPlugin(DatabasePlugin.class);
         registerPlugin(GalleryPlugin.class);
+        registerPlugin(HapticsPlugin.class);
         registerPlugin(ImageCachePlugin.class);
         registerPlugin(ShareTextPlugin.class);
         registerPlugin(VolumeKeysPlugin.class);

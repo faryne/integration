@@ -68,7 +68,7 @@ export function CollectionPage() {
         empty={
           <StatusMessage
             actionLabel="看全部收藏"
-            description="打開收藏過的作品，再按一次愛心，就能放進這個收藏集。"
+            description="長按收藏的作品，就能放進收藏集。"
             onAction={() => navigate(-1)}
             title="收藏集是空的"
           />
