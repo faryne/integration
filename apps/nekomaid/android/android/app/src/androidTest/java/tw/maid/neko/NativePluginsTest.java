@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** 原生外掛只能在 Android 上測：分享進來、存到相簿、音量鍵（需要網路；模擬器要 Android 10 以上） */
+/** 原生外掛只能在 Android 上測：分享進來、存到相簿、音量鍵、圖片快取（需要網路；模擬器要 Android 10 以上） */
 @RunWith(AndroidJUnit4.class)
 public class NativePluginsTest {
 
@@ -86,6 +86,29 @@ public class NativePluginsTest {
             SystemClock.sleep(500);
             assertEquals("\"down,up\"", evaluate(scenario, "pressed.join()"));
         }
+    }
+
+    @Test
+    public void imageCacheSizeFollowsLoadedImages() throws Exception {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            waitFor(scenario, "Boolean(window.Capacitor && document.querySelector('nav'))", "true");
+            // 離開探索頁，清除後才不會又有縮圖進來
+            evaluate(scenario, "document.querySelector('nav a[href=\"/settings\"]').click()");
+            waitFor(scenario, "location.pathname", "\"/settings\"");
+            evaluate(scenario, "new Image().src = '" + IMAGE_URL + "?' + Date.now()");
+            // 快取在背景寫檔，等到量得到為止
+            waitForCacheSize(scenario, "> 50000");
+            evaluate(scenario, "Capacitor.nativePromise('ImageCache', 'clear', {})");
+            waitForCacheSize(scenario, "< 50000");
+        }
+    }
+
+    private static void waitForCacheSize(ActivityScenario<MainActivity> scenario, String condition) throws Exception {
+        waitFor(
+            scenario,
+            "Capacitor.nativePromise('ImageCache', 'size', {}).then(({ bytes }) => { window.cacheBytes = bytes }); window.cacheBytes " + condition,
+            "true"
+        );
     }
 
     private static void pressVolume(int keyCode) {

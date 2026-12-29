@@ -4,7 +4,7 @@
 
 - `src/`：手機介面（`@app/`）。API hook、型別、neko helper 直接 import `static_site/src`（`@/`），不複製。
 - `android/`：原生專案。App 圖示取自 `DevelopDocuments/mascot/site-icons/masters/nekomaid-icon.png`。
-- `android/app/src/main/java/`：自己寫的原生外掛。`GalleryPlugin` 存圖到相簿、`ShareTextPlugin` 接收與送出分享、`VolumeKeysPlugin` 用音量鍵翻頁、`ImageCachePlugin` 清快取。
+- `android/app/src/main/java/`：自己寫的原生外掛。`GalleryPlugin` 存圖到相簿、`ShareTextPlugin` 接收與送出分享、`VolumeKeysPlugin` 用音量鍵翻頁、`ImageCachePlugin` 查圖片快取用量與清除。
 - `.env`：API 與正式站網址，沒有機密。
 
 ## 開發

@@ -14,13 +14,12 @@ import { AgeDialog } from "@app/components/AgeDialog.tsx";
 import { PillChip } from "@app/components/PillChip.tsx";
 import { TabBar } from "@app/components/TabBar.tsx";
 import icon from "@app/icon.webp";
-import { ImageCache } from "@app/lib/imageCache.ts";
+import { useImageCache } from "@app/lib/imageCache.ts";
 import {
   readingModeOptions,
   updateSettings,
   useSettings,
 } from "@app/lib/settings.ts";
-import { showSnack } from "@app/lib/snack.ts";
 
 const websiteUrl = import.meta.env.VITE_NEKOMAID_APP_ORIGIN;
 
@@ -93,16 +92,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function SettingsPage() {
   const { showR18, readingMode, volumeKeys } = useSettings();
+  const imageCache = useImageCache();
   const [confirmingAge, setConfirmingAge] = useState(false);
-
-  const clearCache = async () => {
-    try {
-      await ImageCache.clear();
-      showSnack("已清除圖片快取");
-    } catch {
-      showSnack("無法清除圖片快取");
-    }
-  };
 
   return (
     <Stack
@@ -193,7 +184,11 @@ export function SettingsPage() {
         />
       </Section>
       <Section title="儲存">
-        <SettingRow onClick={() => void clearCache()} title="清除圖片快取" />
+        <SettingRow
+          description={imageCache.usage}
+          onClick={() => void imageCache.clear()}
+          title="清除圖片快取"
+        />
       </Section>
       <AgeDialog onClose={() => setConfirmingAge(false)} open={confirmingAge} />
       <TabBar />
