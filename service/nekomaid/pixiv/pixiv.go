@@ -440,7 +440,7 @@ func (i *instance) parseGetArtwork(result *Response) (*nekomaid.ArtworkMain, err
 		Thumb:      thumbs.Thumb,
 		Thumb480:   thumbs.Thumb480,
 		IsAnimated: map[bool]int{true: 1, false: 0}[o.IsAnimated],
-		PreviewUrl: fmt.Sprintf(nm.PreviewUrlPattern, enum.NekomaidSitePixiv, o.AuthorId, o.ArtworkId),
+		PreviewUrl: nm.ArtworkPreviewURL(enum.NekomaidSitePixiv, o.AuthorId, o.ArtworkId),
 	}
 
 	return o, nil

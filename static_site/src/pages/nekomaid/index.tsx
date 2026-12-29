@@ -57,6 +57,7 @@ import {
   isR18Artwork,
   itemSite,
   nekomaidPath,
+  nekomaidTargetPath,
   siteLabels,
   setR18ConfirmedCookie,
   useR18Confirmed,
@@ -231,7 +232,7 @@ function DetailPage({
       artwork && !isR18Artwork(artwork)
         ? artwork.thumb || artwork.photos?.[0]?.url
         : undefined,
-    path: nekomaidPath(`${site}/${authorId}/${artworkId}`),
+    path: nekomaidTargetPath(site, authorId, artworkId),
     type: "article",
   });
 

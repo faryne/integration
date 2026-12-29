@@ -30,7 +30,6 @@ import (
 )
 
 const Home = "https://neko.maid.tw"
-const PreviewUrlPattern = Home + "/%s/%s/%s"
 
 // domains 本站 CDN，新檔案的網址從這裡隨機挑一個
 var domains = []string{
@@ -352,9 +351,17 @@ func (r *Retriever) CheckRetrievable(site enum.NekomaidSite, authorID, artworkID
 	return nil
 }
 
+// urlArtworkID 網址用的作品 ID：TINAMI 在站內存成 ti123，網址只放數字（作品頁兩種都接受）
+func urlArtworkID(site enum.NekomaidSite, artworkID string) string {
+	if site == enum.NekomaidSiteTinami {
+		return strings.TrimPrefix(artworkID, "ti")
+	}
+	return artworkID
+}
+
 // ArtworkPreviewURL 本站作品頁網址
 func ArtworkPreviewURL(site enum.NekomaidSite, authorID, artworkID string) string {
-	return fmt.Sprintf(PreviewUrlPattern, site, authorID, artworkID)
+	return fmt.Sprintf("%s/%s/%s/%s", Home, site, authorID, urlArtworkID(site, artworkID))
 }
 
 func (r *Retriever) RetrieveAndSave(ctx context.Context, site enum.NekomaidSite, artworkId string, retriever RetrieverInterface) (string, error) {

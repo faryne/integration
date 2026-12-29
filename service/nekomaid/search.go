@@ -43,7 +43,7 @@ var f = func(input nekomaid.ArtworkSearchResult) nekomaid.ArtworkSearchClearRow 
 		R18:          input.R18,
 		IsR18:        input.R18,
 		Tags:         input.Tags,
-		NekomaidLink: fmt.Sprintf("%s/nekomaid/%s/%s/%s", Home, input.From, authorId, input.ArtworkId),
+		NekomaidLink: fmt.Sprintf("%s/nekomaid/%s/%s/%s", Home, input.From, authorId, urlArtworkID(enum.NekomaidSite(strings.ToLower(input.From)), input.ArtworkId)),
 	}
 	if o.PhotosCnt == 0 {
 		o.PhotosCnt = len(input.Photos)

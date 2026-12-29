@@ -31,13 +31,6 @@ export const CLAIM_STATUS_COLOR = {
   rejected: "error",
 } as const;
 
-/** 本站作品／畫師頁的路徑；作品 ID 空字串時是畫師頁 */
-export const nekomaidTargetPath = (
-  site: string,
-  authorId: string,
-  artworkId = "",
-) => nekomaidPath([site, authorId, artworkId].filter(Boolean).join("/"));
-
 /** 申告的範圍：artworkId 空字串＝整個畫師；label 是畫師筆名或作品名稱 */
 export interface CopyrightClaimTarget {
   site: string;

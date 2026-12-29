@@ -48,8 +48,24 @@ export function itemSite(item: NekomaidArtwork) {
   return String(item.site ?? item.from ?? "");
 }
 
+/** 網址用的作品 ID：TINAMI 在站內存成 ti123，但來源站與本站網址都只用數字；收藏、API 仍用原本的 ID */
+export function urlArtworkId(site: string, artworkId: string | number) {
+  const id = String(artworkId);
+  return site === "tinami" ? id.replace(/^ti/, "") : id;
+}
+
+/** 本站作品／畫師頁的路徑；作品 ID 空字串時是畫師頁 */
+export const nekomaidTargetPath = (
+  site: string,
+  authorId: string | number,
+  artworkId: string | number = "",
+) =>
+  nekomaidPath(
+    [site, authorId, urlArtworkId(site, artworkId)].filter(Boolean).join("/"),
+  );
+
 export function artworkPath(item: NekomaidArtwork) {
-  return nekomaidPath(`${itemSite(item)}/${item.author_id}/${item.artwork_id}`);
+  return nekomaidTargetPath(itemSite(item), item.author_id, item.artwork_id);
 }
 
 /** 站內路徑的完整網址（分享、複製用）；App 裡換成正式站 */
@@ -95,7 +111,9 @@ export function useR18Confirmed() {
 export function siteArtworkUrl(site: string, artworkId: string | number) {
   if (site === "pixiv") return `https://www.pixiv.net/artworks/${artworkId}`;
   if (site === "nico") return `https://seiga.nicovideo.jp/seiga/${artworkId}`;
-  if (site === "tinami") return `https://www.tinami.com/view/${artworkId}`;
+  if (site === "tinami") {
+    return `https://www.tinami.com/view/${urlArtworkId(site, artworkId)}`;
+  }
   return "";
 }
 

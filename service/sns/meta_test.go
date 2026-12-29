@@ -329,3 +329,20 @@ func TestBuildMetaNekomaidTools(t *testing.T) {
 		}
 	}
 }
+
+// 舊的 TINAMI 網址帶 ti 前綴，canonical 與轉址都要指向只有數字的網址
+func TestBuildMetaTinamiArtworkDropsPrefix(t *testing.T) {
+	originalFetch := fetchNekomaidArtworkMeta
+	fetchNekomaidArtworkMeta = func(string, string, string) (nekomaidArtworkMeta, string, bool) {
+		return nekomaidArtworkMeta{}, "", false
+	}
+	t.Cleanup(func() { fetchNekomaidArtworkMeta = originalFetch })
+
+	const want = "https://faryne.dev/nekomaid/tinami/8790/1197932"
+	for _, path := range []string{"tinami/8790/ti1197932", "nekomaid/tinami/8790/ti1197932", "nekomaid/tinami/8790/1197932"} {
+		meta := BuildMeta(modelSNS.RenderRequest{Path: path})
+		if meta.Canonical != want || meta.RedirectURL != want {
+			t.Fatalf("%s: canonical %q, redirect %q, want %q", path, meta.Canonical, meta.RedirectURL, want)
+		}
+	}
+}

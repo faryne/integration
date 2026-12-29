@@ -283,7 +283,7 @@ func (i *instance) parseGetArtwork(simpleResponse *SimpleResponse, detailRespons
 		Tags:        tags,
 		Thumb:       thumbs.Thumb,
 		Thumb480:    thumbs.Thumb480,
-		PreviewUrl:  fmt.Sprintf(nm.PreviewUrlPattern, enum.NekomaidSiteNico, o.AuthorId, o.ArtworkId),
+		PreviewUrl:  nm.ArtworkPreviewURL(enum.NekomaidSiteNico, o.AuthorId, o.ArtworkId),
 		Description: description,
 	}
 

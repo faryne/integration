@@ -32,11 +32,8 @@ import { useTabParam } from "@/components/backendAdmin/useTabParam.ts";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog.tsx";
 import { CustomSnackbar } from "@/components/common/CustomSnackbar.tsx";
 import { formatSubmissionTime } from "@/helpers/avActressSubmission.ts";
-import { siteLabels } from "@/helpers/nekomaid.ts";
-import {
-  FORBIDDEN_SOURCE_LABEL,
-  nekomaidTargetPath,
-} from "@/helpers/nekomaidForbidden.ts";
+import { nekomaidTargetPath, siteLabels } from "@/helpers/nekomaid.ts";
+import { FORBIDDEN_SOURCE_LABEL } from "@/helpers/nekomaidForbidden.ts";
 import type { NekomaidForbidden } from "@/types/nekomaidForbidden.ts";
 
 // 分頁：全部／待從搜尋移除（同步 job 還沒跑）／已移除
