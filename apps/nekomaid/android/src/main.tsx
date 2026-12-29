@@ -11,6 +11,7 @@ import { queryClient } from "@app/lib/queryClient.ts";
 import { handleRetrieveText } from "@app/lib/retrieve.ts";
 import { loadRecords } from "@app/lib/retrieveHistory.ts";
 import { listenSharedText } from "@app/lib/shareText.ts";
+import { listenUpdate } from "@app/lib/update.ts";
 import { router } from "@app/router.tsx";
 import { theme } from "@app/theme.ts";
 
@@ -21,6 +22,7 @@ listenSharedText((text) => {
   handleRetrieveText(text, router.navigate);
 });
 void loadRecords();
+listenUpdate();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
