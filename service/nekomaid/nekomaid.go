@@ -32,12 +32,16 @@ import (
 const Home = "https://neko.maid.tw"
 const PreviewUrlPattern = Home + "/%s/%s/%s"
 
+// domains 本站 CDN，新檔案的網址從這裡隨機挑一個
 var domains = []string{
 	"https://pcdn1.ha2.tw",
 	"https://pcdn2.ha2.tw",
 	"https://cdn-pixiv.maid.tw",
 	"https://cdn-pixiv.maid.im",
 }
+
+// legacyDomains 只有舊作品還在用的 CDN 網域，跟 domains 指向同一個 bucket；不再用來產生新網址
+var legacyDomains = []string{"https://cdn-pixiv.lolita.tw"}
 
 // RetrieverInterface 作為介面控制需實作的項目
 type RetrieverInterface interface {
@@ -46,19 +50,19 @@ type RetrieverInterface interface {
 	Get(id string) (*nekomaid.ArtworkMain, error)
 }
 
-func UploadImage(site enum.NekomaidSite, authorId, artworkId string, reader *http.Response, idx int) (nekomaid.ArtworkPhoto, string, error) {
+func UploadImage(site enum.NekomaidSite, authorId, artworkId string, reader *http.Response, idx int) (nekomaid.ArtworkPhoto, ArtworkThumbs, error) {
 	var o = nekomaid.ArtworkPhoto{}
-	var thumb = "" // 縮圖網址
+	var thumbs ArtworkThumbs
 
 	// 這裡先讀取 body 到 buffer，因為我們需要重複讀取 (Decode, MD5, S3 upload)
 	data, err := io.ReadAll(reader.Body)
 	if err != nil {
-		return o, thumb, err
+		return o, thumbs, err
 	}
 
 	img, format, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
-		return o, thumb, err
+		return o, thumbs, err
 	}
 
 	// 將 image 物件轉換為 bytes，並且算出 hashId
@@ -68,11 +72,11 @@ func UploadImage(site enum.NekomaidSite, authorId, artworkId string, reader *htt
 	if strings.ToLower(format) == "jpeg" { // 碰到是 jpeg 時，副檔名改為 jpg
 		o.Ext = "jpg"
 		if err := jpeg.Encode(b, img, &jpeg.Options{Quality: 80}); err != nil {
-			return o, thumb, err
+			return o, thumbs, err
 		}
 	} else if strings.ToLower(format) == "png" {
 		if err := png.Encode(b, img); err != nil {
-			return o, thumb, err
+			return o, thumbs, err
 		}
 	} else {
 		// 其他格式 (如 gif) 直接寫回 buffer 或處理
@@ -106,7 +110,7 @@ func UploadImage(site enum.NekomaidSite, authorId, artworkId string, reader *htt
 	if idx == 0 {
 		thumbFilename := fmt.Sprintf("%s_%s_thumb.%s", artworkId, hashId, o.Ext)
 		thumbKey := nekomaidThumbObjectKey(site, authorId, thumbFilename)
-		thumb = getDomain() + "/" + thumbKey // 設定縮圖完整網址
+		thumbs.Thumb = getDomain() + "/" + thumbKey // 設定縮圖完整網址
 		var width, height = 120, 0
 		if img.Bounds().Dx() < img.Bounds().Dy() {
 			width = 0
@@ -129,7 +133,10 @@ func UploadImage(site enum.NekomaidSite, authorId, artworkId string, reader *htt
 			ACL:         types.ObjectCannedACLPublicRead,
 		})
 		if err != nil {
-			return o, thumb, fmt.Errorf("failed to upload thumbnail to s3: %w", err)
+			return o, thumbs, fmt.Errorf("failed to upload thumbnail to s3: %w", err)
+		}
+		if thumbs.Thumb480, err = uploadThumb480(context.TODO(), s3Client, img, thumbKey); err != nil {
+			return o, thumbs, fmt.Errorf("failed to upload 480 thumbnail to s3: %w", err)
 		}
 	}
 
@@ -153,10 +160,10 @@ func UploadImage(site enum.NekomaidSite, authorId, artworkId string, reader *htt
 	if err != nil {
 		// 如果主圖片上傳失敗，且如果已經上傳了縮圖，這裡可能需要考慮是否要刪除縮圖
 		// 但為了簡化，我們先回傳錯誤，讓外層的 RetrieveAndSave 統一處理清理邏輯
-		return o, thumb, fmt.Errorf("failed to upload main image to s3: %w", err)
+		return o, thumbs, fmt.Errorf("failed to upload main image to s3: %w", err)
 	}
 
-	return o, thumb, nil
+	return o, thumbs, nil
 }
 
 func nekomaidObjectKey(site enum.NekomaidSite, authorId, filename string) string {
@@ -202,17 +209,17 @@ func s3KeyFromURL(rawURL string) string {
 	return strings.TrimPrefix(u.EscapedPath(), "/")
 }
 
-func UploadUgoira(site enum.NekomaidSite, artworkId string, webmData, zipData []byte, preview image.Image, rawURL string, duration float64) (nekomaid.ArtworkPhoto, string, error) {
+func UploadUgoira(site enum.NekomaidSite, artworkId string, webmData, zipData []byte, preview image.Image, rawURL string, duration float64) (nekomaid.ArtworkPhoto, ArtworkThumbs, error) {
 	var o = nekomaid.ArtworkPhoto{}
-	var thumb string
+	var thumbs ArtworkThumbs
 	if len(webmData) == 0 {
-		return o, thumb, fmt.Errorf("ugoira webm data is empty")
+		return o, thumbs, fmt.Errorf("ugoira webm data is empty")
 	}
 	if len(zipData) == 0 {
-		return o, thumb, fmt.Errorf("ugoira zip data is empty")
+		return o, thumbs, fmt.Errorf("ugoira zip data is empty")
 	}
 	if preview == nil {
-		return o, thumb, fmt.Errorf("ugoira preview image is nil")
+		return o, thumbs, fmt.Errorf("ugoira preview image is nil")
 	}
 
 	m := md5.New()
@@ -233,7 +240,7 @@ func UploadUgoira(site enum.NekomaidSite, artworkId string, webmData, zipData []
 	}
 	var thumbBytes bytes.Buffer
 	if err := png.Encode(&thumbBytes, newImage); err != nil {
-		return o, thumb, err
+		return o, thumbs, err
 	}
 
 	if _, err := s3Client.PutObject(context.TODO(), &s3.PutObjectInput{
@@ -243,9 +250,13 @@ func UploadUgoira(site enum.NekomaidSite, artworkId string, webmData, zipData []
 		ContentType: aws.String("image/png"),
 		ACL:         types.ObjectCannedACLPublicRead,
 	}); err != nil {
-		return o, thumb, fmt.Errorf("failed to upload ugoira thumbnail to s3: %w", err)
+		return o, thumbs, fmt.Errorf("failed to upload ugoira thumbnail to s3: %w", err)
 	}
-	thumb = domain + "/" + thumbKey
+	thumbs.Thumb = domain + "/" + thumbKey
+	var err error
+	if thumbs.Thumb480, err = uploadThumb480(context.TODO(), s3Client, preview, thumbKey); err != nil {
+		return o, thumbs, fmt.Errorf("failed to upload ugoira 480 thumbnail to s3: %w", err)
+	}
 
 	if _, err := s3Client.PutObject(context.TODO(), &s3.PutObjectInput{
 		Bucket:      aws.String(cfg.NekomaidBucket),
@@ -254,7 +265,7 @@ func UploadUgoira(site enum.NekomaidSite, artworkId string, webmData, zipData []
 		ContentType: aws.String("application/zip"),
 		ACL:         types.ObjectCannedACLPublicRead,
 	}); err != nil {
-		return o, thumb, fmt.Errorf("failed to upload ugoira zip to s3: %w", err)
+		return o, thumbs, fmt.Errorf("failed to upload ugoira zip to s3: %w", err)
 	}
 
 	if _, err := s3Client.PutObject(context.TODO(), &s3.PutObjectInput{
@@ -264,7 +275,7 @@ func UploadUgoira(site enum.NekomaidSite, artworkId string, webmData, zipData []
 		ContentType: aws.String("video/webm"),
 		ACL:         types.ObjectCannedACLPublicRead,
 	}); err != nil {
-		return o, thumb, fmt.Errorf("failed to upload ugoira webm to s3: %w", err)
+		return o, thumbs, fmt.Errorf("failed to upload ugoira webm to s3: %w", err)
 	}
 
 	raw, _ := url.Parse(rawURL)
@@ -288,7 +299,7 @@ func UploadUgoira(site enum.NekomaidSite, artworkId string, webmData, zipData []
 	o.Width = preview.Bounds().Dx()
 	o.Duration = duration
 
-	return o, thumb, nil
+	return o, thumbs, nil
 }
 
 func getDomain() string {
@@ -355,7 +366,7 @@ func (r *Retriever) RetrieveAndSave(ctx context.Context, site enum.NekomaidSite,
 
 	// 如果抓取成功但有圖片，準備清理邏輯
 	cleanup := func() {
-		DeleteImages(ctx, artwork.FullContent.Photos, artwork.FullContent.Thumb)
+		DeleteImages(ctx, artwork.FullContent.Photos, artwork.FullContent.Thumb, artwork.FullContent.Thumb480)
 	}
 
 	// 2. 再確認一次：抓取前可能不知道畫師，也可能同時有人在抓同一件

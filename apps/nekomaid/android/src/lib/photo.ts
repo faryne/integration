@@ -17,11 +17,11 @@ export function isVideoPhoto(photo?: NekomaidPhoto) {
 }
 
 /**
- * 縮圖網址。舊作品存的是 http://，一般瀏覽器會自動換成 https，
+ * 縮圖網址：優先用寬 480 px 的版本，還沒補做的舊作品退回長邊 120 px 的。舊作品存的是 http://，一般瀏覽器會自動換成 https，
  * 但 Android WebView 直接擋掉（混合內容），所以在這裡先換好。
  */
 export function artworkThumb(item: NekomaidArtwork) {
-  return item.thumb?.replace(/^http:/, "https:");
+  return (item.thumb_480 || item.thumb)?.replace(/^http:/, "https:");
 }
 
 const mimeTypes: Record<string, string> = {

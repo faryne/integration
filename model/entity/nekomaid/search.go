@@ -19,10 +19,11 @@ type ArtworkSearchResult struct {
 	TagCompletion []struct {
 		Input string `json:"input"`
 	} `json:"tag_completion"`
-	Tags  []string `json:"tags"`
-	Thumb string   `json:"thumb"`
-	Title string   `json:"title"`
-	Type  string   `json:"type"`
+	Tags     []string `json:"tags"`
+	Thumb    string   `json:"thumb"`
+	Thumb480 string   `json:"thumb_480"`
+	Title    string   `json:"title"`
+	Type     string   `json:"type"`
 }
 
 type ArtworkSearchClearRow struct {
@@ -43,6 +44,7 @@ type ArtworkSearchClearRow struct {
 	IsR18        bool     `json:"is_r18"`
 	Tags         []string `json:"tags"`
 	Thumb        string   `json:"thumb"`
+	Thumb480     string   `json:"thumb_480,omitempty"` // 寬 480 px 的縮圖；舊作品補做完之前沒有這個欄位
 	Title        string   `json:"title"`
 	Type         string   `json:"type"`
 	NekomaidLink string   `json:"nekomaid_link"`

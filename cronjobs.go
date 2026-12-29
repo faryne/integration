@@ -482,6 +482,15 @@ var cronJobs = map[string]cronGroup{
 				Enabled:  true,
 				Handler:  nekomaidAccount.RunUnverifiedCleanup,
 			},
+			{
+				// 舊作品補做 480 縮圖，每天最多 NEKOMAID_THUMB480_DAILY_LIMIT 件；手動試跑可加 -limit 10。函式內只在 production 執行
+				Name:     "nekomaid-thumb480-backfill",
+				Schedule: "10 5 * * *",
+				Enabled:  true,
+				Handler: func() {
+					nekomaidService.RunThumb480Backfill(commandParams.Value("limit"))
+				},
+			},
 		},
 	},
 	"taipower": {
