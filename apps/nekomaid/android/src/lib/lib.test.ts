@@ -5,7 +5,12 @@ import { parseNekomaidTargetUrl } from "@/helpers/nekomaidForbidden.ts";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
 import { formatCacheSize } from "@app/lib/imageCache.ts";
 import { splitColumns } from "@app/lib/masonry.ts";
-import { artworkThumb, isVideoPhoto, photoFile } from "@app/lib/photo.ts";
+import {
+  artworkThumb,
+  isVideoPhoto,
+  photoFile,
+  photoInfo,
+} from "@app/lib/photo.ts";
 import { toRetrieveResult } from "@app/lib/retrieve.ts";
 import { restoreRecords } from "@app/lib/retrieveHistory.ts";
 import {
@@ -171,4 +176,21 @@ test("更新內容拆成一項一項", () => {
     "修正 A",
     "新增 B-1",
   ]);
+});
+
+test("圖片資訊看得懂帶簽章的網址，沒有資料的欄位留空", () => {
+  expect(
+    photoInfo({
+      url: "https://cdn/a.png?Policy=x.y",
+      width: 2000,
+      height: 3000,
+      size: 4299162,
+    }),
+  ).toEqual({ dimensions: "2000 × 3000", fileSize: "4.10 MB", format: "PNG" });
+  expect(photoInfo({ url: "https://cdn/a.webm?Policy=x" })).toEqual({
+    dimensions: "",
+    fileSize: "",
+    format: "WebM",
+  });
+  expect(photoInfo({ url: "https://cdn/a" }).format).toBe("");
 });

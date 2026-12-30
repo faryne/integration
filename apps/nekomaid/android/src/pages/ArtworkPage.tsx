@@ -17,7 +17,7 @@ import { PlayerBar } from "@app/components/PlayerBar.tsx";
 import { useCollectionSheet } from "@app/lib/library/favoriteAction.ts";
 import { useLoopVideo } from "@app/lib/loopVideo.ts";
 import { getPagePosition, setPagePosition } from "@app/lib/pagePosition.ts";
-import { artworkThumb, isVideoPhoto } from "@app/lib/photo.ts";
+import { artworkThumb, isVideoPhoto, photoInfo } from "@app/lib/photo.ts";
 import { useSettings } from "@app/lib/settings.ts";
 import { useArtwork } from "@app/lib/useArtwork.ts";
 
@@ -44,6 +44,13 @@ function ArtworkContent({
     setIndex(next);
     setPagePosition(pageKey, next);
   };
+  // 動圖看的是影片，其他是目前滑到的那張
+  const photo = video ?? photos[index];
+  const dimensions = photo && photoInfo(photo).dimensions;
+  const labels = [
+    photos.length > 1 && `${index + 1} / ${photos.length}`,
+    dimensions,
+  ].filter(Boolean);
   const openReader = () => navigate("read");
 
   const stage = () => {
@@ -93,7 +100,7 @@ function ArtworkContent({
           <PlayerBar control={loopVideo} />
         </Box>
       );
-    if (photos.length > 1)
+    if (labels.length > 0)
       return (
         <Box sx={{ pb: 1.5, pl: 2 }}>
           <Box
@@ -101,14 +108,21 @@ function ArtworkContent({
               bgcolor: "rgba(23, 17, 14, 0.78)",
               borderRadius: 4,
               color: "#fff",
-              display: "inline-block",
+              display: "inline-flex",
               fontSize: 13,
               fontWeight: 700,
+              gap: 1.25,
               px: 1.5,
               py: 0.5,
+              "& > :not(:first-of-type)": {
+                borderLeft: "1px solid rgba(255, 255, 255, 0.4)",
+                pl: 1.25,
+              },
             }}
           >
-            {index + 1} / {photos.length}
+            {labels.map((label) => (
+              <span key={String(label)}>{label}</span>
+            ))}
           </Box>
         </Box>
       );
@@ -135,7 +149,12 @@ function ArtworkContent({
         open={infoOpen}
         stage={stage()}
       >
-        <ArtworkMore artwork={artwork} recommendations={recommendations} />
+        <ArtworkMore
+          artwork={artwork}
+          page={!video && photos.length > 1 ? index + 1 : undefined}
+          photo={photo}
+          recommendations={recommendations}
+        />
       </InfoDrawer>
       <ArtworkActions
         artwork={artwork}

@@ -1,5 +1,6 @@
 import type { NekomaidArtwork, NekomaidPhoto } from "@/types/nekomaid.ts";
 import { itemSite } from "@/helpers/nekomaid.ts";
+import { formatFileSize } from "@/helpers/nekomaidPhoto.ts";
 
 export function artworkKey(item: NekomaidArtwork) {
   return `${itemSite(item)}/${item.author_id}/${item.artwork_id}`;
@@ -32,11 +33,28 @@ const mimeTypes: Record<string, string> = {
   webp: "image/webp",
 };
 
+/** 網址的副檔名；API 沒有回傳檔案格式。認不得的格式回傳 undefined */
+function photoExt(url: string) {
+  const ext = url.match(/\.(\w+)(?:\?|$)/)?.[1].toLowerCase();
+  return ext && ext in mimeTypes ? ext : undefined;
+}
+
+/** 顯示用的圖片資訊：尺寸、檔案大小、格式；沒有資料的是空字串 */
+export function photoInfo(photo: NekomaidPhoto) {
+  const { width, height, size, url } = photo;
+  const ext = photoExt(url);
+  return {
+    dimensions:
+      width && height ? `${Math.round(width)} × ${Math.round(height)}` : "",
+    fileSize: formatFileSize(size),
+    format: ext === "webm" ? "WebM" : (ext?.toUpperCase() ?? ""),
+  };
+}
+
 /** 存到手機用的網址、檔名與格式；格式只能看網址的副檔名，認不得時當成 jpg */
 export function photoFile(item: NekomaidArtwork, index: number) {
   const { url } = item.photos[index];
-  const match = new URL(url).pathname.match(/\.(\w+)$/)?.[1].toLowerCase();
-  const ext = match && match in mimeTypes ? match : "jpg";
+  const ext = photoExt(url) ?? "jpg";
   const page =
     item.photos.length > 1 ? `_p${String(index + 1).padStart(2, "0")}` : "";
   return {

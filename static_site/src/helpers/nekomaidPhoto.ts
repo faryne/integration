@@ -1,6 +1,7 @@
 import type { NekomaidPhoto } from "@/types/nekomaid.ts";
 
-function formatFileSize(size?: number) {
+/** 檔案大小；沒有資料時回傳空字串 */
+export function formatFileSize(size?: number) {
   if (!size || size <= 0) {
     return "";
   }
