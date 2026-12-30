@@ -9,7 +9,7 @@ import {
   nextDate,
   uniqueVideos,
 } from "@app/lib/calendar.ts";
-import { groupShelves } from "@app/lib/shelves.ts";
+import { groupShelves, shelfRows } from "@app/lib/shelves.ts";
 
 const video = (no: string, vod_date: string) => ({ no, vod_date }) as Video;
 
@@ -32,16 +32,15 @@ it("今年依月份、往年依年份", () => {
   ]);
 });
 
-it("一個月太多片時拆成好幾排並標日期，key 不會因為繼續載入而變", () => {
+it("一個月再多片也只有一組，往下多擺幾排；繼續載入時前面幾排不變", () => {
   const videos = Array.from({ length: 30 }, (_, i) =>
     video(`v${i}`, `2026/12/${30 - i || 1}`),
   );
   const shelves = groupShelves(videos);
-  expect(shelves.map(({ label }) => label)).toEqual([
-    "12 月（12/30–12/7）",
-    "12 月（12/6–12/1）",
-  ]);
-  expect(shelves[1].key).toBe("12 月-24");
+  expect(shelves.map(({ label }) => label)).toEqual(["12 月"]);
+  expect(shelves[0].videos).toHaveLength(30);
+  expect(shelfRows(videos).map((row) => row.length)).toEqual([24, 6]);
+  expect(shelfRows(videos.slice(0, 27))[0]).toEqual(shelfRows(videos)[0]);
 });
 
 it("日曆從週日開始，一次五週，今天看日本時間", () => {

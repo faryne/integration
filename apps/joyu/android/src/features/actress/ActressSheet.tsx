@@ -199,7 +199,11 @@ function Works({
       {!year && soon.length > 0 && (
         <Shelf id={`${id}/soon`} label="即將發售" videos={soon} />
       )}
-      <Shelves id={`${id}/${year}`} videos={query.videos} />
+      <Shelves
+        id={`${id}/${year}`}
+        videos={query.videos}
+        hasMore={query.hasNextPage}
+      />
       <LoadMore query={query} />
       {query.isSuccess && query.videos.length === 0 && soon.length === 0 && (
         <p className="empty">還沒有作品資料</p>

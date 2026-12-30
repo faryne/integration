@@ -36,7 +36,11 @@ export function VideoResults({ search }: { search: SearchState }) {
       {soon.length > 0 && (
         <Shelf id={`search/${key}/soon`} label="即將發售" videos={soon} />
       )}
-      <Shelves id={`search/${key}`} videos={query.videos} />
+      <Shelves
+        id={`search/${key}`}
+        videos={query.videos}
+        hasMore={query.hasNextPage}
+      />
       <LoadMore query={query} />
     </ResultsPage>
   );
