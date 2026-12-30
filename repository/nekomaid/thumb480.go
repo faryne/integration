@@ -25,7 +25,8 @@ func NewThumb480Repository() *Thumb480Repository {
 func (r *Thumb480Repository) Pending(limit int, skip func(nekomaid.ArtworkKey) bool) ([]nekomaid.ArtworkKey, error) {
 	rows, err := r.GetDB().Table("artwork_main").
 		Select("site, author_id, artwork_id").
-		Where(`is_deleted = -1 AND full_content NOT LIKE '%"thumb_480"%'`).
+		Where(artworkNotDeleted).
+		Where(`full_content NOT LIKE '%"thumb_480"%'`).
 		Order("created_on DESC, artwork_id DESC").Rows()
 	if err != nil {
 		return nil, err

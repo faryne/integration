@@ -113,13 +113,18 @@ func (r *ForbiddenRepository) AuthorOfArtwork(site enum.NekomaidSite, artworkId 
 	return authorId, err
 }
 
-// RestorableArtworks 解除禁抓時要重新索引的作品：目標底下 artwork_main 未刪除（is_deleted = -1）的列；
+// artworkNotDeleted artwork_main 未刪除的列：舊站寫入的作品是 -1，Go 版抓的作品沿用 bool 的預設值存成 0，
+// 兩種都是正常顯示中的作品，只有 1 是已刪除
+const artworkNotDeleted = "is_deleted <> 1"
+
+// RestorableArtworks 解除禁抓時要重新索引的作品：目標底下 artwork_main 未刪除的列；
 // artworkId 空字串時取整個畫師。is_deleted／is_animated 在 DB 是 -1/0/1 的 tinyint，直接掃進 bool 會失敗，
 // 所以不選 is_deleted、其餘旗標先在 SQL 轉成 0/1。
 func (r *ForbiddenRepository) RestorableArtworks(target nekomaid.ArtworkForbidden) ([]nekomaid.ArtworkMain, error) {
 	query := r.GetDB().Model(&nekomaid.ArtworkMain{}).
 		Select("site, author_id, artwork_id, is_r18 = 1 AS is_r18, is_animated = 1 AS is_animated, title, full_content, created_on").
-		Where("site = ? AND author_id = ? AND is_deleted = -1", target.Site, target.AuthorId)
+		Where("site = ? AND author_id = ?", target.Site, target.AuthorId).
+		Where(artworkNotDeleted)
 	if target.ArtworkId != "" {
 		query = query.Where("artwork_id = ?", target.ArtworkId)
 	}
