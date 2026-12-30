@@ -18,6 +18,9 @@ var ErrArtworkNotFound = errors.New("nekomaid artwork not found")
 
 const artworkDetailCacheTTL = 50 * time.Minute
 
+// artworkRecommendationSize 作品頁「其他相關作品」的件數，網頁版與 App 共用
+const artworkRecommendationSize = 12
+
 func GetArtworkDetail(site, authorID, artworkID string) (*nekomaid.ArtworkDetailResponse, error) {
 	site = strings.ToLower(strings.TrimSpace(site))
 	authorID = strings.TrimSpace(authorID)
@@ -111,7 +114,7 @@ func cacheArtworkDetail(cacheKey string, response *nekomaid.ArtworkDetailRespons
 
 func getArtworkRecommendations(documentID string) ([]nekomaid.ArtworkSearchClearRow, error) {
 	query := map[string]any{
-		"size": 24,
+		"size": artworkRecommendationSize,
 		"query": map[string]any{
 			"more_like_this": map[string]any{
 				"fields":        []string{"tags.keyword", "title.keyword", "author_id", "from"},
