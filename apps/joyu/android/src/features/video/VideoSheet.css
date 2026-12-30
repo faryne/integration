@@ -1,0 +1,97 @@
+.video-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.video-title {
+  margin-top: 2px;
+  font-size: 21px;
+  line-height: 1.4;
+}
+
+.video-cast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.video-cast > .scroll-x {
+  flex: 1;
+  min-width: 0;
+  gap: 16px;
+}
+
+.video-cast > .mute {
+  flex: none;
+  font-size: 14px;
+}
+
+.video-cast button {
+  flex: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.video-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.video-actions .btn {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+.video-actions .pill {
+  min-height: 48px;
+  padding: 0 15px;
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.video-actions .wait {
+  background: var(--pill);
+  color: var(--on-pill);
+}
+
+.rating {
+  display: flex;
+  justify-content: center;
+  color: var(--pri);
+}
+
+.meta > div {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.meta dt {
+  flex: none;
+  width: 56px;
+  font-size: 14px;
+  color: var(--mute);
+}
+
+.meta dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.meta button {
+  min-height: 44px;
+  color: var(--pri);
+  font-weight: 500;
+}

@@ -10,11 +10,8 @@ import {
 } from "@mui/material";
 import dayjs from "dayjs";
 
-import {
-  useMyUpcoming,
-  useUpcoming,
-  useUpcomingDates,
-} from "@/apis/av/upcoming.ts";
+import { useMyUpcoming } from "@/apis/av/my_upcoming.ts";
+import { useUpcoming, useUpcomingDates } from "@/apis/av/upcoming.ts";
 import { AgeConfirmationGate } from "@/components/common/AgeConfirmation.tsx";
 import { HolidayCalendar } from "@/components/common/ROCCalendar/HolidayCalendar.tsx";
 import { VideoCoverCard } from "@/components/av/video_cover_card.tsx";

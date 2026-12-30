@@ -1,0 +1,48 @@
+.cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--shelf);
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  opacity: 0;
+  transition: opacity 160ms;
+}
+
+.cover img.ready {
+  opacity: 1;
+}
+
+/* pl 是整片外盒（封底＋書背＋封面），封面貼齊右側 */
+.cover img.jacket {
+  object-position: right center;
+}
+
+.cover-missing {
+  height: 100%;
+  padding: 10px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
+  background: linear-gradient(160deg, var(--card), var(--shelf));
+}
+
+.cover-missing > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}

@@ -1,0 +1,43 @@
+/* 色票：粉色為主，照 mockup 定案的深淺兩套 */
+:root {
+  --bg: #fffbfa;
+  --card: #faecee;
+  --ink: #431725;
+  --mute: #7f5562;
+  --line: #f0dee1;
+  --pri: #9c3c59;
+  --on-pri: #ffffff;
+  --pill: #f8e8eb;
+  --on-pill: #7a4456;
+  /* 疊在圖片上、讓字看得清楚的漸層底色 */
+  --veil: #fcecee;
+  --veil-0: rgba(252, 236, 238, 0);
+  --shelf: #e6c9cd;
+  --shelf-edge: #cfa3ab;
+  --scrim: #2c0e18;
+  --rib: #c2506f;
+  --glow: 0.6;
+  --sans: "Noto Sans TC", "Noto Sans JP", sans-serif;
+  /* 片名是日文，日文字型優先 */
+  --sans-jp: "Noto Sans JP", "Noto Sans TC", sans-serif;
+  --serif: "Noto Serif TC", "Noto Serif JP", serif;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #210f17;
+  --card: #341b26;
+  --ink: #f9ebee;
+  --mute: #c9a7b2;
+  --line: #523140;
+  --pri: #e8a0b0;
+  --on-pri: #2e111b;
+  --pill: #3d2230;
+  --on-pill: #ecd0d8;
+  --veil: #210f17;
+  --veil-0: rgba(33, 15, 23, 0);
+  --shelf: #523140;
+  --shelf-edge: #3a202b;
+  --glow: 0.4;
+  color-scheme: dark;
+}

@@ -1,0 +1,65 @@
+.actress-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.actress-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.actress-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.actress-head h1 {
+  font-size: 28px;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+}
+
+.actress-head .btn {
+  min-height: 44px;
+  margin-top: 11px;
+}
+
+.actress-kana {
+  margin-top: 2px;
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  color: var(--pri);
+}
+
+.actress-facts {
+  padding: 14px 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  border: solid var(--line);
+  border-width: 1px 0;
+}
+
+.actress-facts div {
+  display: flex;
+  gap: 14px;
+  font-size: 14px;
+}
+
+.actress-facts dt {
+  flex: none;
+  color: var(--mute);
+}
+
+.actress-facts dd {
+  font-weight: 500;
+}
+
+/* 一排按鈕捲到螢幕邊 */
+.bleed {
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 0 16px;
+}

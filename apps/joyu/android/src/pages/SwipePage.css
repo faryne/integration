@@ -1,0 +1,18 @@
+.swipe-head {
+  flex: none;
+  height: 60px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.swipe-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.swipe-summary h2 {
+  font-size: 22px;
+}

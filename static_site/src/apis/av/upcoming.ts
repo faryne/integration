@@ -6,7 +6,6 @@ import type {
   ListByPaginationRequest,
   Pagination,
 } from "@/apis/interfaces.ts";
-import { joyuApi } from "@/apis/av/joyu_me.ts";
 import type { VideoSearchRequest } from "@/apis/av/video_search.ts";
 import type { Video } from "@/types/av.ts";
 
@@ -47,15 +46,5 @@ export function useUpcomingDates(params: Partial<VideoSearchRequest>) {
           { params, paramsSerializer: { indexes: null }, timeout: 10000 },
         )
       ).data.data,
-  });
-}
-
-/** 即將發售頁「我追蹤的」：符合任一筆追蹤的預約作品 */
-export function useMyUpcoming(uid: string | undefined, page: number) {
-  return useQuery({
-    queryKey: ["joyu/upcoming", uid, page],
-    queryFn: () =>
-      joyuApi<Pagination<Video[]>>("GET", "/upcoming", { params: { page } }),
-    enabled: !!uid,
   });
 }

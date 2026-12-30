@@ -1,0 +1,51 @@
+.portrait {
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--card), var(--shelf));
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.portrait-s {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 13px;
+}
+
+.portrait-m {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.portrait-card {
+  width: 112px;
+  height: 127px;
+  border-radius: 10px;
+  font-size: 28px;
+}
+
+/* 女優片架最前面的拱形照片 */
+.portrait-arch {
+  width: 104px;
+  height: 184px;
+  border-radius: 52px 52px 0 0;
+  font-size: 34px;
+}
+
+.portrait-l {
+  width: 132px;
+  height: 150px;
+  border-radius: 14px;
+  font-size: 44px;
+}

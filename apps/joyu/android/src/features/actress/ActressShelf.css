@@ -1,0 +1,29 @@
+.actress-shelf-head h2 {
+  flex: none;
+}
+
+.actress-shelf-head .mute {
+  flex: 1;
+  min-width: 0;
+}
+
+.actress-shelf-head .icon-btn {
+  margin-right: -10px;
+  color: var(--pri);
+}
+
+.actress-shelf {
+  display: flex;
+  gap: 6px;
+}
+
+.actress-shelf > button {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 22px;
+}
+
+.actress-shelf > div {
+  flex: 1;
+  min-width: 0;
+}

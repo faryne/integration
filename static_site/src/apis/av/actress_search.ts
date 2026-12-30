@@ -28,8 +28,8 @@ export interface ActressSearchRequest extends ActressRef {
 
 export type ActressSearchResponse = CommonResponse<Pagination<Actress[]>>;
 
-// 女優搜尋共用的請求；signal 讓 React Query 在換條件、元件卸載時取消還沒回來的請求
-const fetchActressSearch = async (
+// 女優搜尋共用的請求（Android 版的無限捲動也用這支）；signal 讓 React Query 在換條件、元件卸載時取消還沒回來的請求
+export const fetchActressSearch = async (
   params: ListByPaginationRequest<ActressSearchRequest>,
   signal?: AbortSignal,
 ) =>

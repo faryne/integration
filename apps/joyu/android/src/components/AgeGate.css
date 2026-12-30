@@ -1,0 +1,22 @@
+.logo {
+  font-family: "Cormorant Garamond", serif;
+  font-size: 38px;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--pri);
+}
+
+.age-gate {
+  height: 100%;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+}
+
+.age-gate h1 {
+  font-size: 26px;
+}

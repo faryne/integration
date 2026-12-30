@@ -1,0 +1,53 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def androidxBrowserVersion = rootProject.ext.androidxBrowserVersion
+def androidxTestRunnerVersion = rootProject.ext.androidxTestRunnerVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+
+android {
+    namespace = "fyi.joyu.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "fyi.joyu.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        // 版本號只維護 package.json 一處；versionCode 由 major.minor.patch 換算
+        def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+        def versionParts = appVersion.tokenize('.')*.toInteger()
+        versionCode versionParts[0] * 10000 + versionParts[1] * 100 + versionParts[2]
+        versionName appVersion
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    buildTypes {
+        debug {
+            // 測試版用不同的 applicationId，可以跟正式版同時安裝
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+        release {
+            // 不做 R8 縮減：畫面都在網頁裡，省不了多少；正式版也才會跟模擬器測過的測試版是同一份程式
+            minifyEnabled false
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    // 在 app 內開啟 MissAV 用的 Custom Tabs
+    implementation "androidx.browser:browser:$androidxBrowserVersion"
+    implementation project(':capacitor-android')
+    androidTestImplementation "androidx.test:runner:$androidxTestRunnerVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+}
+
+apply from: 'capacitor.build.gradle'

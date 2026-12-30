@@ -1,0 +1,106 @@
+# joyu Android 版（apps/joyu/android）的編譯。
+# App 或它共用的 static_site 檔案有變動才編譯，測試版 APK 放在 workflow artifacts；還沒有正式發佈流程
+name: Joyu Android
+
+on:
+  push:
+    branches: [main]
+    paths: &app-paths
+      - 'apps/joyu/android/**'
+      # App 透過 alias（@/）直接 import static_site 的原始碼，網站原始碼有任何變動都重新編譯
+      - 'static_site/src/**'
+      - '.github/workflows/joyu-android.yml'
+  pull_request:
+    paths: *app-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同一個分支有新的推送就取消舊的編譯
+concurrency:
+  group: joyu-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP_DIR: apps/joyu/android
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ${{ env.APP_DIR }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.32.1
+
+      # Capacitor 9 的 CLI 需要 Node 24 以上（網站仍用 22）
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: ${{ env.APP_DIR }}/pnpm-lock.yaml
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      # 編譯網頁並複製到 Android 專案
+      - run: pnpm run sync
+
+      # 測試簽章由每次的 runner 各自產生，換一次編譯就不能直接覆蓋安裝，要先移除舊的測試版
+      - name: Build APKs
+        working-directory: ${{ env.APP_DIR }}/android
+        run: ./gradlew assembleDebug assembleDebugAndroidTest --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: joyu-android-debug
+          path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: joyu-android-test
+          path: ${{ env.APP_DIR }}/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  # 在模擬器上打開 App：確認讀得到正式站資料、MissAV 開得起來
+  device-test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: joyu-android-*
+          merge-multiple: true
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          # am instrument 失敗時仍回傳 0，要看輸出有沒有 OK
+          script: |
+            adb install app-debug.apk
+            adb install app-debug-androidTest.apk
+            adb shell am instrument -w fyi.joyu.app.debug.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
+            adb logcat -d -s Capacitor:* Capacitor/Console:* AndroidRuntime:E JoyuTest:* | tail -n 80
+            grep -q '^OK (' result.txt
