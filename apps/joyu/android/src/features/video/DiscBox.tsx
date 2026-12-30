@@ -3,12 +3,12 @@ import "./DiscBox.css";
 import { useState } from "react";
 
 import { isUpcoming } from "@/helpers/upcoming.ts";
+import type { Video } from "@/types/av.ts";
 
 import { Cover } from "@app/components/Cover.tsx";
 import { Icon } from "@app/components/Icon.tsx";
 import { spineColor } from "@app/features/shelf/spine.ts";
 import {
-  type AppVideo,
   castText,
   displayNo,
   dottedDate,
@@ -35,7 +35,7 @@ export function DiscBox({
   onPlay,
   onOpenBooklet,
 }: {
-  video: AppVideo;
+  video: Video;
   full: boolean;
   setFull: (full: boolean) => void;
   onPlay: () => void;
@@ -175,7 +175,7 @@ export function DiscBox({
 }
 
 /** 封底：用整片外盒圖的左半邊；沒有外盒圖時排三張劇照與基本資料 */
-function BoxBack({ video }: { video: AppVideo }) {
+function BoxBack({ video }: { video: Video }) {
   const jacket = useJacket(video.thumb);
   if (jacket)
     return (

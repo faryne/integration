@@ -1,6 +1,7 @@
 import { type ComponentType, useEffect, useState } from "react";
 
 import { AgeGate } from "@app/components/AgeGate.tsx";
+import { LoginPrompt } from "@app/components/LoginPrompt.tsx";
 import { SnackHost } from "@app/components/SnackHost.tsx";
 import { TabBar } from "@app/components/TabBar.tsx";
 import { SheetHost } from "@app/features/sheet/Sheet.tsx";
@@ -27,6 +28,7 @@ export function App() {
         <Pages />
         <TabBar />
         <SheetHost />
+        <LoginPrompt />
       </AgeGate>
       <SnackHost />
     </div>

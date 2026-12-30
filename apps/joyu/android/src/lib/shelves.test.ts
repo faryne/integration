@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import type { Video } from "@/types/av.ts";
+
 import {
   buildCalendar,
   countByDate,
@@ -8,9 +10,8 @@ import {
   uniqueVideos,
 } from "@app/lib/calendar.ts";
 import { groupShelves } from "@app/lib/shelves.ts";
-import type { AppVideo } from "@app/lib/video.ts";
 
-const video = (no: string, vod_date: string) => ({ no, vod_date }) as AppVideo;
+const video = (no: string, vod_date: string) => ({ no, vod_date }) as Video;
 
 // 日本時間 2026-12-31 00:30，台灣還是 12-30：日期要以日本時間為準
 beforeEach(

@@ -74,6 +74,7 @@ export async function joyuApi<T>(
 
 const followsKey = (uid?: string) => ["joyu/follows", uid];
 const feedKey = (uid?: string) => ["joyu/feed", uid];
+export const upcomingKey = (uid?: string) => ["joyu/upcoming", uid];
 
 /** 全部追蹤（畫愛心狀態用）；沒登入時不查 */
 export function useJoyuFollows(uid?: string) {
@@ -95,7 +96,7 @@ export function useJoyuFeed(uid: string | undefined, days: number) {
 }
 
 /**
- * 追蹤／取消追蹤：先樂觀更新愛心狀態，失敗退回；成功後讓我的追蹤頁重抓。
+ * 追蹤／取消追蹤：先樂觀更新愛心狀態，失敗退回；成功後讓我的追蹤頁與「我追蹤的」即將發售重抓。
  * uid 跟著每次呼叫傳進來：第一次按愛心時才建立匿名帳號，元件當下拿到的 uid 可能還是空的
  */
 export function useToggleFollow() {
@@ -127,6 +128,7 @@ export function useToggleFollow() {
     onSettled: (_d, _e, { uid }) => {
       void qc.invalidateQueries({ queryKey: followsKey(uid) });
       void qc.invalidateQueries({ queryKey: feedKey(uid) });
+      void qc.invalidateQueries({ queryKey: upcomingKey(uid) });
     },
   });
 }

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { type AppVideo, displayNo, spineTitle } from "@app/lib/video.ts";
+import type { Video } from "@/types/av.ts";
 
-const video = (patch: Partial<AppVideo>) =>
-  ({ no: "abc00123", title: "", actresses: [], ...patch }) as AppVideo;
+import { displayNo, spineTitle } from "@app/lib/video.ts";
+
+const video = (patch: Partial<Video>) =>
+  ({ no: "abc00123", title: "", actresses: [], ...patch }) as Video;
 
 describe("spineTitle", () => {
   it("拿掉【VR】、女優名字與括號補充", () => {

@@ -13,6 +13,7 @@ import type { Actress } from "@/types/av.ts";
 
 import { Icon } from "@app/components/Icon.tsx";
 import { LoadMore } from "@app/components/LoadMore.tsx";
+import { Lock } from "@app/components/Lock.tsx";
 import { Pill } from "@app/components/Pill.tsx";
 import { Portrait } from "@app/components/Portrait.tsx";
 import { Tabs } from "@app/components/Tabs.tsx";
@@ -20,8 +21,7 @@ import { Shelf, Shelves } from "@app/features/shelf/Shelves.tsx";
 import {
   type ActressSummary,
   actressKey,
-  toggleFollow,
-  useFollows,
+  useFollow,
 } from "@app/lib/follows.ts";
 import { openActress, openActressByName } from "@app/lib/navigation.ts";
 import { useInfiniteVideos, useVideos, worksOf } from "@app/lib/queries.ts";
@@ -99,7 +99,6 @@ function Profile({
   actress?: ActressSummary;
   debut?: string;
 }) {
-  const following = useFollows()[actress ? actressKey(actress) : ""];
   // 多數女優沒有完整資料，沒有的欄位就不顯示
   const facts = [
     ["生日", isFull(actress) && formatActressBirth(actress)],
@@ -117,17 +116,7 @@ function Profile({
           {!!actress?.aliases?.length && (
             <p className="note">別名：{actress.aliases.join("、")}</p>
           )}
-          {actress && (
-            <button
-              aria-pressed={Boolean(following)}
-              className={`btn ${following ? "btn-line" : "btn-fill"}`}
-              onClick={() => toggleFollow(actress)}
-              type="button"
-            >
-              <Icon filled={Boolean(following)} name="heart" size={20} />
-              {following ? "追蹤中" : "追蹤"}
-            </button>
-          )}
+          {actress && <FollowButton actress={actress} />}
         </div>
       </div>
       {facts.length > 0 && (
@@ -141,6 +130,26 @@ function Profile({
         </dl>
       )}
     </>
+  );
+}
+
+function FollowButton({ actress }: { actress: ActressSummary }) {
+  const { following, locked, toggle } = useFollow({
+    kind: "actress",
+    value: actressKey(actress),
+  });
+  return (
+    <button
+      aria-disabled={locked}
+      aria-pressed={following}
+      className={`btn ${following ? "btn-line" : "btn-fill"}`}
+      onClick={toggle}
+      type="button"
+    >
+      <Icon filled={following} name="heart" size={20} />
+      {following ? "追蹤中" : "追蹤"}
+      {locked && <Lock />}
+    </button>
   );
 }
 

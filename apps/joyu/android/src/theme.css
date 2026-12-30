@@ -21,6 +21,9 @@
   /* 片名是日文，日文字型優先 */
   --sans-jp: "Noto Sans JP", "Noto Sans TC", sans-serif;
   --serif: "Noto Serif TC", "Noto Serif JP", serif;
+  /* 要登入才能用的按鈕 */
+  --off: #e9e5e6;
+  --on-off: #6b6265;
   color-scheme: light;
 }
 
@@ -39,5 +42,7 @@
   --shelf: #523140;
   --shelf-edge: #3a202b;
   --glow: 0.4;
+  --off: #3a3135;
+  --on-off: #b0a4a9;
   color-scheme: dark;
 }

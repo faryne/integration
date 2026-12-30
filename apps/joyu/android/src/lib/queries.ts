@@ -1,13 +1,15 @@
-import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
+import { upcomingKey } from "@/apis/av/joyu_me.ts";
+import { fetchMyUpcoming } from "@/apis/av/my_upcoming.ts";
 import {
   fetchAVVideoSearch,
   type VideoSearchRequest,
 } from "@/apis/av/video_search.ts";
 import { actressRefOf } from "@/helpers/avActressRef.ts";
 
-import type { ActressSummary, Follow } from "@app/lib/follows.ts";
-import type { AppVideo } from "@app/lib/video.ts";
+import { uniqueVideos } from "@app/lib/calendar.ts";
+import type { ActressSummary } from "@app/lib/follows.ts";
 
 type VideoParams = Omit<VideoSearchRequest, "page">;
 
@@ -24,14 +26,13 @@ export const worksOf = (
 const fetchPage = async (params: VideoParams, page: number) =>
   (await fetchAVVideoSearch({ ...params, page })).data;
 
-const videoQuery = (params: VideoParams) => ({
-  queryKey: ["app/videos", params],
-  queryFn: () => fetchPage(params, 1),
-});
-
 /** 只要第一頁（最多 30 部） */
 export const useVideos = (params: VideoParams, enabled = true) =>
-  useQuery({ ...videoQuery(params), enabled });
+  useQuery({
+    queryKey: ["app/videos", params],
+    queryFn: () => fetchPage(params, 1),
+    enabled,
+  });
 
 /** 往下捲會一直載入的影片 */
 export function useInfiniteVideos(params: VideoParams, enabled = true) {
@@ -50,25 +51,18 @@ export function useInfiniteVideos(params: VideoParams, enabled = true) {
   };
 }
 
-/** 每位追蹤的女優各查一次；順序跟 follows 相同 */
-export function useFollowVideos(
-  follows: Follow[],
-  params: VideoParams,
-  enabled = true,
-) {
-  return useQueries({
-    queries: follows.map((follow) => ({
-      ...videoQuery({ ...worksOf(follow), ...params }),
-      enabled,
-    })),
+/** 我追蹤的即將發售；日曆要算每天幾部，所以一次抓完整份 */
+export const useFollowUpcoming = (uid: string | undefined, enabled: boolean) =>
+  useQuery({
+    queryKey: [...upcomingKey(uid), "app/all"],
+    queryFn: async () => {
+      const first = await fetchMyUpcoming(1);
+      const rest = await Promise.all(
+        Array.from({ length: Math.max(0, first.last_page - 1) }, (_, i) =>
+          fetchMyUpcoming(i + 2),
+        ),
+      );
+      return uniqueVideos([first, ...rest].flatMap(({ data }) => data ?? []));
+    },
+    enabled: Boolean(uid) && enabled,
   });
-}
-
-/** 片單存的影片沒有劇照，打開時重新查完整資料；查到之前先顯示手上的 */
-export function useFullVideo(video: AppVideo) {
-  const query = useVideos(
-    { no: video.no, release: "all" },
-    video.images === undefined,
-  );
-  return query.data?.data?.[0] ?? video;
-}

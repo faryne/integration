@@ -1,10 +1,11 @@
+import type { Video } from "@/types/av.ts";
+
 import { groupShelves } from "@app/lib/shelves.ts";
-import type { AppVideo } from "@app/lib/video.ts";
 
 import { Rack } from "./Rack.tsx";
 
 /** 依月份、年份分成好幾排的片架；影片要先照日期排好 */
-export function Shelves({ id, videos }: { id: string; videos: AppVideo[] }) {
+export function Shelves({ id, videos }: { id: string; videos: Video[] }) {
   return groupShelves(videos).map(({ key, label, videos }) => (
     <Shelf id={`${id}/${key}`} key={key} label={label} videos={videos} />
   ));
@@ -18,7 +19,7 @@ export function Shelf({
 }: {
   id: string;
   label: string;
-  videos: AppVideo[];
+  videos: Video[];
 }) {
   return (
     <section>

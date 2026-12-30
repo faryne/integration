@@ -1,4 +1,6 @@
-import { type AppVideo, stableNumber } from "@app/lib/video.ts";
+import type { Video } from "@/types/av.ts";
+
+import { stableNumber } from "@app/lib/video.ts";
 
 /** 書背配色：底色、字色 */
 const colors = [
@@ -12,13 +14,13 @@ const colors = [
   ["#e6c7b8", "#431725"],
 ];
 
-export function spineColor(video: AppVideo) {
+export function spineColor(video: Video) {
   const [background, color] = colors[stableNumber(video.no) % colors.length];
   return { background, color };
 }
 
 /** 書背厚度跟著片長走；最短 20 分鐘、最長 24 小時，所以要設上下限 */
-export const spineWidth = (video: AppVideo) =>
+export const spineWidth = (video: Video) =>
   22 + Math.max(0, Math.min(20, Math.round(((video.duration ?? 0) - 60) / 16)));
 
 /** 抽出來的封面寬度與左右留白，要跟 Rack.css 一致 */

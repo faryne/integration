@@ -1,11 +1,13 @@
 import { useState } from "react";
 
 import { Icon } from "@app/components/Icon.tsx";
+import { LoginEmpty } from "@app/components/LoginPrompt.tsx";
 import { Tabs } from "@app/components/Tabs.tsx";
 import { Rack } from "@app/features/shelf/Rack.tsx";
+import { useAccount } from "@app/lib/account.ts";
 import { uniqueVideos } from "@app/lib/calendar.ts";
-import { listFollows, useFollows } from "@app/lib/follows.ts";
-import { useFollowVideos, useVideos } from "@app/lib/queries.ts";
+import { FEED_DAYS, useFollowFeed } from "@app/lib/follows.ts";
+import { useVideos } from "@app/lib/queries.ts";
 
 /** 首頁的追蹤片架只放最新的幾部 */
 const FOLLOWED_LIMIT = 24;
@@ -48,18 +50,30 @@ function NewVideos() {
 }
 
 function FollowedVideos() {
-  const follows = listFollows(useFollows());
-  const queries = useFollowVideos(follows, {});
-  if (follows.length === 0)
+  const account = useAccount();
+  const { data, isError } = useFollowFeed();
+  if (account === null)
+    return (
+      <LoginEmpty
+        note="她們的新片會排在這裡。"
+        title="登入後才能看追蹤的女優"
+      />
+    );
+  if (!data)
+    return <p className="rack-waiting">{isError ? "載入失敗" : "載入中"}</p>;
+  const actresses = [...data.sections, ...data.quiet].filter(
+    ({ kind }) => kind === "actress",
+  );
+  if (actresses.length === 0)
     return <p className="rack-waiting">還沒有追蹤任何女優</p>;
-  const videos = uniqueVideos(queries.flatMap(({ data }) => data?.data ?? []))
+  const videos = uniqueVideos(
+    data.sections
+      .filter(({ kind }) => kind === "actress")
+      .flatMap(({ videos }) => videos),
+  )
     .sort((a, b) => b.vod_date.localeCompare(a.vod_date))
     .slice(0, FOLLOWED_LIMIT);
   if (videos.length === 0)
-    return (
-      <p className="rack-waiting">
-        {queries.some(({ isPending }) => isPending) ? "載入中" : "沒有新片"}
-      </p>
-    );
+    return <p className="rack-waiting">最近 {FEED_DAYS} 天沒有新片</p>;
   return <Rack id="home/followed" label="追蹤的女優" videos={videos} />;
 }

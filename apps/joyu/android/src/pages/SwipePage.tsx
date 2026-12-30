@@ -9,7 +9,8 @@ import { jstDatePlus } from "@/helpers/upcoming.ts";
 import { Rack } from "@app/features/shelf/Rack.tsx";
 import { SwipeCard } from "@app/features/swipe/SwipeCard.tsx";
 import { uniqueVideos } from "@app/lib/calendar.ts";
-import { goTab } from "@app/lib/navigation.ts";
+import { useMarks } from "@app/lib/marks.ts";
+import { goTab, setMeTab } from "@app/lib/navigation.ts";
 import { dealDeck, nextRound, useDeck } from "@app/lib/swipeDeck.ts";
 
 /** 從最近幾天配信的片裡隨機挑 */
@@ -33,15 +34,21 @@ export function SwipePage() {
     },
     staleTime: Infinity,
   });
+  // 登入的人要等片單讀到（或讀取失敗），才知道哪些片已經在裡面
+  const { query: marks, locked, get } = useMarks();
+  const ready = locked || marks.isFetched;
   useEffect(() => {
-    if (query.data && !queue) dealDeck(query.data);
-  }, [query.data, queue]);
+    if (query.data && ready && !queue)
+      dealDeck(query.data, (no) => get(no) !== undefined);
+  });
 
   return (
     <>
       <header className="swipe-head">
         <h1 className="page-title">找配菜</h1>
-        <span className="note">右滑留下，左滑換一道</span>
+        <span className="note">
+          {locked ? "登入後才能右滑留下" : "右滑留下，左滑換一道"}
+        </span>
       </header>
       {queue && queue.length > 0 ? (
         <SwipeCard next={queue[1]} video={queue[0]} />
@@ -89,7 +96,10 @@ function RoundSummary() {
       </button>
       <button
         className="btn btn-line"
-        onClick={() => goTab("me")}
+        onClick={() => {
+          setMeTab("marks");
+          goTab("me");
+        }}
         type="button"
       >
         看我的片單
