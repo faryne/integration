@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Typography } from "@mui/material";
 
 import { useNekomaidAppRelease } from "@/apis/nekomaid/appRelease.ts";
 import preview from "@/assets/nekomaid/tool-app.webp";
@@ -48,18 +47,7 @@ export function AppPanel() {
         }
         steps={steps}
       >
-        {release && (
-          <>
-            <AppReleaseNotes release={release} />
-            <Typography
-              color="text.secondary"
-              fontSize={13}
-              sx={{ overflowWrap: "anywhere" }}
-            >
-              APK 的 SHA-256：{release.sha256}
-            </Typography>
-          </>
-        )}
+        {release && <AppReleaseNotes release={release} />}
       </ToolPanel>
       <CustomSnackbar
         message="讀不到 App 的版本資訊，請稍後再試"
