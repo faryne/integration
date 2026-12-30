@@ -19,6 +19,7 @@ import (
 // @Param site path string true "Site"
 // @Param authorId path string true "Author ID"
 // @Param artworkId path string true "Artwork ID"
+// @Param recommendation_size query int false "Number of related artworks (default 12, max 48)"
 // @Success 200 {object} output.CommonOutput
 // @Failure 404 {object} output.CommonOutput
 // @Failure 500 {object} output.CommonOutput
@@ -28,6 +29,7 @@ func Artwork(ctx fiber.Ctx) error {
 		ctx.Params("site"),
 		ctx.Params("authorId"),
 		ctx.Params("artworkId"),
+		fiber.Query[int](ctx, "recommendation_size"),
 	)
 	if errors.Is(err, nekomaidService.ErrArtworkNotFound) {
 		return output.NotFound(err)

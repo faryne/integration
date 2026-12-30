@@ -1,6 +1,8 @@
 package sns
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -344,5 +346,37 @@ func TestBuildMetaTinamiArtworkDropsPrefix(t *testing.T) {
 		if meta.Canonical != want || meta.RedirectURL != want {
 			t.Fatalf("%s: canonical %q, redirect %q, want %q", path, meta.Canonical, meta.RedirectURL, want)
 		}
+	}
+}
+
+// 作品 API 的內容包在 data 裡；讀錯層會讓分享預覽退回通用標題
+func TestFetchNekomaidArtworkMetaReadsAPIResponse(t *testing.T) {
+	body := `{"code":200,"cost_time":0.1,"data":{"artwork":{"artwork_id":"ti456","author_id":"123","from":"tinami","is_r18":false,"photos":[{"url":"https://cdn.example.com/1.png"}],"tags":["サンタ服"],"thumb":"https://cdn.example.com/thumb.png","thumb_480":"https://cdn.example.com/thumb480.jpg","title":"Christmas Cake"},"author":{"site":"tinami","author_id":"123","nickname":"測試作者"},"recommendations":[{"artwork_id":"ti789","title":"別的作品"}]}}`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/tinami/123/456" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(body))
+	}))
+	defer server.Close()
+	originalBase := nekomaidAPIBase
+	nekomaidAPIBase = server.URL
+	defer func() { nekomaidAPIBase = originalBase }()
+
+	meta := BuildMeta(modelSNS.RenderRequest{Path: "tinami/123/ti456"})
+	if meta.Title != "Christmas Cake | 難以名狀的抓圖器" {
+		t.Fatalf("unexpected title: %s", meta.Title)
+	}
+	if !strings.Contains(meta.Description, "作者：測試作者") || !strings.Contains(meta.Description, "サンタ服") {
+		t.Fatalf("unexpected description: %s", meta.Description)
+	}
+	if meta.Image != "https://cdn.example.com/thumb480.jpg" {
+		t.Fatalf("unexpected image: %s", meta.Image)
+	}
+
+	// 找不到作品時用通用標題
+	if meta := BuildMeta(modelSNS.RenderRequest{Path: "tinami/123/999"}); meta.Title != "難以名狀的抓圖器" {
+		t.Fatalf("unexpected title for missing artwork: %s", meta.Title)
 	}
 }

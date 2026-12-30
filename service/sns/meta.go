@@ -32,7 +32,6 @@ const (
 	// steamloomDescription、nekomaidDescription 跟前端 static_site/src/data/siteBranding.ts 同一句，改的時候兩邊一起改
 	steamloomDescription = "SteamLoom 是故事創作與發表平台：閱讀公開連載與親友分享的作品，也能用你習慣的 AI 透過 MCP 一起寫故事。"
 	defaultImagePath     = "/faryne-icon-1024.jpg"
-	nekomaidAPIBase      = "https://faryne.dev/api/nekomaid"
 	// storytellerPathPrefix 是 faryne.dev 上巢狀模式的路徑前綴；steamloom.works 是獨立站，
 	// 同樣的 work 頁面在該網域是直接掛在根路徑，所以組 canonical/OG url 時要把這段去掉。
 	storytellerPathPrefix = "/storyteller"
@@ -49,15 +48,14 @@ type pathMeta struct {
 	Apply       func(meta *modelSNS.Meta, matches []string)
 }
 
+// nekomaidArtworkAPIResponse 作品 API 的回應；標準格式把內容包在 data 裡
 type nekomaidArtworkAPIResponse struct {
-	Artwork nekomaidArtworkMeta `json:"artwork"`
-	Item    nekomaidArtworkMeta `json:"item"`
-	Illust  nekomaidArtworkMeta `json:"illust"`
-	Author  struct {
-		Nickname string `json:"nickname"`
-		Author   string `json:"author"`
-	} `json:"author"`
-	Recommendations []nekomaidArtworkMeta `json:"recommendations"`
+	Data struct {
+		Artwork nekomaidArtworkMeta `json:"artwork"`
+		Author  struct {
+			Nickname string `json:"nickname"`
+		} `json:"author"`
+	} `json:"data"`
 }
 
 type nekomaidArtworkMeta struct {
@@ -68,12 +66,16 @@ type nekomaidArtworkMeta struct {
 	Title     string   `json:"title"`
 	Tags      []string `json:"tags"`
 	Thumb     string   `json:"thumb"`
+	Thumb480  string   `json:"thumb_480"`
 	IsR18     any      `json:"is_r18"`
 	R18       bool     `json:"r18"`
 	Photos    []struct {
 		URL string `json:"url"`
 	} `json:"photos"`
 }
+
+// nekomaidAPIBase 作品 API；測試時換成假的伺服器
+var nekomaidAPIBase = "https://faryne.dev/api/nekomaid"
 
 var fetchNekomaidArtworkMeta = fetchNekomaidArtworkMetaFromAPI
 
@@ -320,30 +322,21 @@ func fetchNekomaidArtworkMetaFromAPI(site string, authorID string, artworkID str
 	return artwork, nekomaidAuthorName(data), true
 }
 
-func nekomaidResponseArtwork(data nekomaidArtworkAPIResponse) (nekomaidArtworkMeta, bool) {
-	candidates := []nekomaidArtworkMeta{data.Artwork, data.Item, data.Illust}
-	if len(data.Recommendations) > 0 {
-		candidates = append(candidates, data.Recommendations...)
-	}
-
-	for _, artwork := range candidates {
-		if strings.TrimSpace(artwork.Title) != "" || strings.TrimSpace(artwork.ArtworkID) != "" {
-			return artwork, true
-		}
-	}
-	return nekomaidArtworkMeta{}, false
+func nekomaidResponseArtwork(response nekomaidArtworkAPIResponse) (nekomaidArtworkMeta, bool) {
+	artwork := response.Data.Artwork
+	return artwork, strings.TrimSpace(artwork.Title) != "" || strings.TrimSpace(artwork.ArtworkID) != ""
 }
 
-func nekomaidAuthorName(data nekomaidArtworkAPIResponse) string {
-	if name := strings.TrimSpace(data.Author.Nickname); name != "" {
-		return name
-	}
-	return strings.TrimSpace(data.Author.Author)
+func nekomaidAuthorName(response nekomaidArtworkAPIResponse) string {
+	return strings.TrimSpace(response.Data.Author.Nickname)
 }
 
+// nekomaidArtworkImage 預覽圖優先用 480px 縮圖；舊作品可能只有 120px 的
 func nekomaidArtworkImage(artwork nekomaidArtworkMeta) string {
-	if strings.TrimSpace(artwork.Thumb) != "" {
-		return artwork.Thumb
+	for _, thumb := range []string{artwork.Thumb480, artwork.Thumb} {
+		if strings.TrimSpace(thumb) != "" {
+			return thumb
+		}
 	}
 	if len(artwork.Photos) > 0 {
 		return strings.TrimSpace(artwork.Photos[0].URL)

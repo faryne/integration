@@ -200,7 +200,7 @@ function DetailPage({
   };
   const artwork = detail.data?.artwork;
   const author = detail.data?.author;
-  const recommendations = detail.data?.recommendations?.slice(0, 24) ?? [];
+  const recommendations = detail.data?.recommendations ?? [];
   const r18Confirmed = useR18Confirmed();
   const requiresAgeConfirmation = artwork ? isR18Artwork(artwork) : false;
   const canShowArtworkImages = !requiresAgeConfirmation || r18Confirmed;
