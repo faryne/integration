@@ -10,8 +10,9 @@ import {
   itemSite,
   siteLabels,
 } from "@/helpers/nekomaid.ts";
-import type { NekomaidArtwork } from "@/types/nekomaid.ts";
+import type { NekomaidArtwork, NekomaidPhoto } from "@/types/nekomaid.ts";
 import { ArtworkTile } from "@app/components/ArtworkTile.tsx";
+import { PhotoInfo } from "@app/components/PhotoInfo.tsx";
 import { PillChip } from "@app/components/PillChip.tsx";
 import { artworkKey } from "@app/lib/photo.ts";
 import { emptyFilters, filtersToSearch } from "@app/lib/searchFilters.ts";
@@ -83,17 +84,24 @@ export function ArtworkHeader({
   );
 }
 
-/** 抽屜展開後的部分：標籤、相關作品 */
+/** 抽屜展開後的部分：圖片資訊、標籤、相關作品 */
 export function ArtworkMore({
   artwork,
+  photo,
+  page,
   recommendations,
 }: {
   artwork: NekomaidArtwork;
+  /** 目前看的那張 */
+  photo?: NekomaidPhoto;
+  /** 第幾張（從 1 開始）；只有一張時不傳 */
+  page?: number;
   recommendations: NekomaidArtwork[];
 }) {
   const navigate = useNavigate();
   return (
     <Stack spacing={2} sx={{ pb: 2.5, pt: 0.5 }}>
+      {photo && <PhotoInfo page={page} photo={photo} />}
       <Stack direction="row" flexWrap="wrap" gap={1} sx={{ px: 2.5 }}>
         {artwork.tags?.map((tag) => (
           <PillChip

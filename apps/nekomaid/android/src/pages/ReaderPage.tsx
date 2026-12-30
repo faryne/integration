@@ -10,7 +10,7 @@ import { PhotoImage } from "@app/components/PhotoImage.tsx";
 import { PhotoPager } from "@app/components/PhotoPager.tsx";
 import { PlayerBar } from "@app/components/PlayerBar.tsx";
 import {
-  PageCount,
+  PageCaption,
   ReaderBottomBar,
   ReaderTopBar,
 } from "@app/components/ReaderControls.tsx";
@@ -103,12 +103,16 @@ function ReaderContent({
             saving={Boolean(progress)}
             title={title}
           />
-          {(video || multiple) && (
+          {(video || photos[index]) && (
             <ReaderBottomBar>
               {video ? (
                 <PlayerBar control={loopVideo} />
               ) : (
-                <PageCount index={index} total={photos.length} />
+                <PageCaption
+                  index={index}
+                  photo={photos[index]}
+                  total={photos.length}
+                />
               )}
             </ReaderBottomBar>
           )}

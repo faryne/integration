@@ -2,20 +2,23 @@ package nekomaid
 
 import "faryne.dev/model/entity"
 
+type ArtworkSearchPhoto struct {
+	Height float64 `json:"height"`
+	Ratio  float64 `json:"ratio"`
+	Size   int64   `json:"size,omitempty"` // 檔案大小（bytes）；ES 沒有存，只有作品詳情會從 MySQL 補上
+	Url    string  `json:"url"`
+	Width  float64 `json:"width"`
+}
+
 type ArtworkSearchResult struct {
-	ArtworkId string `json:"artwork_id"`
-	AuthorId  any    `json:"author_id"`
-	From      string `json:"from"`
-	Gif       int    `json:"gif"`
-	Photos    []struct {
-		Height float64 `json:"height"`
-		Ratio  float64 `json:"ratio"`
-		Url    string  `json:"url"`
-		Width  float64 `json:"width"`
-	} `json:"photos"`
-	PhotosCnt     int  `json:"photos_cnt"`
-	PublishedDt   int  `json:"published_dt"`
-	R18           bool `json:"r18"`
+	ArtworkId     string               `json:"artwork_id"`
+	AuthorId      any                  `json:"author_id"`
+	From          string               `json:"from"`
+	Gif           int                  `json:"gif"`
+	Photos        []ArtworkSearchPhoto `json:"photos"`
+	PhotosCnt     int                  `json:"photos_cnt"`
+	PublishedDt   int                  `json:"published_dt"`
+	R18           bool                 `json:"r18"`
 	TagCompletion []struct {
 		Input string `json:"input"`
 	} `json:"tag_completion"`
@@ -27,27 +30,22 @@ type ArtworkSearchResult struct {
 }
 
 type ArtworkSearchClearRow struct {
-	ArtworkId  string `json:"artwork_id"`
-	AuthorId   string `json:"author_id"`
-	From       string `json:"from"`
-	Gif        bool   `json:"gif"`
-	IsAnimated bool   `json:"is_animated"`
-	Photos     []struct {
-		Height float64 `json:"height"`
-		Ratio  float64 `json:"ratio"`
-		Url    string  `json:"url"`
-		Width  float64 `json:"width"`
-	} `json:"photos"`
-	PhotosCnt    int      `json:"photos_cnt"`
-	PublishedDt  int      `json:"published_dt"`
-	R18          bool     `json:"r18"`
-	IsR18        bool     `json:"is_r18"`
-	Tags         []string `json:"tags"`
-	Thumb        string   `json:"thumb"`
-	Thumb480     string   `json:"thumb_480,omitempty"` // 寬 480 px 的縮圖；舊作品補做完之前沒有這個欄位
-	Title        string   `json:"title"`
-	Type         string   `json:"type"`
-	NekomaidLink string   `json:"nekomaid_link"`
+	ArtworkId    string               `json:"artwork_id"`
+	AuthorId     string               `json:"author_id"`
+	From         string               `json:"from"`
+	Gif          bool                 `json:"gif"`
+	IsAnimated   bool                 `json:"is_animated"`
+	Photos       []ArtworkSearchPhoto `json:"photos"`
+	PhotosCnt    int                  `json:"photos_cnt"`
+	PublishedDt  int                  `json:"published_dt"`
+	R18          bool                 `json:"r18"`
+	IsR18        bool                 `json:"is_r18"`
+	Tags         []string             `json:"tags"`
+	Thumb        string               `json:"thumb"`
+	Thumb480     string               `json:"thumb_480,omitempty"` // 寬 480 px 的縮圖；舊作品補做完之前沒有這個欄位
+	Title        string               `json:"title"`
+	Type         string               `json:"type"`
+	NekomaidLink string               `json:"nekomaid_link"`
 }
 
 type ArtworkSearchPayload struct {

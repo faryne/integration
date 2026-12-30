@@ -12,7 +12,9 @@ import (
 	"faryne.dev/model/enum"
 	nekomaidRepo "faryne.dev/repository/nekomaid"
 	"faryne.dev/service/client"
+	"faryne.dev/service/log"
 	"faryne.dev/service/search"
+	"go.uber.org/zap"
 )
 
 var ErrArtworkNotFound = errors.New("nekomaid artwork not found")
@@ -72,6 +74,11 @@ func GetArtworkDetail(site, authorID, artworkID string, recommendationSize int) 
 		return nil, ErrArtworkNotFound
 	}
 
+	// 檔案大小只是附加資訊，讀不到時照樣回傳作品
+	key := nekomaid.ArtworkKey{Site: enum.NekomaidSite(site), AuthorId: authorID, ArtworkId: artworkID}
+	if err := fillPhotoSizes(key, rows[0].Photos); err != nil {
+		log.Logger().Warn("Load nekomaid photo sizes failed", zap.String("document_id", documentID), zap.Error(err))
+	}
 	artwork, err := signArtworkPhotos(rows[0])
 	if err != nil {
 		return nil, err
