@@ -9,7 +9,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // App 自己的外掛要在 super.onCreate 之前註冊
-        registerPlugin(MissavPlugin.class);
+        registerPlugin(BrowserPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

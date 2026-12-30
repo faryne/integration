@@ -3,6 +3,8 @@ package fyi.joyu.app;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.SystemClock;
 import android.util.Log;
 import android.webkit.WebView;
@@ -15,7 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** 只有在 Android 上才測得到的部分：App 內的網頁連得到正式站 API、MissAV 外掛打得開瀏覽器（需要網路） */
+/** 只有在 Android 上才測得到的部分：App 內的網頁連得到正式站 API、打得開瀏覽器、登入後跳得回來（需要網路） */
 @RunWith(AndroidJUnit4.class)
 public class AppTest {
 
@@ -35,13 +37,13 @@ public class AppTest {
     }
 
     @Test
-    public void opensMissavInBrowserSheet() throws Exception {
+    public void opensBrowserSheet() throws Exception {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             confirmAge(scenario);
-            // 只測外掛，不連到對方網站
+            // 只測外掛，不連到 MissAV
             evaluate(
                 scenario,
-                "Capacitor.nativePromise('Missav', 'open', { url: 'https://example.com', sheet: true, dark: false })" +
+                "Capacitor.nativePromise('Browser', 'open', { url: 'https://example.com', mode: 'sheet', dark: false })" +
                 ".then(() => { window.opened = 'yes' }, (e) => { window.opened = String(e) })"
             );
             waitFor(scenario, "window.opened", "\"yes\"");
@@ -50,6 +52,18 @@ public class AppTest {
             // STARTED 代表只蓋住一部分，CREATED 代表整個蓋住（瀏覽器不支援半高，或第一次使用的歡迎頁）
             Log.i(TAG, "state behind browser: " + state);
             assertNotEquals(Lifecycle.State.RESUMED, state);
+        }
+    }
+
+    @Test
+    public void returnsFromLoginPage() throws Exception {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            confirmAge(scenario);
+            // 不能真的登入 Google：假裝正在登入、跳回來的內容解不開，看 App 有沒有收到並提示
+            evaluate(scenario, "localStorage.setItem('joyu.loginKey', '{}')");
+            Intent callback = new Intent(Intent.ACTION_VIEW, Uri.parse("fyi.joyu.app://login?key=x&iv=x&data=x"));
+            scenario.onActivity(activity -> activity.startActivity(callback));
+            waitFor(scenario, "document.body.innerText.includes('登入沒有完成')", "true");
         }
     }
 

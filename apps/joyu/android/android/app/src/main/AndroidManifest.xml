@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- 網站的 /app-login 登入完成後跳回來（static_site/src/helpers/joyuAppLogin.ts） -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="fyi.joyu.app" android:host="login" />
+            </intent-filter>
+
         </activity>
     </application>
 
@@ -29,7 +37,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- 查有沒有支援 Custom Tabs 的瀏覽器（MissavPlugin）；Android 11 起要先宣告才查得到 -->
+    <!-- 查有沒有支援 Custom Tabs 的瀏覽器（BrowserPlugin）；Android 11 起要先宣告才查得到 -->
     <queries>
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />

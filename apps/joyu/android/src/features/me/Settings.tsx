@@ -5,6 +5,8 @@ import {
   useSettings,
 } from "@app/lib/settings.ts";
 
+import { Account } from "./Account.tsx";
+
 const playerModes: {
   value: AppSettings["playerMode"];
   label: string;
@@ -27,6 +29,7 @@ export function Settings() {
   const { playerMode, theme } = useSettings();
   return (
     <>
+      <Account />
       <section>
         <div className="section-head">
           <h2>MissAV 開啟方式</h2>
@@ -69,8 +72,8 @@ export function Settings() {
           <h2>資料</h2>
         </div>
         <p className="note">
-          追蹤與片單只存在這支手機，移除 app 就會消失，也不會和 joyu.fyi
-          網站同步。
+          追蹤與片單只存在這支手機，移除 app 就會消失。目前登入後也還不會和
+          joyu.fyi 網站同步。
         </p>
       </section>
       <p className="note">版本 {__APP_VERSION__}</p>
