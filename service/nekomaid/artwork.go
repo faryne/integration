@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -18,10 +19,21 @@ var ErrArtworkNotFound = errors.New("nekomaid artwork not found")
 
 const artworkDetailCacheTTL = 50 * time.Minute
 
-// artworkRecommendationSize 作品頁「其他相關作品」的件數，網頁版與 App 共用
-const artworkRecommendationSize = 12
+// 「其他相關作品」的件數由前端傳入；沒傳或不合理時用預設值，並限制上限避免查詢過大
+const (
+	defaultRecommendationSize = 12
+	maxRecommendationSize     = 48
+)
 
-func GetArtworkDetail(site, authorID, artworkID string) (*nekomaid.ArtworkDetailResponse, error) {
+func normalizeRecommendationSize(size int) int {
+	if size <= 0 {
+		return defaultRecommendationSize
+	}
+	return min(size, maxRecommendationSize)
+}
+
+// GetArtworkDetail 取得單一作品、畫師與相關作品；recommendationSize 傳 0 時用預設件數
+func GetArtworkDetail(site, authorID, artworkID string, recommendationSize int) (*nekomaid.ArtworkDetailResponse, error) {
 	site = strings.ToLower(strings.TrimSpace(site))
 	authorID = strings.TrimSpace(authorID)
 	artworkID = strings.TrimSpace(artworkID)
@@ -41,7 +53,8 @@ func GetArtworkDetail(site, authorID, artworkID string) (*nekomaid.ArtworkDetail
 		return nil, ErrArtworkNotFound
 	}
 
-	cacheKey := artworkDetailCacheKey(site, authorID, artworkID)
+	recommendationSize = normalizeRecommendationSize(recommendationSize)
+	cacheKey := artworkDetailCacheKey(site, authorID, artworkID, recommendationSize)
 	if cached := getCachedArtworkDetail(cacheKey); cached != nil {
 		return cached, nil
 	}
@@ -63,7 +76,7 @@ func GetArtworkDetail(site, authorID, artworkID string) (*nekomaid.ArtworkDetail
 	if err != nil {
 		return nil, err
 	}
-	recommendations, err := getArtworkRecommendations(documentID)
+	recommendations, err := getArtworkRecommendations(documentID, recommendationSize)
 	if err != nil {
 		return nil, err
 	}
@@ -80,8 +93,9 @@ func GetArtworkDetail(site, authorID, artworkID string) (*nekomaid.ArtworkDetail
 	return response, nil
 }
 
-func artworkDetailCacheKey(site, authorID, artworkID string) string {
-	return strings.Join([]string{"nekomaid", "artwork", site, authorID, artworkID}, ":")
+// artworkDetailCacheKey 相關作品件數也算在內，不同件數的回應不能共用快取
+func artworkDetailCacheKey(site, authorID, artworkID string, recommendationSize int) string {
+	return strings.Join([]string{"nekomaid", "artwork", site, authorID, artworkID, strconv.Itoa(recommendationSize)}, ":")
 }
 
 func getCachedArtworkDetail(cacheKey string) *nekomaid.ArtworkDetailResponse {
@@ -112,9 +126,9 @@ func cacheArtworkDetail(cacheKey string, response *nekomaid.ArtworkDetailRespons
 	_ = redisClient.Set(cacheKey, string(raw), artworkDetailCacheTTL).Err()
 }
 
-func getArtworkRecommendations(documentID string) ([]nekomaid.ArtworkSearchClearRow, error) {
+func getArtworkRecommendations(documentID string, size int) ([]nekomaid.ArtworkSearchClearRow, error) {
 	query := map[string]any{
-		"size": artworkRecommendationSize,
+		"size": size,
 		"query": map[string]any{
 			"more_like_this": map[string]any{
 				"fields":        []string{"tags.keyword", "title.keyword", "author_id", "from"},

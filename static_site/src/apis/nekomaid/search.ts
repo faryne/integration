@@ -60,19 +60,31 @@ export function useNekomaidInfiniteSearch(
   });
 }
 
+/** 作品頁「其他相關作品」的件數；版面需要別的數量時由呼叫端傳入 */
+const NEKOMAID_RECOMMENDATION_SIZE = 12;
+
 export function useNekomaidArtworkDetail(
   site?: string,
   authorId?: string,
   artworkId?: string,
+  recommendationSize = NEKOMAID_RECOMMENDATION_SIZE,
 ) {
   return useQuery({
-    queryKey: ["nekomaid", "detail", site, authorId, artworkId],
+    queryKey: [
+      "nekomaid",
+      "detail",
+      site,
+      authorId,
+      artworkId,
+      recommendationSize,
+    ],
     enabled: Boolean(site && authorId && artworkId),
     queryFn: async () => {
       const response = await axios.get<
         CommonResponse<NekomaidArtworkDetailResponse>
       >(
         `${nekomaidBaseUrl}/${encodeURIComponent(site!)}/${encodeURIComponent(authorId!)}/${encodeURIComponent(artworkId!)}`,
+        { params: { recommendation_size: recommendationSize } },
       );
       return response.data.data;
     },
