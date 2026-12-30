@@ -112,12 +112,15 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
-          # am instrument 失敗時仍回傳 0，要看輸出有沒有 OK
+          # 模擬器剛開機較慢，系統的「沒有回應」視窗可能蓋住 App，按鍵和觸控就送不進去，所以先關掉這類視窗
+          # am instrument 失敗時仍回傳 0，要看輸出有沒有 OK；最後印出目前在最上層的視窗，方便查原因
           script: |
+            adb shell settings put global hide_error_dialogs 1
             adb install app-debug.apk
             adb install app-debug-androidTest.apk
             adb shell am instrument -w tw.maid.neko.debug.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
             adb logcat -d -s Capacitor:* Capacitor/Console:* AndroidRuntime:E | tail -n 80
+            adb shell dumpsys window | grep mCurrentFocus || true
             grep -q '^OK (' result.txt
 
   release:

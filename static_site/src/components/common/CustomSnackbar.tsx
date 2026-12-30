@@ -1,6 +1,6 @@
 import { Alert, Portal, Snackbar } from "@mui/material";
-import type { AlertColor } from "@mui/material";
-import type { ReactNode } from "react";
+import type { AlertColor, SnackbarCloseReason } from "@mui/material";
+import type { ReactNode, SyntheticEvent } from "react";
 
 interface CustomSnackbarProps {
   open: boolean;
@@ -9,7 +9,11 @@ interface CustomSnackbarProps {
   autoHideDuration?: number;
   // 額外的操作按鈕（例如「從頭開始」）；有給時會取代 Alert 預設的關閉按鈕
   action?: ReactNode;
-  onClose: () => void;
+  // 點到提示以外的地方時 reason 是 clickaway，需要保留提示的呼叫端可以忽略
+  onClose: (
+    event?: Event | SyntheticEvent,
+    reason?: SnackbarCloseReason,
+  ) => void;
 }
 
 export function CustomSnackbar({
