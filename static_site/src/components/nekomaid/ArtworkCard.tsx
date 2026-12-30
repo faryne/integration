@@ -1,11 +1,4 @@
-import {
-  Box,
-  Chip,
-  Paper,
-  Stack,
-  Typography,
-  useMediaQuery,
-} from "@mui/material";
+import { Box, Chip, Paper, Stack, Typography } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { Link as RouterLink } from "react-router-dom";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
@@ -37,11 +30,9 @@ export function ArtworkCard({
   const isAnimated = isAnimatedArtwork(item);
   const photoCount = artworkPhotoCount(item);
   const themed = isNekomaidSite();
-  // 查詢條件寫成字串：faryne.dev/nekomaid 沒有主題，用函式取斷點會拿到 null
-  const phone = useMediaQuery("(max-width:599.95px)", { noSsr: true });
-  // neko.maid.tw 手機版：圖片填滿卡片，用 480 px 縮圖；還沒補做的先放大原本的小縮圖
-  const fill = themed && phone;
-  const thumb = (fill && item.thumb_480) || item.thumb || item.photos?.[0]?.url;
+  // neko.maid.tw：圖片填滿卡片，用 480 px 縮圖；還沒補做的先放大原本的小縮圖
+  const thumb =
+    (themed && item.thumb_480) || item.thumb || item.photos?.[0]?.url;
 
   return (
     <Paper
@@ -73,7 +64,7 @@ export function ArtworkCard({
           overflow: "hidden",
           p: 1.75,
           position: "relative",
-          ...(fill && { aspectRatio: "3 / 4", minHeight: 0, p: 0 }),
+          ...(themed && { aspectRatio: "3 / 4", minHeight: 0, p: 0 }),
         }}
       >
         <FavoriteHeart
@@ -95,16 +86,17 @@ export function ArtworkCard({
               overflow: "hidden",
               p: 0.5,
               position: "relative",
-              // neko.maid.tw 不加白框與陰影，直接把圖片切成圓角
+              // neko.maid.tw 不加白框與陰影，圖片直接貼齊卡片
               ...(themed && {
                 bgcolor: "transparent",
-                borderRadius: "14px",
+                borderRadius: 0,
                 boxShadow: "none",
+                height: "100%",
                 minHeight: 0,
                 minWidth: 0,
                 p: 0,
+                width: "100%",
               }),
-              ...(fill && { borderRadius: 0, height: "100%", width: "100%" }),
             }}
           >
             <Box
@@ -121,7 +113,7 @@ export function ArtworkCard({
                 objectFit: "contain",
                 transform: isR18 ? "scale(1.04)" : "none",
                 width: "auto",
-                ...(fill && {
+                ...(themed && {
                   height: "100%",
                   maxHeight: "none",
                   maxWidth: "none",
