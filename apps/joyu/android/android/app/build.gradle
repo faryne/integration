@@ -4,6 +4,7 @@ def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
 def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
 def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 def androidxBrowserVersion = rootProject.ext.androidxBrowserVersion
+def androidxTestRunnerVersion = rootProject.ext.androidxTestRunnerVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 
 android {
@@ -45,6 +46,7 @@ dependencies {
     // 在 app 內開啟 MissAV 用的 Custom Tabs
     implementation "androidx.browser:browser:$androidxBrowserVersion"
     implementation project(':capacitor-android')
+    androidTestImplementation "androidx.test:runner:$androidxTestRunnerVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
 }
 
