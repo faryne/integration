@@ -21,12 +21,12 @@ func NewThumb480Repository() *Thumb480Repository {
 }
 
 // Pending 還沒有 480 縮圖的作品，新的在前，最多 limit 件；skip 回傳 true 的不算在內。
-// is_deleted 只排除 1：舊站寫入的作品是 -1，Go 版抓的作品沿用 bool 的預設值存成 0，兩種都是正常顯示中的作品。
 // 用 LIKE 而不是 JSON 函式：舊資料的內容若不是合法 JSON，JSON 函式會讓整個查詢失敗。
 func (r *Thumb480Repository) Pending(limit int, skip func(nekomaid.ArtworkKey) bool) ([]nekomaid.ArtworkKey, error) {
 	rows, err := r.GetDB().Table("artwork_main").
 		Select("site, author_id, artwork_id").
-		Where(`is_deleted <> 1 AND full_content NOT LIKE '%"thumb_480"%'`).
+		Where(artworkNotDeleted).
+		Where(`full_content NOT LIKE '%"thumb_480"%'`).
 		Order("created_on DESC, artwork_id DESC").Rows()
 	if err != nil {
 		return nil, err
