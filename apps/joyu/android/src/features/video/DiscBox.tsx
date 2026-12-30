@@ -20,6 +20,7 @@ import {
 
 import { faces } from "./boxAngle.ts";
 import { useBoxTurn } from "./useBoxTurn.ts";
+import { useJacket } from "./useJacket.ts";
 
 const SPIN_MS = 650;
 
@@ -73,6 +74,10 @@ export function DiscBox({
             <div className="box follow-open">
               <BoxBack video={video} />
               <div className="box-tray">
+                {/* 透明底座，看得到底下印的封面 */}
+                <div aria-hidden="true" className="box-tray-print">
+                  <Cover video={video} />
+                </div>
                 {makerNo(video) ? (
                   <button
                     aria-label="按光碟播放"
@@ -84,7 +89,9 @@ export function DiscBox({
                     <span
                       className={`box-disc-face follow-open ${spinning ? "spinning" : ""}`}
                     >
-                      <span />
+                      <span>
+                        <Cover video={video} />
+                      </span>
                     </span>
                     <span className="box-disc-hub">
                       <Icon filled name="play" />
@@ -167,8 +174,16 @@ export function DiscBox({
   );
 }
 
-/** 封底：三張劇照與基本資料 */
+/** 封底：用整片外盒圖的左半邊；沒有外盒圖時排三張劇照與基本資料 */
 function BoxBack({ video }: { video: AppVideo }) {
+  const jacket = useJacket(video.thumb);
+  if (jacket)
+    return (
+      <div className="box-back box-back-print">
+        <img alt={`${video.title} 封底`} draggable={false} src={jacket} />
+      </div>
+    );
+
   const facts = [
     ["番號", makerNo(video) || "還沒有"],
     ["出演", castText(video)],
