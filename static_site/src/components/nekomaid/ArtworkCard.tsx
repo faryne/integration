@@ -1,4 +1,11 @@
-import { Box, Chip, Paper, Stack, Typography } from "@mui/material";
+import {
+  Box,
+  Chip,
+  Paper,
+  Stack,
+  Typography,
+  useMediaQuery,
+} from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { Link as RouterLink } from "react-router-dom";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
@@ -24,13 +31,17 @@ export function ArtworkCard({
   forceBlur?: boolean;
   sx?: SxProps<Theme>;
 }) {
-  const thumb = item.thumb || item.photos?.[0]?.url;
   const site = itemSite(item);
   const r18Confirmed = useR18Confirmed();
   const isR18 = !r18Confirmed && (forceBlur || isR18Artwork(item));
   const isAnimated = isAnimatedArtwork(item);
   const photoCount = artworkPhotoCount(item);
   const themed = isNekomaidSite();
+  // 查詢條件寫成字串：faryne.dev/nekomaid 沒有主題，用函式取斷點會拿到 null
+  const phone = useMediaQuery("(max-width:599.95px)", { noSsr: true });
+  // neko.maid.tw 手機版：圖片填滿卡片，用 480 px 縮圖；還沒補做的先放大原本的小縮圖
+  const fill = themed && phone;
+  const thumb = (fill && item.thumb_480) || item.thumb || item.photos?.[0]?.url;
 
   return (
     <Paper
@@ -62,6 +73,7 @@ export function ArtworkCard({
           overflow: "hidden",
           p: 1.75,
           position: "relative",
+          ...(fill && { aspectRatio: "3 / 4", minHeight: 0, p: 0 }),
         }}
       >
         <FavoriteHeart
@@ -92,6 +104,7 @@ export function ArtworkCard({
                 minWidth: 0,
                 p: 0,
               }),
+              ...(fill && { borderRadius: 0, height: "100%", width: "100%" }),
             }}
           >
             <Box
@@ -108,6 +121,13 @@ export function ArtworkCard({
                 objectFit: "contain",
                 transform: isR18 ? "scale(1.04)" : "none",
                 width: "auto",
+                ...(fill && {
+                  height: "100%",
+                  maxHeight: "none",
+                  maxWidth: "none",
+                  objectFit: "cover",
+                  width: "100%",
+                }),
               }}
             />
             {isR18 && (
