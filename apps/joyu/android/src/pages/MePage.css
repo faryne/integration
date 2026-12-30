@@ -61,3 +61,23 @@
   display: block;
   font-size: 16px;
 }
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.account > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.account b,
+.account .note {
+  display: block;
+}
+
+.account b {
+  font-size: 16px;
+}

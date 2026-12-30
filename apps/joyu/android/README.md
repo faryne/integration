@@ -7,12 +7,13 @@
   - `features/shelf/`：DVD 片架；`features/video/`：立體外盒與作品資料；`features/sheet/`：半開／全開的抽屜；`features/swipe/`：找配菜的卡片手勢。
   - `lib/`：設定、追蹤、片單（存在手機的 localStorage）、導覽與查詢。
 - `android/`：原生專案。App 圖示取自 `static_site/public/joyu-icon-256.png`。
-- `MissavPlugin`：用 Custom Tabs 從下方滑出 MissAV。對方的 `X-Frame-Options` 不允許嵌進網頁，所以不用 iframe。
-- `.env`：API 與 CDN 網址，沒有機密。
+- `BrowserPlugin`：用 Custom Tabs 開瀏覽器。MissAV 的 `X-Frame-Options` 不允許嵌進網頁，Google 不允許在 WebView 裡登入，所以都交給瀏覽器。
+- 登入：打開網站的 `/app-login`，登入 Google 後把加密的 ID token 用 `fyi.joyu.app://login` 交回來，App 再用它登入 joyu-firebase，之後由 Firebase SDK 自動換新 token。格式見 `static_site/src/helpers/joyuAppLogin.ts`。
+- `.env`：API、CDN 網址與 joyu-firebase 的網頁設定（本來就公開在網站上），沒有機密。
 
 ## 還沒有的功能
 
-- 登入：追蹤與片單只存在手機，沒有跟 joyu.fyi 的帳號同步。WebView 裡不能用網站的 Google 彈出視窗登入，要另外接原生登入。
+- 追蹤與片單跟帳號同步：目前登入後也還是只存在手機。
 - 依偏好推薦：找配菜目前是從近半年的片隨機挑。
 - 正式簽章與發佈。
 
