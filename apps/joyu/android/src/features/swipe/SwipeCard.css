@@ -1,0 +1,148 @@
+.swipe-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 16px;
+}
+
+.swipe-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--card);
+  transition: transform 220ms ease-out;
+}
+
+.swiping {
+  transition: none;
+}
+
+.swipe-next {
+  transform: scale(0.95);
+  transform-origin: 50% 100%;
+}
+
+.swipe-picture {
+  height: 100%;
+  touch-action: none;
+}
+
+.swipe-picture > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.swipe-stamp {
+  position: absolute;
+  top: 36px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #431725;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.stamp-want {
+  left: 20px;
+  background: var(--pri);
+  color: var(--on-pri);
+}
+
+.stamp-skip {
+  right: 20px;
+}
+
+.stamp-play {
+  top: auto;
+  bottom: 200px;
+  left: 50%;
+  translate: -50%;
+}
+
+.swipe-frames {
+  position: absolute;
+  inset: 11px 18px auto;
+  display: flex;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.swipe-frames span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.swipe-frames .current {
+  background: var(--pri);
+}
+
+.swipe-info {
+  position: absolute;
+  inset: auto 0 0;
+}
+
+.swipe-caption {
+  width: 100%;
+  height: 170px;
+  padding: 0 20px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: linear-gradient(0deg, var(--veil) 0 58%, var(--veil-0));
+  font-size: 14px;
+}
+
+.swipe-next .swipe-caption {
+  position: absolute;
+  bottom: 0;
+}
+
+.swipe-caption b {
+  margin: 5px 0 2px;
+  font-family: var(--serif);
+  font-size: 22px;
+  line-height: 1.4;
+}
+
+.swipe-actions {
+  flex: none;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.swipe-actions button {
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.swipe-actions .swipe-small {
+  width: 48px;
+  height: 48px;
+  background: transparent;
+}
+
+.swipe-actions .swipe-want {
+  border: 0;
+  background: var(--pri);
+  color: var(--on-pri);
+}
+
+.swipe-actions button:disabled {
+  color: var(--mute);
+  opacity: 0.5;
+}

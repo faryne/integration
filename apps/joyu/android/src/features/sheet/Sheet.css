@@ -1,0 +1,100 @@
+.sheet-root {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  overflow: hidden;
+}
+
+.sheet-scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: var(--scrim);
+  opacity: calc(var(--dim, 0) * 0.55);
+  transition: opacity 220ms ease-out;
+}
+
+.sheet {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px 20px 0 0;
+  background: var(--bg);
+  transform: translateY(var(--y, 100%));
+  transition:
+    transform 220ms ease-out,
+    padding 220ms ease-out;
+  animation: sheet-in 260ms ease-out;
+}
+
+/* 全開時讓出狀態列 */
+.sheet-full {
+  padding-top: var(--safe-top);
+  border-radius: 0;
+}
+
+/* 拖曳中直接跟著手指，不要有補間 */
+.dragging,
+.dragging .sheet,
+.dragging .sheet-scrim,
+.dragging .follow-open {
+  transition: none !important;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.sheet-handle {
+  flex: none;
+  height: 48px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  touch-action: none;
+}
+
+.sheet-grip {
+  width: 100px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+
+.sheet-grip::before {
+  content: "";
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--mute);
+  opacity: 0.55;
+}
+
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 16px calc(32px + var(--safe-bottom));
+  overflow: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* 半開時直的滑都是拉抽屜 */
+  touch-action: pan-x;
+}
+
+.sheet-full .sheet-body {
+  overflow-y: auto;
+  touch-action: pan-x pan-y;
+}
+
+.sheet-full .sheet-body.at-top {
+  touch-action: pan-x pan-down;
+}
+
+.sheet-body[hidden] {
+  display: none;
+}
