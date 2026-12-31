@@ -2,11 +2,13 @@ import "./SoonPage.css";
 
 import { useState } from "react";
 
+import { upcomingKey } from "@/apis/av/joyu_me.ts";
 import { useUpcomingDates } from "@/apis/av/upcoming.ts";
 import type { Video } from "@/types/av.ts";
 
 import { LoadMore } from "@app/components/LoadMore.tsx";
 import { Lock } from "@app/components/Lock.tsx";
+import { PullToRefresh } from "@app/components/PullToRefresh.tsx";
 import { useAccount } from "@app/lib/account.ts";
 import {
   buildCalendar,
@@ -19,6 +21,7 @@ import {
 } from "@app/lib/calendar.ts";
 import { askLogin } from "@app/lib/loginGate.ts";
 import { useFollowUpcoming, useInfiniteVideos } from "@app/lib/queries.ts";
+import { refreshList, refreshQueries } from "@app/lib/refresh.ts";
 
 import { SoonRow } from "./SoonRow.tsx";
 
@@ -53,6 +56,18 @@ export function SoonPage() {
     if (account === null) askLogin("只看我追蹤的");
     else setFollowedOnly(!followedOnly);
   };
+  const refresh = () =>
+    Promise.all([
+      refreshQueries(
+        { queryKey: [{}, "av/upcoming/dates"] },
+        { queryKey: upcomingKey(account?.uid) },
+      ),
+      // 用日期比對，才不會動到搜尋頁的列表
+      date &&
+        refreshList({
+          queryKey: ["app/videos/infinite", { start_date: date }],
+        }),
+    ]);
   const total = withVideos.reduce((sum, { count }) => sum + count, 0);
 
   return (
@@ -88,7 +103,7 @@ export function SoonPage() {
           ))}
         </div>
       </header>
-      <div className="scroll">
+      <PullToRefresh onRefresh={refresh}>
         <div className="soon-day">
           <h2>{date && longDate(date)}</h2>
           <button
@@ -120,7 +135,7 @@ export function SoonPage() {
               : "目前沒有即將發售的影片"}
           </p>
         )}
-      </div>
+      </PullToRefresh>
     </>
   );
 }

@@ -10,6 +10,7 @@
 - 追蹤（女優、發售商、品牌、系列、監督、標籤）與片單：存在帳號裡，跟網站共用 `/joyu/me/*`，登入後才能用。片單有想看、看過（擇一）和自己建的（可以同時放好幾個），順序與前三部由後端決定，一次載入 24 部。沒登入時按鈕是灰的，按下去由 `lib/loginGate.ts` 提示，再帶到設定的登入按鈕。
 - 找配菜：登入後由後端 `/joyu/me/deck` 照口味發牌並附理由（規則在 `service/av/joyu_deck*.go`、`joyu_taste.go`）；沒登入或失敗時從近半年的片隨機挑。發牌與文案在 `static_site/src/helpers/joyuDeck.ts`，網站之後可以共用。
 - 行為紀錄：`lib/signals.ts` 記下跳過、點開、播放，攢 10 筆、換一輪、離開找配菜或退到背景時整批送到 `/joyu/me/signals`；沒登入不記。暫存與送出的規則在 `static_site/src/helpers/joyuSignalQueue.ts`，網站之後可以共用。
+- 下拉重新整理：`components/PullToRefresh.tsx` 取代頁面的捲動區，首頁、即將發售、搜尋結果、片單與追蹤都用它；重抓哪些資料由各頁決定（`lib/refresh.ts`）。找配菜往上滑是播放、一輪有固定的牌，所以沒有下拉。
 - `android/`：原生專案。App 圖示取自 `static_site/public/joyu-icon-256.png`。
 - `BrowserPlugin`：用 Custom Tabs 開瀏覽器。MissAV 的 `X-Frame-Options` 不允許嵌進網頁，Google 不允許在 WebView 裡登入，所以都交給瀏覽器。
 - 登入：打開網站的 `/app-login`，登入 Google 後把加密的 ID token 用 `fyi.joyu.app://login` 交回來，App 再用它登入 joyu-firebase，之後由 Firebase SDK 自動換新 token。格式見 `static_site/src/helpers/joyuAppLogin.ts`。

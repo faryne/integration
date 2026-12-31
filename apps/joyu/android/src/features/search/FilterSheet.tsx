@@ -1,18 +1,16 @@
-import { useActressTopicIndex } from "@/apis/av/actress_topic.ts";
 import { useAVVideoFacets } from "@/apis/av/video_facets.ts";
 
 import { Pill } from "@app/components/Pill.tsx";
 import { useBackHandler } from "@app/lib/backButton.ts";
 import {
-  type ActressFilters,
   clearSearch,
-  cupGroups,
-  heightRanges,
   type SearchState,
   updateSearch,
   type VideoFilterKey,
   videoSearchParams,
 } from "@app/lib/search.ts";
+
+import { ActressGroups } from "./ActressGroups.tsx";
 
 /** 每組最多列幾個常見的值 */
 const TAG_LIMIT = 16;
@@ -96,62 +94,6 @@ function VideoGroups({ search }: { search: SearchState }) {
 
 const top = (buckets: { value: string }[] = [], limit: number) =>
   buckets.slice(0, limit).map(({ value }) => value);
-
-function ActressGroups({ filters }: { filters: ActressFilters }) {
-  const topicGroups = useActressTopicIndex().data?.groups ?? [];
-  // 主題是另一份名單，跟身高、罩杯只能擇一
-  const pick = (key: "height" | "cups", index: number) =>
-    updateSearch({
-      actress: {
-        ...filters,
-        topic: undefined,
-        [key]: filters[key] === index ? undefined : index,
-      },
-    });
-  return (
-    <>
-      <Group label="身高">
-        {heightRanges.map(({ label }, i) => (
-          <Pill
-            key={label}
-            label={label}
-            onClick={() => pick("height", i)}
-            selected={filters.height === i}
-          />
-        ))}
-      </Group>
-      <Group label="罩杯">
-        {cupGroups.map(({ label }, i) => (
-          <Pill
-            key={label}
-            label={label}
-            onClick={() => pick("cups", i)}
-            selected={filters.cups === i}
-          />
-        ))}
-      </Group>
-      {topicGroups.map((group) => (
-        <Group key={group.key} label={`主題：${group.label}`}>
-          {group.topics.map(({ slug, label, file }) => {
-            const selected = filters.topic?.file === file;
-            return (
-              <Pill
-                key={slug}
-                label={label}
-                onClick={() =>
-                  updateSearch({
-                    actress: selected ? {} : { topic: { file, label } },
-                  })
-                }
-                selected={selected}
-              />
-            );
-          })}
-        </Group>
-      ))}
-    </>
-  );
-}
 
 function Group({
   label,

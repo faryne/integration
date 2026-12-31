@@ -92,6 +92,7 @@ func AvVideoFacets(ctx fiber.Ctx) error {
 // @Param height query []int false "Height range" collectionFormat(multi)
 // @Param name query string false "Name"
 // @Param birth_year query int false "Birth year"
+// @Param birth_years query []int false "Birth year range" collectionFormat(multi)
 // @Param birth_month query int false "Birth month"
 // @Param birth_day query int false "Birth day"
 // @Param blood_type query string false "Blood type"

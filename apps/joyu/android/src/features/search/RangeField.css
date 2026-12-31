@@ -1,0 +1,68 @@
+.range-field > p {
+  margin-bottom: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.range-field b {
+  font-size: 15px;
+}
+
+.range-field b.mute {
+  font-weight: 400;
+}
+
+/* 把手寬 44px，軌道兩端各縮一半，把手的中心才對得上 */
+.range-slider {
+  position: relative;
+  height: 44px;
+}
+
+.range-slider::before {
+  content: "";
+  position: absolute;
+  inset: 20px 22px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--line) var(--low),
+    var(--pri) var(--low) var(--high),
+    var(--line) var(--high)
+  );
+}
+
+/* 不限的先淡掉，看得出哪幾項有設定 */
+.range-field:not(.range-set) .range-slider {
+  --pri: var(--mute);
+}
+
+.range-field:not(.range-set) .range-slider::before {
+  background: var(--line);
+}
+
+/* 兩個滑桿疊在一起，只有把手按得到 */
+.range-slider input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.range-slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--bg) 0 9px,
+    var(--pri) 9.5px 12px,
+    transparent 12.5px
+  );
+  pointer-events: auto;
+}

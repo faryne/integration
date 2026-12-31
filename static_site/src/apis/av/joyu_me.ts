@@ -78,7 +78,7 @@ export async function joyuApi<T>(
 }
 
 const followsKey = (uid?: string) => ["joyu/follows", uid];
-const feedKey = (uid?: string) => ["joyu/feed", uid];
+export const feedKey = (uid?: string) => ["joyu/feed", uid];
 export const upcomingKey = (uid?: string) => ["joyu/upcoming", uid];
 
 /** 全部追蹤（畫愛心狀態用）；沒登入時不查 */
