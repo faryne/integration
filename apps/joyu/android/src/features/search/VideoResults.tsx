@@ -12,7 +12,11 @@ export function VideoResults({ search }: { search: SearchState }) {
   // 換條件時整頁重來，捲動位置才會回到最上面
   const key = JSON.stringify(params);
   const query = useInfiniteVideos(params);
-  const soonParams = { ...params, release: "upcoming", sort: "soonest" } as const;
+  const soonParams = {
+    ...params,
+    release: "upcoming",
+    sort: "soonest",
+  } as const;
   const upcoming = useVideos(
     soonParams,
     // 用番號查時，後端不分有沒有配信都會回，不用再查一次
