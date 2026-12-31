@@ -7,20 +7,16 @@ import { useJoyuActressesByNames } from "@/apis/av/joyu.ts";
 import { fetchAVVideoSearch } from "@/apis/av/video_search.ts";
 import { useSyncAVVideo } from "@/apis/av/video_sync.ts";
 import { isUpcoming } from "@/helpers/upcoming.ts";
+import type { Video } from "@/types/av.ts";
 
 import { Icon } from "@app/components/Icon.tsx";
 import { Portrait } from "@app/components/Portrait.tsx";
 import { Shelf } from "@app/features/shelf/Shelves.tsx";
 import { openMissav } from "@app/lib/missav.ts";
 import { openActress, openActressByName } from "@app/lib/navigation.ts";
-import { useFullVideo, useVideos } from "@app/lib/queries.ts";
+import { useVideos } from "@app/lib/queries.ts";
 import { showSnack } from "@app/lib/snack.ts";
-import {
-  type AppVideo,
-  displayNo,
-  makerNo,
-  shortDate,
-} from "@app/lib/video.ts";
+import { displayNo, makerNo, shortDate } from "@app/lib/video.ts";
 
 import { DiscBox } from "./DiscBox.tsx";
 import { StillGrid } from "./StillGrid.tsx";
@@ -34,13 +30,13 @@ export function VideoSheet({
   full,
   setFull,
 }: {
-  initial: AppVideo;
+  initial: Video;
   full: boolean;
   setFull: (full: boolean) => void;
 }) {
   // 同步過番號之後換成新的資料
-  const [synced, setSynced] = useState<AppVideo>();
-  const video = useFullVideo(synced ?? initial);
+  const [synced, setSynced] = useState<Video>();
+  const video = synced ?? initial;
   const [still, setStill] = useState<number>();
   const stills = video.images ?? [];
 
@@ -57,7 +53,7 @@ export function VideoSheet({
       <Cast video={video} />
       <div className="video-actions">
         <MainAction onSynced={setSynced} video={video} />
-        <MarkButtons video={video} />
+        <MarkButtons no={video.no} />
       </div>
       <Rating no={video.no} />
       {!makerNo(video) && !isUpcoming(video) && (
@@ -77,7 +73,7 @@ export function VideoSheet({
   );
 }
 
-function Cast({ video }: { video: AppVideo }) {
+function Cast({ video }: { video: Video }) {
   const names = video.actresses?.filter(Boolean) ?? [];
   const actresses = useJoyuActressesByNames(names).data;
   return (
@@ -114,8 +110,8 @@ function MainAction({
   video,
   onSynced,
 }: {
-  video: AppVideo;
-  onSynced: (video: AppVideo) => void;
+  video: Video;
+  onSynced: (video: Video) => void;
 }) {
   const queryClient = useQueryClient();
   const sync = useSyncAVVideo();
@@ -166,7 +162,7 @@ function MainAction({
 }
 
 /** 同一位女優的其他片；沒有出演資料時改找同系列 */
-function Related({ video }: { video: AppVideo }) {
+function Related({ video }: { video: Video }) {
   const actress = video.actresses?.find(Boolean);
   const series = video.series?.find(Boolean);
   const query = useVideos(

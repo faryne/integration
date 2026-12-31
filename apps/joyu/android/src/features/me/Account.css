@@ -1,0 +1,81 @@
+.account {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.account > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.account b,
+.account .note {
+  display: block;
+}
+
+.account b {
+  font-size: 16px;
+}
+
+.login {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.login .btn {
+  position: relative;
+  width: 100%;
+}
+
+/* 從登入提示過來時，指出要按哪裡 */
+.login-hint {
+  position: relative;
+  align-self: center;
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.login-hint::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+
+.login-hint + .btn {
+  outline: 2px solid color-mix(in srgb, var(--pri) 45%, transparent);
+  outline-offset: 3px;
+}
+
+.login-hint + .btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--pri);
+  border-radius: inherit;
+  animation: login-ring 1.5s ease-out infinite;
+}
+
+@keyframes login-ring {
+  to {
+    transform: scale(1.09, 1.42);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-hint + .btn::after {
+    animation: none;
+  }
+}

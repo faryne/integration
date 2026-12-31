@@ -36,6 +36,15 @@ export function joyuFirebaseApp() {
   return app;
 }
 
+/**
+ * Android 版啟動時交進來，讓 joyuApi 用同一個登入狀態。
+ * 不交的話 getJoyuAuth 會把登入狀態改存到 localStorage，App 下次啟動就讀不到
+ */
+export function setJoyuAuth(appAuth: Auth) {
+  auth = appAuth;
+  ready = Promise.resolve();
+}
+
 /** joyu 的 Firebase Auth；設定不齊時回 null（登入相關的 UI 不顯示） */
 export function getJoyuAuth() {
   if (!joyuFirebaseReady) return null;

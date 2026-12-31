@@ -1,6 +1,6 @@
 import { type PointerEvent, useRef, useState } from "react";
 
-import { type SwipeChoice, swipeCard } from "@app/lib/swipeDeck.ts";
+import type { SwipeChoice } from "@app/lib/swipeDeck.ts";
 
 /** 滑超過這個距離才算數 */
 const THRESHOLD = 90;
@@ -19,9 +19,15 @@ export const isUpward = ({ x, y }: Offset) => y < 0 && -y > Math.abs(x);
 export function useSwipe({
   onTap,
   onPlay,
+  canChoose,
+  onChoose,
 }: {
   onTap: () => void;
   onPlay: () => void;
+  /** 回 false 就讓卡片彈回原位（例如沒登入不能加入想看） */
+  canChoose: (choice: SwipeChoice) => boolean;
+  /** 卡片飛出去之後 */
+  onChoose: (choice: SwipeChoice) => void;
 }) {
   const start = useRef<Offset | null>(null);
   const [offset, setOffset] = useState<Offset | null>(null);
@@ -30,8 +36,9 @@ export function useSwipe({
   const choose = (choice: SwipeChoice) => {
     if (leaving) return;
     setOffset(null);
+    if (!canChoose(choice)) return;
     setLeaving(choice);
-    setTimeout(() => swipeCard(choice), LEAVE_MS);
+    setTimeout(() => onChoose(choice), LEAVE_MS);
   };
   const cancel = () => {
     start.current = null;
@@ -50,6 +57,7 @@ export function useSwipe({
       onPointerDown: (e: PointerEvent<HTMLElement>) => {
         if (leaving) return;
         start.current = { x: e.clientX, y: e.clientY };
+        setOffset({ x: 0, y: 0 });
         e.currentTarget.setPointerCapture(e.pointerId);
       },
       onPointerMove: (e: PointerEvent) => {

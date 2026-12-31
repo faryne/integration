@@ -8,21 +8,20 @@ import {
   isAvCoverPlaceholder,
   isAvTinyThumb,
 } from "@/helpers/avCover.ts";
-
-import type { AppVideo } from "@app/lib/video.ts";
+import type { Video } from "@/types/av.ts";
 
 /**
  * 影片封面，填滿外層。規則跟網站的 AvCoverImage 相同：舊作的小圖改用 pl.jpg 右側，
  * DMM 的 NOW PRINTING 佔位圖或載入失敗時改顯示片名
  */
-export function Cover({ video, alt = "" }: { video: AppVideo; alt?: string }) {
+export function Cover({ video, alt = "" }: { video: Video; alt?: string }) {
   // 換影片時整個重來
   return <CoverImage alt={alt} key={video.thumb} video={video} />;
 }
 
 type Stage = "thumb" | "jacket" | "missing";
 
-function CoverImage({ video, alt }: { video: AppVideo; alt: string }) {
+function CoverImage({ video, alt }: { video: Video; alt: string }) {
   const { thumb, title } = video;
   const jacket = avPackageLargeUrl(thumb);
   const [stage, setStage] = useState<Stage>(

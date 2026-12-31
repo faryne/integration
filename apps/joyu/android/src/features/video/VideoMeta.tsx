@@ -1,8 +1,10 @@
+import type { Video } from "@/types/av.ts";
+
 import { searchVideosBy, type VideoFilterKey } from "@app/lib/search.ts";
-import { type AppVideo, dottedDate, durationText } from "@app/lib/video.ts";
+import { dottedDate, durationText } from "@app/lib/video.ts";
 
 /** 作品資料；發售商、系列、導演、標籤點了會去搜尋同條件的片 */
-export function VideoMeta({ video }: { video: AppVideo }) {
+export function VideoMeta({ video }: { video: Video }) {
   const links: [string, VideoFilterKey, string[] | undefined][] = [
     ["發售商", "maker", video.makers],
     ["系列", "series", video.series],

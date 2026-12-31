@@ -5,7 +5,8 @@
 
 - `src/`：手機介面（`@app/`）。API hook、型別、helper 直接 import `static_site/src`（`@/`），不複製。
   - `features/shelf/`：DVD 片架；`features/video/`：立體外盒與作品資料；`features/sheet/`：半開／全開的抽屜；`features/swipe/`：找配菜的卡片手勢。
-  - `lib/`：設定、追蹤、片單（存在手機的 localStorage）、導覽與查詢。
+  - `lib/`：設定（存在手機的 localStorage）、帳號、導覽與查詢。
+- 追蹤與片單：存在帳號裡，跟網站共用 `/joyu/me/*`，登入後才能用。沒登入時按鈕是灰的，按下去由 `lib/loginGate.ts` 提示，再帶到設定的登入按鈕。
 - `android/`：原生專案。App 圖示取自 `static_site/public/joyu-icon-256.png`。
 - `BrowserPlugin`：用 Custom Tabs 開瀏覽器。MissAV 的 `X-Frame-Options` 不允許嵌進網頁，Google 不允許在 WebView 裡登入，所以都交給瀏覽器。
 - 登入：打開網站的 `/app-login`，登入 Google 後把加密的 ID token 用 `fyi.joyu.app://login` 交回來，App 再用它登入 joyu-firebase，之後由 Firebase SDK 自動換新 token。格式見 `static_site/src/helpers/joyuAppLogin.ts`。
@@ -13,7 +14,6 @@
 
 ## 還沒有的功能
 
-- 追蹤與片單跟帳號同步：目前登入後也還是只存在手機。
 - 依偏好推薦：找配菜目前是從近半年的片隨機挑。
 - 正式簽章與發佈。
 
@@ -32,6 +32,6 @@ cd android && ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debu
 ## 測試版 APK
 
 `.github/workflows/joyu-android.yml` 每次編譯都會附上 `joyu-android-debug`。測試版的 applicationId 是 `fyi.joyu.app.debug`，
-簽章每次編譯都不同，安裝新的測試版之前要先移除舊的（片單與追蹤會一起刪掉）。
+簽章每次編譯都不同，安裝新的測試版之前要先移除舊的（要重新登入；追蹤與片單在帳號裡，不會不見）。
 
 版本號只改 `package.json` 的 `version`。

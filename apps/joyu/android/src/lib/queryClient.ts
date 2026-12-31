@@ -1,5 +1,7 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
+import { apiErrorMessage } from "@/helpers/apiError.ts";
+
 import { showSnack } from "@app/lib/snack.ts";
 
 const minute = 60_000;
@@ -10,7 +12,8 @@ export const queryClient = new QueryClient({
     onError: () => showSnack("載入失敗，請檢查網路後再試一次"),
   }),
   mutationCache: new MutationCache({
-    onError: () => showSnack("送出失敗，請稍後再試"),
+    onError: (error) =>
+      showSnack(apiErrorMessage(error, "送出失敗，請稍後再試")),
   }),
   defaultOptions: {
     queries: {

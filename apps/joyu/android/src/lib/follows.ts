@@ -1,7 +1,15 @@
+import {
+  type JoyuFollow,
+  type JoyuFollowItem,
+  useJoyuFeed,
+  useJoyuFollows,
+  useToggleFollow,
+} from "@/apis/av/joyu_me.ts";
+import type { VideoSearchRequest } from "@/apis/av/video_search.ts";
 import type { Actress } from "@/types/av.ts";
 
-import { showSaveError } from "@app/lib/snack.ts";
-import { createSavedStore } from "@app/lib/store.ts";
+import { useAccount } from "@app/lib/account.ts";
+import { canEdit } from "@app/lib/loginGate.ts";
 
 /** 列表、抽屜裡認得出是哪一位的最少資料；同名女優靠 domain＋aid 分開 */
 export type ActressSummary = Pick<
@@ -10,27 +18,46 @@ export type ActressSummary = Pick<
 > &
   Partial<Actress>;
 
-export type Follow = Pick<Actress, "name" | "domain" | "aid" | "photo">;
-
-type Follows = Record<string, Follow | undefined>;
-
-// 追蹤只存在手機
-const store = createSavedStore<Follows>("joyu.follows", {}, showSaveError);
-
-export const useFollows = store.use;
+/** 追蹤頁往前看幾天的新片（後端只收 7、14、30） */
+export const FEED_DAYS = 30;
 
 export const actressKey = (actress: Pick<Actress, "domain" | "aid">) =>
   `${actress.domain}:${actress.aid}`;
 
-export const listFollows = (follows: Follows) =>
-  Object.values(follows).filter((follow) => follow !== undefined);
+/** 追蹤按鈕的狀態與動作；追蹤存在帳號裡，跟 joyu.fyi 網站是同一份 */
+export function useFollow({ kind, value }: JoyuFollow) {
+  const account = useAccount();
+  const follows = useJoyuFollows(account?.uid);
+  const { mutate } = useToggleFollow();
+  const following = Boolean(
+    follows.data?.some((item) => item.kind === kind && item.value === value),
+  );
+  return {
+    following,
+    locked: account === null,
+    toggle: () => {
+      if (canEdit(account, follows, "追蹤女優"))
+        mutate({
+          uid: account.uid,
+          follow: { kind, value },
+          on: !following,
+        });
+    },
+  };
+}
 
-export function toggleFollow({ name, domain, aid, photo }: ActressSummary) {
-  store.update((current) => {
-    const next = { ...current };
-    const key = actressKey({ domain, aid });
-    if (next[key]) delete next[key];
-    else next[key] = { name, domain, aid, photo };
-    return next;
-  });
+/** 帳號裡的全部追蹤與最近的新片 */
+export const useFollowFeed = () => useJoyuFeed(useAccount()?.uid, FEED_DAYS);
+
+const SINGLE_KEYS = ["keyword", "xcity_id", "manual_id", "dmm_id"];
+
+/** 一筆追蹤對應的影片條件，由後端給的網址參數轉回來 */
+export function followVideos({ search_query }: JoyuFollowItem) {
+  const query = new URLSearchParams(search_query);
+  return Object.fromEntries(
+    [...new Set(query.keys())].map((key) => [
+      key,
+      SINGLE_KEYS.includes(key) ? query.get(key) : query.getAll(key),
+    ]),
+  ) as Omit<VideoSearchRequest, "page">;
 }

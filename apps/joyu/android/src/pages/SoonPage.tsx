@@ -3,9 +3,11 @@ import "./SoonPage.css";
 import { useState } from "react";
 
 import { useUpcomingDates } from "@/apis/av/upcoming.ts";
-import { jstDatePlus } from "@/helpers/upcoming.ts";
+import type { Video } from "@/types/av.ts";
 
 import { LoadMore } from "@app/components/LoadMore.tsx";
+import { Lock } from "@app/components/Lock.tsx";
+import { useAccount } from "@app/lib/account.ts";
 import {
   buildCalendar,
   type CalendarDay,
@@ -13,37 +15,29 @@ import {
   isoDate,
   longDate,
   nextDate,
-  uniqueVideos,
   weekdays,
 } from "@app/lib/calendar.ts";
-import { listFollows, useFollows } from "@app/lib/follows.ts";
-import { useFollowVideos, useInfiniteVideos } from "@app/lib/queries.ts";
-import type { AppVideo } from "@app/lib/video.ts";
+import { askLogin } from "@app/lib/loginGate.ts";
+import { useFollowUpcoming, useInfiniteVideos } from "@app/lib/queries.ts";
 
 import { SoonRow } from "./SoonRow.tsx";
 
-/** 後端只抓未來 30 天的預約作品（end_date 不含當天） */
+/** 後端只抓未來 30 天的預約作品 */
 const DAYS = 30;
 
 export function SoonPage() {
-  const [followedOnly, setFollowedOnly] = useState(false);
+  const account = useAccount();
+  const [followedPicked, setFollowedOnly] = useState(false);
+  // 登出後回到全部
+  const followedOnly = followedPicked && Boolean(account);
   const [picked, setPicked] = useState<string>();
   const [expanded, setExpanded] = useState(true);
-  const follows = listFollows(useFollows());
   const dates = useUpcomingDates({});
-  const queries = useFollowVideos(
-    follows,
-    { release: "upcoming", end_date: jstDatePlus(DAYS + 1) },
-    followedOnly,
-  );
-  const followed = uniqueVideos(
-    queries.flatMap(({ data }) => data?.data ?? []),
-  );
+  const upcoming = useFollowUpcoming(account?.uid, followedOnly);
+  const followed = upcoming.data ?? [];
 
   const counts = followedOnly ? countByDate(followed) : (dates.data ?? []);
-  const loading = followedOnly
-    ? queries.some(({ isPending }) => isPending)
-    : dates.isPending;
+  const { isPending: loading } = followedOnly ? upcoming : dates;
   const days = buildCalendar(counts);
   const withVideos = days.filter(({ count }) => count > 0);
   // 選的那天在目前條件下沒有片，就跳到最近有片的一天
@@ -55,6 +49,10 @@ export function SoonPage() {
       days.findIndex((day) => day.date === date),
     ) / 7,
   );
+  const toggleFollowed = () => {
+    if (account === null) askLogin("只看我追蹤的");
+    else setFollowedOnly(!followedOnly);
+  };
   const total = withVideos.reduce((sum, { count }) => sum + count, 0);
 
   return (
@@ -95,11 +93,13 @@ export function SoonPage() {
           <h2>{date && longDate(date)}</h2>
           <button
             aria-checked={followedOnly}
+            aria-disabled={account === null}
             className="pill"
-            onClick={() => setFollowedOnly(!followedOnly)}
+            onClick={toggleFollowed}
             role="switch"
             type="button"
           >
+            {account === null && <Lock />}
             只看我追蹤的
           </button>
         </div>
@@ -114,9 +114,9 @@ export function SoonPage() {
         {!date && !loading && (
           <p className="empty">
             {followedOnly
-              ? follows.length > 0
-                ? "追蹤的女優近期沒有新片"
-                : "還沒有追蹤任何女優"
+              ? upcoming.isError
+                ? "載入失敗"
+                : "你追蹤的近期沒有新片"
               : "目前沒有即將發售的影片"}
           </p>
         )}
@@ -164,5 +164,5 @@ function DayVideos({ date }: { date: string }) {
   );
 }
 
-const Rows = ({ videos }: { videos: AppVideo[] }) =>
+const Rows = ({ videos }: { videos: Video[] }) =>
   videos.map((video) => <SoonRow key={video.no} video={video} />);

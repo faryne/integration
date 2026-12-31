@@ -1,7 +1,6 @@
 import type { UpcomingDateCount } from "@/apis/av/upcoming.ts";
 import { jstDatePlus } from "@/helpers/upcoming.ts";
-
-import type { AppVideo } from "@app/lib/video.ts";
+import type { Video } from "@/types/av.ts";
 
 export const weekdays = [..."日一二三四五六"];
 
@@ -47,10 +46,10 @@ export function nextDate(date: string) {
   return next.toISOString().slice(0, 10);
 }
 
-export const isoDate = (video: AppVideo) => video.vod_date.replace(/\//g, "-");
+export const isoDate = (video: Video) => video.vod_date.replace(/\//g, "-");
 
 /** 後端沒有「只看我追蹤的」每日部數，由抓回來的影片自己數 */
-export function countByDate(videos: AppVideo[]): UpcomingDateCount[] {
+export function countByDate(videos: Video[]): UpcomingDateCount[] {
   const counts = new Map<string, number>();
   for (const video of videos) {
     const date = isoDate(video);
@@ -62,6 +61,6 @@ export function countByDate(videos: AppVideo[]): UpcomingDateCount[] {
 }
 
 /** 多位女優共演的片會重複出現，只留一部 */
-export const uniqueVideos = <T extends AppVideo>(videos: T[]) => [
+export const uniqueVideos = <T extends Video>(videos: T[]) => [
   ...new Map(videos.map((video) => [video.no, video])).values(),
 ];

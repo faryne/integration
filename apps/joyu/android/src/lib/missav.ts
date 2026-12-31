@@ -1,14 +1,16 @@
+import type { Video } from "@/types/av.ts";
+
 import { openBrowser } from "@app/lib/browser.ts";
 import { getSettings } from "@app/lib/settings.ts";
 import { showSnack } from "@app/lib/snack.ts";
-import { type AppVideo, makerNo } from "@app/lib/video.ts";
+import { makerNo } from "@app/lib/video.ts";
 
 /** 網址規則跟網站的影片頁相同（static_site 的 components/av/video_detail.tsx） */
-export const missavUrl = (video: AppVideo) =>
+export const missavUrl = (video: Video) =>
   `https://missav.ws/${makerNo(video)}`;
 
 /** 依設定開啟 MissAV：對方不允許嵌進網頁，所以交給瀏覽器的頁面，從下方滑出或整個跳過去 */
-export async function openMissav(video: AppVideo) {
+export async function openMissav(video: Video) {
   const { playerMode } = getSettings();
   try {
     await openBrowser(

@@ -40,7 +40,12 @@ export interface MarkedVideosParams {
 // 片單相關的 query key 都以 "joyu/marks" 開頭：登出、刪帳號時一次清掉
 export const MARKS_KEY_PREFIX = "joyu/marks";
 const marksKey = (uid?: string) => [MARKS_KEY_PREFIX, uid];
-const markedVideosKey = (uid?: string) => [MARKS_KEY_PREFIX, "videos", uid];
+export const markedVideosKey = (uid?: string) => [
+  MARKS_KEY_PREFIX,
+  "videos",
+  uid,
+];
+const SET_MARK_KEY = ["joyu/set-mark"];
 const summaryKey = (no: string) => ["av/video/marks-summary", no];
 
 // 剛改過片單的影片：統計 API 有 CDN 快取，之後查這幾部時多帶 _fresh 繞過，才看得到自己剛按的那一票
@@ -71,6 +76,9 @@ export function useMarkSummary(no: string) {
   });
 }
 
+export const fetchMarkedVideos = (params: MarkedVideosParams) =>
+  joyuApi<Pagination<MarkedVideo[]>>("GET", "/marks/videos", { params });
+
 /** 我的片單頁 */
 export function useMarkedVideos(
   uid: string | undefined,
@@ -78,8 +86,7 @@ export function useMarkedVideos(
 ) {
   return useQuery({
     queryKey: [...markedVideosKey(uid), params],
-    queryFn: () =>
-      joyuApi<Pagination<MarkedVideo[]>>("GET", "/marks/videos", { params }),
+    queryFn: () => fetchMarkedVideos(params),
     enabled: !!uid,
   });
 }
@@ -91,6 +98,9 @@ export function useMarkedVideos(
 export function useSetMark() {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: SET_MARK_KEY,
+    // 依序送出：連按或馬上復原時，後按的才會是最後結果
+    scope: { id: "joyu-set-mark" },
     mutationFn: ({
       no,
       mark,
@@ -119,9 +129,11 @@ export function useSetMark() {
         : qc.setQueryData(marksKey(uid), ctx.prev),
     onSettled: (_d, _e, { uid, no }) => {
       freshNos.add(no);
+      void qc.invalidateQueries({ queryKey: summaryKey(no) });
+      // 後面還有排隊中的就等最後一筆再重抓，免得抓到舊的蓋掉畫面
+      if (qc.isMutating({ mutationKey: SET_MARK_KEY }) > 1) return;
       void qc.invalidateQueries({ queryKey: marksKey(uid) });
       void qc.invalidateQueries({ queryKey: markedVideosKey(uid) });
-      void qc.invalidateQueries({ queryKey: summaryKey(no) });
     },
   });
 }

@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
 
-import type { AppVideo } from "@app/lib/video.ts";
+import type { Video } from "@/types/av.ts";
 
 import { rackOffset, spineWidth } from "./shelf/spine.ts";
 import { faceAt, nearestAngle, snapAngle } from "./video/boxAngle.ts";
 
 it("書背厚度有上下限", () => {
-  const width = (duration?: number) => spineWidth({ duration } as AppVideo);
+  const width = (duration?: number) => spineWidth({ duration } as Video);
   expect(width(undefined)).toBe(22);
   expect(width(120)).toBe(26);
   expect(width(1442)).toBe(42);

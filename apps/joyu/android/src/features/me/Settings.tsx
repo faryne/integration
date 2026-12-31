@@ -67,15 +67,6 @@ export function Settings() {
           ))}
         </div>
       </section>
-      <section>
-        <div className="section-head">
-          <h2>資料</h2>
-        </div>
-        <p className="note">
-          追蹤與片單只存在這支手機，移除 app 就會消失。目前登入後也還不會和
-          joyu.fyi 網站同步。
-        </p>
-      </section>
       <p className="note">版本 {__APP_VERSION__}</p>
     </>
   );

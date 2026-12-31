@@ -1,80 +1,47 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 
+import type { JoyuFollowItem } from "@/apis/av/joyu_me.ts";
 import type { Video } from "@/types/av.ts";
 
-import {
-  getMark,
-  listMarks,
-  markAs,
-  rate,
-  setMark,
-  toggleMark,
-} from "@app/lib/marks.ts";
+import { followVideos } from "@app/lib/follows.ts";
+import { rated, toggled } from "@app/lib/marks.ts";
 import { dealDeck, swipeCard, undoSwipe } from "@app/lib/swipeDeck.ts";
 
 const video = (no: string) =>
-  ({
-    no,
-    maker_no: no,
-    thumb: "x",
-    title: no,
-    actresses: ["x"],
-    images: [{}],
-  }) as Video;
+  ({ no, maker_no: no, thumb: "x", title: no, actresses: ["x"] }) as Video;
 
-beforeEach(() => {
-  vi.stubGlobal("localStorage", { setItem: () => undefined });
-  for (const no of ["a", "b", "c"]) setMark(no, undefined);
+it("復原會回傳滑之前的片單狀態", () => {
+  dealDeck([video("a"), video("b")], () => false);
+  swipeCard("want", { status: "watched", rating: 4 });
+  expect(undoSwipe()).toMatchObject({
+    choice: "want",
+    previous: { status: "watched", rating: 4 },
+    video: { no: "a" },
+  });
+  expect(undoSwipe()).toBeUndefined();
 });
 
-it("右滑放進想看，復原後拿掉", () => {
-  dealDeck([video("a"), video("b")]);
-  swipeCard("want");
-  expect(getMark("a")?.kind).toBe("want");
-  undoSwipe();
-  expect(getMark("a")).toBeUndefined();
-});
-
-it("左滑不動片單；已在片單裡的不發", () => {
-  markAs(video("a"), "watched");
-  dealDeck([video("a"), video("b")]);
+it("已在片單裡的不發", () => {
+  dealDeck([video("a"), video("b")], (no) => no === "a");
   swipeCard("skip");
-  expect(getMark("b")).toBeUndefined();
-  expect(getMark("a")?.kind).toBe("watched");
+  expect(undoSwipe()?.video.no).toBe("b");
 });
 
 it("同一個按鈕再按一次就取消，評分也是", () => {
-  toggleMark(video("a"), "watched");
-  rate("a", 4);
-  expect(getMark("a")?.rating).toBe(4);
-  rate("a", 4);
-  expect(getMark("a")?.rating).toBe(0);
-  toggleMark(video("a"), "watched");
-  expect(getMark("a")).toBeUndefined();
+  expect(toggled(undefined, "want")).toEqual({ status: "want", rating: 0 });
+  expect(toggled({ status: "watched", rating: 4 }, "watched")).toBeNull();
+  expect(rated({ status: "watched", rating: 3 }, 4).rating).toBe(4);
+  expect(rated({ status: "watched", rating: 4 }, 4).rating).toBe(0);
 });
 
-it("片單不存劇照", () => {
-  markAs(video("a"), "want");
-  expect(getMark("a")?.video).not.toHaveProperty("images");
-});
-
-it("手機存不進去時不改片單", () => {
-  vi.stubGlobal("localStorage", {
-    setItem: () => {
-      throw new Error("QuotaExceededError");
-    },
+it("追蹤的網址參數轉回影片條件", () => {
+  const item = (search_query: string) => ({ search_query }) as JoyuFollowItem;
+  expect(followVideos(item("actress=%E6%B2%B3%E5%8C%97&xcity_id=12"))).toEqual({
+    actress: ["河北"],
+    xcity_id: "12",
   });
-  markAs(video("a"), "want");
-  expect(getMark("a")).toBeUndefined();
-});
-
-it("片單新的在前", () => {
-  const mark = (no: string, savedAt: number) => ({
-    kind: "want" as const,
-    rating: 0,
-    savedAt,
-    video: video(no),
+  expect(followVideos(item("tag=a&tag=b&keyword=x"))).toEqual({
+    tag: ["a", "b"],
+    keyword: "x",
   });
-  const list = listMarks({ a: mark("a", 1), b: mark("b", 2) }, "want");
-  expect(list.map((item) => item.video.no)).toEqual(["b", "a"]);
 });

@@ -3,12 +3,12 @@ import "./Rack.css";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { isUpcoming } from "@/helpers/upcoming.ts";
+import type { Video } from "@/types/av.ts";
 
 import { Cover } from "@app/components/Cover.tsx";
 import { type MarkKind, useMarks } from "@app/lib/marks.ts";
 import { openVideo } from "@app/lib/navigation.ts";
 import {
-  type AppVideo,
   castText,
   displayNo,
   durationText,
@@ -37,9 +37,9 @@ export function Rack({
 }: {
   id: string;
   label: string;
-  videos: AppVideo[];
+  videos: Video[];
 }) {
-  const marks = useMarks();
+  const { get: markOf } = useMarks();
   const [focus, setFocusState] = useState(
     Math.min(lastFocus.get(id) ?? 0, videos.length - 1),
   );
@@ -92,7 +92,7 @@ export function Rack({
                 focused={i === current}
                 index={i}
                 key={item.no}
-                mark={marks[item.no]?.kind}
+                mark={markOf(item.no)?.status}
                 near={Math.abs(i - current) <= PRELOAD}
                 onPick={pick}
                 tilt={
@@ -155,7 +155,7 @@ const Disc = memo(function Disc({
   mark,
   onPick,
 }: {
-  video: AppVideo;
+  video: Video;
   index: number;
   focused: boolean;
   near: boolean;

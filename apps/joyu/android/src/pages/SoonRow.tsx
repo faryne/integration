@@ -1,12 +1,12 @@
+import type { Video } from "@/types/av.ts";
+
 import { Cover } from "@app/components/Cover.tsx";
-import { Icon } from "@app/components/Icon.tsx";
-import { toggleMark, useMarks } from "@app/lib/marks.ts";
+import { WantButton } from "@app/features/video/VideoMarks.tsx";
 import { openVideo } from "@app/lib/navigation.ts";
-import { type AppVideo, castText, displayNo } from "@app/lib/video.ts";
+import { castText, displayNo } from "@app/lib/video.ts";
 
 /** 即將發售的一部片 */
-export function SoonRow({ video }: { video: AppVideo }) {
-  const wanted = useMarks()[video.no]?.kind === "want";
+export function SoonRow({ video }: { video: Video }) {
   return (
     <div className="soon-row">
       <button onClick={() => openVideo(video)} type="button">
@@ -20,15 +20,7 @@ export function SoonRow({ video }: { video: AppVideo }) {
           <span className="mute ellipsis">{video.makers?.[0]}</span>
         </span>
       </button>
-      <button
-        aria-label="想看"
-        aria-pressed={wanted}
-        className="icon-btn"
-        onClick={() => toggleMark(video, "want")}
-        type="button"
-      >
-        <Icon filled={wanted} name="bookmark" />
-      </button>
+      <WantButton className="icon-btn" no={video.no} />
     </div>
   );
 }

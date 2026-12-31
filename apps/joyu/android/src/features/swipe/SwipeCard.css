@@ -53,6 +53,11 @@
   color: var(--on-pri);
 }
 
+.stamp-locked {
+  background: var(--off);
+  color: var(--on-off);
+}
+
 .stamp-skip {
   right: 20px;
 }
@@ -72,15 +77,42 @@
   pointer-events: none;
 }
 
-.swipe-frames span {
+/* 劇照進度：看過的填滿，目前這張邊播邊填 */
+.swipe-frames > span {
   flex: 1;
   height: 3px;
   border-radius: 2px;
+  overflow: hidden;
   background: rgba(255, 255, 255, 0.75);
 }
 
-.swipe-frames .current {
+.swipe-frames .seen,
+.swipe-frames > span > span {
   background: var(--pri);
+}
+
+.swipe-frames > span > span {
+  display: block;
+  height: 100%;
+}
+
+/* 時間到由 animationend 換下一張 */
+.swipe-frames .playing {
+  transform-origin: 0 50%;
+  animation: swipe-frame 3s linear;
+}
+
+@keyframes swipe-frame {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* 系統設定減少動態效果時不自動播放，點圖才換 */
+@media (prefers-reduced-motion: reduce) {
+  .swipe-frames .playing {
+    animation: none;
+  }
 }
 
 .swipe-info {
@@ -140,6 +172,13 @@
   border: 0;
   background: var(--pri);
   color: var(--on-pri);
+}
+
+.swipe-want .lock-badge {
+  right: 11px;
+  bottom: 12px;
+  width: 16px;
+  height: 16px;
 }
 
 .swipe-actions button:disabled {

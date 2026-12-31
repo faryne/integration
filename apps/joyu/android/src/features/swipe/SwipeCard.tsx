@@ -1,16 +1,18 @@
 import "./SwipeCard.css";
 
-import { useState } from "react";
-
 import type { Video } from "@/types/av.ts";
 
 import { Cover } from "@app/components/Cover.tsx";
 import { Icon } from "@app/components/Icon.tsx";
+import { Lock } from "@app/components/Lock.tsx";
+import { useLoginAsk } from "@app/lib/loginGate.ts";
+import { useMarks, useSaveMark } from "@app/lib/marks.ts";
 import { openMissav } from "@app/lib/missav.ts";
-import { openVideo } from "@app/lib/navigation.ts";
-import { undoSwipe, useDeck } from "@app/lib/swipeDeck.ts";
+import { openVideo, useSheetStack } from "@app/lib/navigation.ts";
+import { swipeCard, undoSwipe, useDeck } from "@app/lib/swipeDeck.ts";
 import { castText, displayNo } from "@app/lib/video.ts";
 
+import { useStory } from "./useStory.ts";
 import { isUpward, useSwipe } from "./useSwipe.ts";
 
 /** 封面之後最多再看幾張劇照 */
@@ -22,14 +24,33 @@ export function SwipeCard(props: { video: Video; next?: Video }) {
 }
 
 function Card({ video, next }: { video: Video; next?: Video }) {
-  const stills = video.images?.slice(0, STILLS) ?? [];
-  const [frame, setFrame] = useState(0);
+  const stills =
+    video.images?.slice(0, STILLS).map(({ preview }) => preview) ?? [];
   const canUndo = useDeck().done.length > 0;
+  const { get, locked } = useMarks();
+  const { canSave, save } = useSaveMark();
   const play = () => void openMissav(video);
   const { offset, leaving, choose, drag } = useSwipe({
-    onTap: () => setFrame((frame + 1) % (stills.length + 1)),
+    onTap: () => story.next(),
     onPlay: play,
+    canChoose: (choice) => choice === "skip" || canSave("加入想看"),
+    onChoose: (choice) => {
+      if (choice === "want") save(video.no, { status: "want", rating: 0 });
+      swipeCard(choice, get(video.no));
+    },
   });
+  const sheetOpen = useSheetStack().length > 0;
+  const asking = useLoginAsk() !== "";
+  // 按著、滑動中，或被抽屜與提示蓋住時先停
+  const story = useStory(
+    stills,
+    sheetOpen || asking || offset !== null || leaving !== null,
+  );
+  const { frame } = story;
+  const undo = () => {
+    const last = undoSwipe();
+    if (last?.choice === "want") save(last.video.no, last.previous ?? null);
+  };
 
   const { x, y } = offset ?? { x: 0, y: 0 };
   const upward = isUpward({ x, y });
@@ -58,14 +79,17 @@ function Card({ video, next }: { video: Video; next?: Video }) {
               <img
                 alt={`劇照 ${frame}`}
                 draggable={false}
-                src={stills[frame - 1].preview}
+                key={frame}
+                onError={story.onLoad}
+                onLoad={story.onLoad}
+                src={stills[frame - 1]}
               />
             )}
             <span
-              className="swipe-stamp stamp-want"
+              className={`swipe-stamp stamp-want ${locked ? "stamp-locked" : ""}`}
               style={{ opacity: leaving === "want" ? 1 : side / 90 }}
             >
-              想看
+              {locked ? "要先登入" : "想看"}
             </span>
             <span
               className="swipe-stamp stamp-skip"
@@ -80,11 +104,25 @@ function Card({ video, next }: { video: Video; next?: Video }) {
               播放
             </span>
           </div>
-          <div aria-hidden="true" className="swipe-frames">
-            {[0, ...stills].map((_, i) => (
-              <span className={i === frame ? "current" : ""} key={i} />
-            ))}
-          </div>
+          {stills.length > 0 && (
+            <div aria-hidden="true" className="swipe-frames">
+              {["cover", ...stills].map((still, i) => (
+                <span className={i < frame ? "seen" : ""} key={still}>
+                  {i === frame && (
+                    <span
+                      className={story.playing ? "playing" : ""}
+                      onAnimationEnd={story.finish}
+                      style={{
+                        animationPlayState: story.running
+                          ? "running"
+                          : "paused",
+                      }}
+                    />
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
           <button
             className="swipe-info"
             onClick={() => openVideo(video)}
@@ -99,7 +137,7 @@ function Card({ video, next }: { video: Video; next?: Video }) {
           aria-label="復原上一張"
           className="swipe-small"
           disabled={!canUndo}
-          onClick={undoSwipe}
+          onClick={undo}
           type="button"
         >
           <Icon name="undo" />
@@ -112,12 +150,14 @@ function Card({ video, next }: { video: Video; next?: Video }) {
           <Icon name="close" size={28} />
         </button>
         <button
+          aria-disabled={locked}
           aria-label="想看"
           className="swipe-want"
           onClick={() => choose("want")}
           type="button"
         >
           <Icon name="bookmark" size={28} />
+          {locked && <Lock badge />}
         </button>
         <button
           aria-label="在 MissAV 播放"

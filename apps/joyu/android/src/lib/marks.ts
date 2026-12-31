@@ -1,54 +1,92 @@
-import { showSaveError } from "@app/lib/snack.ts";
-import { createSavedStore } from "@app/lib/store.ts";
-import type { AppVideo } from "@app/lib/video.ts";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 
-export type MarkKind = "want" | "watched";
+import {
+  fetchMarkedVideos,
+  type JoyuVideoMark,
+  markedVideosKey,
+  type MarkStatus,
+  useJoyuMarks,
+  useSetMark,
+} from "@/apis/av/joyu_marks.ts";
 
-export interface Mark {
-  kind: MarkKind;
-  /** 看過才有的評分 1～5，0 是還沒評 */
-  rating: number;
-  savedAt: number;
-  video: AppVideo;
+import { useAccount } from "@app/lib/account.ts";
+import { canEdit } from "@app/lib/loginGate.ts";
+
+export type MarkKind = MarkStatus;
+/** 想看／看過；看過才有評分 1～5，0 是還沒評 */
+export type Mark = Omit<JoyuVideoMark, "no">;
+
+// 後端的番號一律小寫
+const markNo = (no: string) => no.toLowerCase();
+
+/** 帳號裡的片單，跟 joyu.fyi 網站是同一份 */
+export function useMarks() {
+  const account = useAccount();
+  const query = useJoyuMarks(account?.uid);
+  const byNo = useMemo(
+    () => new Map(query.data?.map((mark) => [mark.no, mark])),
+    [query.data],
+  );
+  return {
+    query,
+    locked: account === null,
+    marks: query.data ?? [],
+    get: (no: string) => byNo.get(markNo(no)),
+  };
 }
 
-type Marks = Record<string, Mark | undefined>;
-
-// 片單只存在手機；用 DMM 內部番號當 key（官方番號可能是空的）
-const store = createSavedStore<Marks>("joyu.marks", {}, showSaveError);
-
-export const useMarks = store.use;
-export const getMark = (no: string) => store.get()[no];
-
-/** 直接換成指定的狀態；undefined 是移出片單（找配菜「復原」也用這個） */
-export function setMark(no: string, mark: Mark | undefined) {
-  store.update((current) => {
-    const next = { ...current };
-    if (mark) next[no] = mark;
-    else delete next[no];
-    return next;
-  });
+/** 改片單；canSave 要在動作發生時問，沒登入會跳出登入提示 */
+export function useSaveMark() {
+  const account = useAccount();
+  const query = useJoyuMarks(account?.uid);
+  const { mutate } = useSetMark();
+  return {
+    canSave: (action: string) => canEdit(account, query, action),
+    /** null 是移出片單 */
+    save: (no: string, mark: Mark | null) => {
+      if (account) mutate({ uid: account.uid, no: markNo(no), mark });
+    },
+  };
 }
 
-export function markAs({ images: _, ...video }: AppVideo, kind: MarkKind) {
-  setMark(video.no, { kind, rating: 0, savedAt: Date.now(), video });
+/** 一部片的想看／看過按鈕與評分 */
+export function useVideoMark(no: string) {
+  const { get, locked } = useMarks();
+  const { canSave, save } = useSaveMark();
+  const mark = get(no);
+  return {
+    mark,
+    locked,
+    toggle: (kind: MarkKind) => {
+      if (canSave(kind === "want" ? "加入想看" : "標記看過"))
+        save(no, toggled(mark, kind));
+    },
+    rate: (rating: number) => {
+      if (canSave("評分")) save(no, rated(mark, rating));
+    },
+  };
 }
 
-/** 想看／看過按鈕：再按一次就取消 */
-export function toggleMark(video: AppVideo, kind: MarkKind) {
-  if (getMark(video.no)?.kind === kind) setMark(video.no, undefined);
-  else markAs(video, kind);
-}
+/** 再按一次同一個按鈕就取消 */
+export const toggled = (mark: Mark | undefined, status: MarkKind) =>
+  mark?.status === status ? null : { status, rating: 0 };
 
 /** 按同一顆星就清掉評分 */
-export function rate(no: string, rating: number) {
-  const mark = getMark(no);
-  if (mark)
-    setMark(no, { ...mark, rating: mark.rating === rating ? 0 : rating });
-}
+export const rated = (mark: Mark | undefined, rating: number): Mark => ({
+  status: "watched",
+  rating: mark?.rating === rating ? 0 : rating,
+});
 
-/** 片單內容，新加入的在前 */
-export const listMarks = (marks: Marks, kind: MarkKind) =>
-  Object.values(marks)
-    .filter((mark): mark is Mark => mark?.kind === kind)
-    .sort((a, b) => b.savedAt - a.savedAt);
+/** 片單裡的影片，新加入的在前；active 是片單正在畫面上，藏起來時不用跟著重抓 */
+export function useMarkedList(status: MarkKind, active: boolean) {
+  const uid = useAccount()?.uid;
+  return useInfiniteQuery({
+    queryKey: [...markedVideosKey(uid), "app", status],
+    queryFn: ({ pageParam }) => fetchMarkedVideos({ status, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.current_page < last.last_page ? last.current_page + 1 : undefined,
+    enabled: Boolean(uid) && active,
+  });
+}

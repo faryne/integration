@@ -1,13 +1,13 @@
 import "./ActressShelf.css";
 
 import { Icon } from "@app/components/Icon.tsx";
+import { Lock } from "@app/components/Lock.tsx";
 import { Portrait } from "@app/components/Portrait.tsx";
 import { Rack } from "@app/features/shelf/Rack.tsx";
 import {
   type ActressSummary,
   actressKey,
-  toggleFollow,
-  useFollows,
+  useFollow,
 } from "@app/lib/follows.ts";
 import { openActress } from "@app/lib/navigation.ts";
 import { useVideos, worksOf } from "@app/lib/queries.ts";
@@ -17,7 +17,10 @@ import { useInView } from "@app/lib/useInView.ts";
 export function ActressShelf({ actress }: { actress: ActressSummary }) {
   const [ref, seen] = useInView<HTMLElement>(true);
   const works = useVideos(worksOf(actress), seen);
-  const following = Boolean(useFollows()[actressKey(actress)]);
+  const { following, locked, toggle } = useFollow({
+    kind: "actress",
+    value: actressKey(actress),
+  });
   const videos = works.data?.data ?? [];
   const facts = [
     actress.height && `${actress.height} cm`,
@@ -31,13 +34,15 @@ export function ActressShelf({ actress }: { actress: ActressSummary }) {
         <h2>{actress.name}</h2>
         <span className="mute ellipsis">{facts.join("・")}</span>
         <button
+          aria-disabled={locked}
           aria-label="追蹤"
           aria-pressed={following}
           className="icon-btn"
-          onClick={() => toggleFollow(actress)}
+          onClick={toggle}
           type="button"
         >
           <Icon filled={following} name="heart" />
+          {locked && <Lock badge />}
         </button>
       </div>
       <div className="actress-shelf">

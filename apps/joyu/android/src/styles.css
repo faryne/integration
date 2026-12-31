@@ -208,6 +208,36 @@ img {
   color: var(--on-pri);
 }
 
+.lock {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.lock-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 7px;
+  width: 13px;
+  height: 13px;
+}
+
+/* 還沒登入：看起來不能用，但仍按得到，按下去會提示登入 */
+.app button[aria-disabled="true"] {
+  position: relative;
+  color: var(--on-off);
+}
+
+.app button[aria-disabled="true"]:not(.icon-btn) {
+  background: var(--off);
+}
+
+.pill:has(.lock) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 /* 文字分頁，選到的下面有一條短線 */
 .tabs {
   display: flex;

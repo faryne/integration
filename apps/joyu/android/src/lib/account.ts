@@ -14,7 +14,11 @@ import {
   isLoginCallback,
   readLoginCallback,
 } from "@/helpers/joyuAppLogin.ts";
-import { joyuFirebaseApp, joyuFirebaseReady } from "@/lib/joyuFirebase.ts";
+import {
+  joyuFirebaseApp,
+  joyuFirebaseReady,
+  setJoyuAuth,
+} from "@/lib/joyuFirebase.ts";
 
 import { openBrowser } from "@app/lib/browser.ts";
 import { showSaveError, showSnack } from "@app/lib/snack.ts";
@@ -43,6 +47,7 @@ export async function startAccount() {
     auth = initializeAuth(joyuFirebaseApp(), {
       persistence: indexedDBLocalPersistence,
     });
+    setJoyuAuth(auth);
     onAuthStateChanged(auth, (user) =>
       store.set(
         user && {
@@ -52,7 +57,7 @@ export async function startAccount() {
         },
       ),
     );
-  }
+  } else store.set(null);
   await App.addListener("appUrlOpen", ({ url }) => void finishLogin(url));
   // App 在登入時被系統關掉的話，跳回來是重新啟動，不會觸發 appUrlOpen
   const launch = await App.getLaunchUrl();
@@ -84,7 +89,7 @@ export async function finishLogin(url: string) {
     const idToken = await readLoginCallback(url, JSON.parse(privateKey));
     if (!auth) throw new Error("joyu Firebase 尚未設定");
     await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
-    showSnack("已登入");
+    showSnack("已登入，追蹤和片單都可以用了");
   } catch (e) {
     console.warn("login failed", e);
     showSnack("登入沒有完成，請再試一次");
