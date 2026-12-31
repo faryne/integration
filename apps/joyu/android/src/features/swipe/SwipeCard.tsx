@@ -1,5 +1,7 @@
 import "./SwipeCard.css";
 
+import type { DeckCard } from "@/apis/av/joyu_deck.ts";
+import { deckReasonText } from "@/helpers/joyuDeck.ts";
 import type { Video } from "@/types/av.ts";
 
 import { Cover } from "@app/components/Cover.tsx";
@@ -20,11 +22,12 @@ import { isUpward, useSwipe } from "./useSwipe.ts";
 const STILLS = 4;
 
 /** 換片時重新掛上，劇照進度與手勢狀態才會歸零 */
-export function SwipeCard(props: { video: Video; next?: Video }) {
-  return <Card key={props.video.no} {...props} />;
+export function SwipeCard(props: { card: DeckCard; next?: Video }) {
+  return <Card key={props.card.video.no} {...props} />;
 }
 
-function Card({ video, next }: { video: Video; next?: Video }) {
+function Card({ card, next }: { card: DeckCard; next?: Video }) {
+  const { video, reason } = card;
   const stills =
     video.images?.slice(0, STILLS).map(({ preview }) => preview) ?? [];
   const canUndo = useDeck().done.length > 0;
@@ -131,7 +134,7 @@ function Card({ video, next }: { video: Video; next?: Video }) {
             onClick={() => openVideo(video)}
             type="button"
           >
-            <Caption video={video} />
+            <Caption reason={deckReasonText(reason)} video={video} />
           </button>
         </div>
       </div>
@@ -175,8 +178,9 @@ function Card({ video, next }: { video: Video; next?: Video }) {
   );
 }
 
-const Caption = ({ video }: { video: Video }) => (
+const Caption = ({ video, reason }: { video: Video; reason?: string }) => (
   <span className="swipe-caption">
+    {reason && <span className="swipe-reason ellipsis">{reason}</span>}
     <span className="kicker">{displayNo(video)}</span>
     <b className="ellipsis">{video.title}</b>
     <span className="mute ellipsis">

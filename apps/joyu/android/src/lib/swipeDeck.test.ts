@@ -10,19 +10,28 @@ import { dealDeck, swipeCard, undoSwipe } from "@app/lib/swipeDeck.ts";
 const video = (no: string) =>
   ({ no, maker_no: no, thumb: "x", title: no, actresses: ["x"] }) as Video;
 
+const dealt = (...nos: string[]) => ({
+  cards: nos.map((no) => ({
+    video: video(no),
+    reason: { type: "taste" as const, label: no },
+  })),
+  personal: true,
+});
+
 it("復原會回傳滑之前的片單狀態", () => {
-  dealDeck([video("a"), video("b")], () => false);
+  dealDeck(dealt("a", "b"), () => false);
   swipeCard("want", { status: "watched", rating: 4 });
   expect(undoSwipe()).toMatchObject({
     choice: "want",
     previous: { status: "watched", rating: 4 },
     video: { no: "a" },
+    reason: { type: "taste", label: "a" },
   });
   expect(undoSwipe()).toBeUndefined();
 });
 
 it("已在片單裡的不發", () => {
-  dealDeck([video("a"), video("b")], (no) => no === "a");
+  dealDeck(dealt("a", "b"), (no) => no === "a");
   swipeCard("skip");
   expect(undoSwipe()?.video.no).toBe("b");
 });

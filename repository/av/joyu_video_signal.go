@@ -8,6 +8,8 @@ import (
 	"faryne.dev/model/enum"
 	"faryne.dev/repository"
 	"faryne.dev/service/client"
+
+	"gorm.io/plugin/dbresolver"
 )
 
 // joyu 行為紀錄（跳過、點開、播放），給口味推薦用
@@ -18,6 +20,13 @@ type RepositoryJoyuVideoSignal struct {
 
 func NewJoyuVideoSignal() *RepositoryJoyuVideoSignal {
 	return &RepositoryJoyuVideoSignal{Repository: repository.NewRepository[av.JoyuVideoSignal](client.GetDB(enum.DBWalolita))}
+}
+
+// ListByUID 這個人最近的行為紀錄，新的在前。走 primary：剛滑完馬上發下一輪，不能讀到舊的
+func (r *RepositoryJoyuVideoSignal) ListByUID(uid string, limit int) ([]av.JoyuVideoSignal, error) {
+	var rows []av.JoyuVideoSignal
+	err := r.GetDB().Clauses(dbresolver.Write).Where("firebase_uid = ?", uid).Order("updated_at DESC").Limit(limit).Find(&rows).Error
+	return rows, err
 }
 
 // Add 一句寫入整批；已經有的次數加一、更新時間

@@ -28,6 +28,8 @@ func Joyu(app *fiber.App) {
 	g.Post("/signals", joyu.AddSignals)
 	g.Delete("/signals/:no/skip", joyu.RemoveSkip)
 	g.Delete("/signals", joyu.ClearSignals)
+	// 找配菜：照口味發一輪牌
+	g.Get("/deck", joyu.Deck)
 	// 討論版：送出留言、檢舉；個人資料（暱稱）
 	g.Post("/comments", joyu.PostComment)
 	g.Post("/comments/:id/report", joyu.ReportComment)

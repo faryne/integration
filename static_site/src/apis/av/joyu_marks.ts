@@ -45,7 +45,8 @@ export const markedVideosKey = (uid?: string) => [
   "videos",
   uid,
 ];
-const SET_MARK_KEY = ["joyu/set-mark"];
+/** 存片單的 mutation key：要等片單存好再做下一件事時用 */
+export const MARKS_SAVE_KEY = ["joyu/set-mark"];
 const summaryKey = (no: string) => ["av/video/marks-summary", no];
 
 // 剛改過片單的影片：統計 API 有 CDN 快取，之後查這幾部時多帶 _fresh 繞過，才看得到自己剛按的那一票
@@ -98,7 +99,7 @@ export function useMarkedVideos(
 export function useSetMark() {
   const qc = useQueryClient();
   return useMutation({
-    mutationKey: SET_MARK_KEY,
+    mutationKey: MARKS_SAVE_KEY,
     // 依序送出：連按或馬上復原時，後按的才會是最後結果
     scope: { id: "joyu-set-mark" },
     mutationFn: ({
@@ -131,7 +132,7 @@ export function useSetMark() {
       freshNos.add(no);
       void qc.invalidateQueries({ queryKey: summaryKey(no) });
       // 後面還有排隊中的就等最後一筆再重抓，免得抓到舊的蓋掉畫面
-      if (qc.isMutating({ mutationKey: SET_MARK_KEY }) > 1) return;
+      if (qc.isMutating({ mutationKey: MARKS_SAVE_KEY }) > 1) return;
       void qc.invalidateQueries({ queryKey: marksKey(uid) });
       void qc.invalidateQueries({ queryKey: markedVideosKey(uid) });
     },
