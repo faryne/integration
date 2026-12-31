@@ -15,7 +15,11 @@
   --shelf: #e6c9cd;
   --shelf-edge: #cfa3ab;
   --scrim: #2c0e18;
+  /* 書籤：想看是玫瑰色，看過是米白色；疊在封面上，深淺兩套都一樣 */
   --rib: #c2506f;
+  --rib-edge: #fff6f4;
+  --rib-seen: #fff6e6;
+  --rib-seen-ink: #431725;
   --glow: 0.6;
   --sans: "Noto Sans TC", "Noto Sans JP", sans-serif;
   /* 片名是日文，日文字型優先 */

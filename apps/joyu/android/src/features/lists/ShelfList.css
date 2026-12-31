@@ -1,0 +1,16 @@
+.list-create {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 17px;
+  font-size: 14px;
+}
+
+/* 空的片單也留一塊層板 */
+.shelf-empty {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 7px solid var(--shelf);
+}

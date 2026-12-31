@@ -1,9 +1,7 @@
-import "@app/components/LoginPrompt.css";
-
 import { useState } from "react";
 
+import { ConfirmDialog } from "@app/components/ConfirmDialog.tsx";
 import { useAccount } from "@app/lib/account.ts";
-import { useBackHandler } from "@app/lib/backButton.ts";
 import { clearSignals } from "@app/lib/signals.ts";
 import { showSnack } from "@app/lib/snack.ts";
 
@@ -37,7 +35,6 @@ export function ClearSignals() {
 
 function Confirm({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
-  useBackHandler(true, onClose);
   const clear = async () => {
     setBusy(true);
     try {
@@ -50,36 +47,13 @@ function Confirm({ onClose }: { onClose: () => void }) {
     }
   };
   return (
-    <div className="login-prompt">
-      <button aria-label="關閉" onClick={onClose} type="button" />
-      <div
-        aria-describedby="clear-signals-note"
-        aria-labelledby="clear-signals-title"
-        aria-modal="true"
-        role="alertdialog"
-      >
-        <h2 id="clear-signals-title">清除找配菜紀錄？</h2>
-        <p className="note" id="clear-signals-note">
-          只會清除跳過、點開和播放的紀錄，清除後無法復原。片單和追蹤不受影響，仍會用來推薦。
-        </p>
-        <div className="login-prompt-actions">
-          <button
-            className="btn login-prompt-cancel"
-            onClick={onClose}
-            type="button"
-          >
-            先不要
-          </button>
-          <button
-            className="btn btn-fill"
-            disabled={busy}
-            onClick={() => void clear()}
-            type="button"
-          >
-            清除
-          </button>
-        </div>
-      </div>
-    </div>
+    <ConfirmDialog
+      action="清除"
+      busy={busy}
+      note="只會清除跳過、點開和播放的紀錄，清除後無法復原。片單和追蹤不受影響，仍會用來推薦。"
+      onClose={onClose}
+      onConfirm={() => void clear()}
+      title="清除找配菜紀錄？"
+    />
   );
 }

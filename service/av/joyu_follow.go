@@ -151,6 +151,9 @@ func MergeJoyuAccountData(fromUID, toUID string) error {
 	if err := avRepo.NewJoyuVideoMark().MoveAll(fromUID, toUID); err != nil {
 		return err
 	}
+	if err := avRepo.NewJoyuVideoList().MoveAll(fromUID, toUID); err != nil {
+		return err
+	}
 	if err := avRepo.NewJoyuVideoSignal().MoveAll(fromUID, toUID); err != nil {
 		return err
 	}
@@ -168,6 +171,9 @@ func DeleteJoyuAccountData(uid string) error {
 		return err
 	}
 	if err := avRepo.NewJoyuVideoMark().DeleteByUID(uid); err != nil {
+		return err
+	}
+	if err := avRepo.NewJoyuVideoList().DeleteByUID(uid); err != nil {
 		return err
 	}
 	if err := avRepo.NewJoyuVideoSignal().DeleteByUID(uid); err != nil {

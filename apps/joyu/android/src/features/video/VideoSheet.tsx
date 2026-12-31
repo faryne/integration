@@ -11,6 +11,7 @@ import type { Video } from "@/types/av.ts";
 
 import { Icon } from "@app/components/Icon.tsx";
 import { Portrait } from "@app/components/Portrait.tsx";
+import { AddToList } from "@app/features/lists/AddToList.tsx";
 import { Shelf } from "@app/features/shelf/Shelves.tsx";
 import { openMissav } from "@app/lib/missav.ts";
 import { openActress, openActressByName } from "@app/lib/navigation.ts";
@@ -67,6 +68,7 @@ export function VideoSheet({
         <MarkButtons no={video.no} />
       </div>
       <Rating no={video.no} />
+      <AddToList no={video.no} />
       {!makerNo(video) && !isUpcoming(video) && (
         <p className="note">這部片還沒有官方番號，找不到播放連結。</p>
       )}

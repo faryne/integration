@@ -14,11 +14,7 @@ func (videoIndexES) FindByNos(_ context.Context, nos []string, page int, byDate 
 	if len(nos) == 0 {
 		return search.Page[av.RawVideo]{}, nil
 	}
-	values := make([]string, 0, len(nos)*2)
-	for _, no := range nos {
-		values = append(values, strings.ToLower(no), strings.ToUpper(no))
-	}
-	q := map[string]any{"query": map[string]any{"terms": map[string]any{"no.keyword": values}}}
+	q := map[string]any{"query": noTerms(nos)}
 	if byDate {
 		page = max(page, 1)
 		q["size"], q["from"] = videoPageSize, (page-1)*videoPageSize
@@ -33,6 +29,37 @@ func (videoIndexES) FindByNos(_ context.Context, nos []string, page int, byDate 
 	out := search.Page[av.RawVideo]{Total: r.Hits.Total.Value, Hits: make([]search.Hit[av.RawVideo], 0, len(r.Hits.Hits))}
 	for _, h := range r.Hits.Hits {
 		out.Hits = append(out.Hits, search.Hit[av.RawVideo]{ID: h.Id, Source: h.Source})
+	}
+	return out, nil
+}
+
+// noTerms 番號等於 nos 其中之一，大小寫都認
+func noTerms(nos []string) map[string]any {
+	values := make([]string, 0, len(nos)*2)
+	for _, no := range nos {
+		values = append(values, strings.ToLower(no), strings.ToUpper(no))
+	}
+	return map[string]any{"terms": map[string]any{"no.keyword": values}}
+}
+
+func (videoIndexES) UpcomingNos(_ context.Context, nos []string) (map[string]bool, error) {
+	out := map[string]bool{}
+	if len(nos) == 0 {
+		return out, nil
+	}
+	r, _, err := esdsl.Search[av.RawVideo, av.RawVideo](videoIndexName(), map[string]any{
+		"size":    len(nos),
+		"_source": []string{"no"},
+		"query": map[string]any{"bool": map[string]any{"filter": []any{
+			noTerms(nos),
+			map[string]any{"range": map[string]any{"vod_date": map[string]any{"gte": jstTomorrow()}}},
+		}}},
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, h := range r.Hits.Hits {
+		out[strings.ToLower(h.Source.No)] = true
 	}
 	return out, nil
 }

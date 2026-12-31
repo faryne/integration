@@ -1,0 +1,89 @@
+/* 三部封面加旁邊的展開按鈕；螢幕很寬時封面不要跟著放太大 */
+.display-front,
+.display-lip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 120px)) 58px;
+  gap: 6px;
+}
+
+.display-front {
+  padding-top: 9px;
+}
+
+.display-cover {
+  position: relative;
+  aspect-ratio: 94 / 133;
+  border-radius: 2px 4px 4px 2px;
+  overflow: hidden;
+  box-shadow: 0 5px 12px rgba(67, 23, 37, 0.24);
+}
+
+/* 盒背那一側的陰影，看起來有厚度 */
+.display-cover::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 5px;
+  height: 100%;
+  background: rgba(67, 23, 37, 0.16);
+}
+
+.display-cover .bookmark {
+  position: absolute;
+  right: 7px;
+  top: 0;
+}
+
+/* 沒有封面圖時，片名已經印在下面，不用再寫一次 */
+.display-cover .cover-missing > span {
+  display: none;
+}
+
+.display-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20px 6px 6px 10px;
+  background: linear-gradient(0deg, var(--veil) 40%, var(--veil-0));
+  font-family: var(--serif);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.display-side {
+  grid-column: 4;
+  border-radius: 4px;
+  background: var(--pill);
+  color: var(--pri);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.display-side span {
+  white-space: nowrap;
+}
+
+/* 層板前緣印番號 */
+.display-lip {
+  height: 26px;
+  background: var(--shelf);
+  border-bottom: 2px solid var(--shelf-edge);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 24px;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.display-more {
+  width: 100%;
+  margin-top: 12px;
+}

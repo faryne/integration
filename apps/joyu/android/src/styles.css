@@ -232,7 +232,7 @@ img {
   background: var(--off);
 }
 
-.pill:has(.lock) {
+.pill:has(svg) {
   display: inline-flex;
   align-items: center;
   gap: 6px;

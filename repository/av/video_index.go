@@ -31,6 +31,8 @@ type VideoIndex interface {
 	// FindByNos 依 DMM 內部番號取影片（大小寫都認，找不到的不會出現在結果裡）。
 	// byDate 為 true 時依配信日由新到舊、一頁 30 筆；否則一次回傳全部、順序不定（joyu 片單頁）
 	FindByNos(ctx context.Context, nos []string, page int, byDate bool) (search.Page[av.RawVideo], error)
+	// UpcomingNos 這些番號裡還沒配信的（日本時間明天以後，番號一律小寫）
+	UpcomingNos(ctx context.Context, nos []string) (map[string]bool, error)
 	// FindByMakerNoCandidates maker_no 等於 makerNos 其中之一、或 no 以 noSuffixes 其中之一結尾（大小寫都認）的影片；
 	// 判斷 MGStage 作品站內是不是已經有了用（DMM 舊文件的 maker_no 可能是空的，只能比 no 的結尾）
 	FindByMakerNoCandidates(ctx context.Context, makerNos, noSuffixes []string) ([]av.RawVideo, error)
