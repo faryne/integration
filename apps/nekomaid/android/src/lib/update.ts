@@ -1,12 +1,13 @@
 import { Capacitor } from "@capacitor/core";
 
 import { fetchNekomaidAppRelease } from "@/apis/nekomaid/appRelease.ts";
-import type { NekomaidAppRelease } from "@/types/nekomaidAppRelease.ts";
+import { isNewerVersion } from "@/helpers/appRelease.ts";
+import type { AppRelease } from "@/types/appRelease.ts";
 import { createStore } from "@app/lib/store.ts";
 
 interface UpdateState {
   /** 上次查到的正式版；存下來，沒有網路時設定頁也能顯示 */
-  release: NekomaidAppRelease | null;
+  release: AppRelease | null;
   checkedAt: number;
   /** 按過「之後再說」的版本，不再主動提示 */
   dismissedVersion?: string;
@@ -33,13 +34,6 @@ function update(patch: Partial<UpdateState>) {
   const next = { ...store.get(), ...patch };
   localStorage.setItem(storageKey, JSON.stringify(next));
   store.set(next);
-}
-
-/** 版本都是 major.minor.patch（後端只回傳這種格式） */
-export function isNewerVersion(version: string, current: string) {
-  const [a, b] = [version, current].map((v) => v.split(".").map(Number));
-  const index = a.findIndex((part, i) => part !== b[i]);
-  return index >= 0 && a[index] > b[index];
 }
 
 /** 比目前新的版本；prompt 是要不要主動提示 */

@@ -3,7 +3,7 @@ package nekomaid
 import (
 	"errors"
 
-	nekomaidService "faryne.dev/service/nekomaid"
+	"faryne.dev/service/apprelease"
 	"faryne.dev/service/output"
 
 	"github.com/gofiber/fiber/v3"
@@ -18,8 +18,8 @@ import (
 // @Failure 503 {object} output.CommonOutput
 // @Router /nekomaid/app/latest [get]
 func LatestAppRelease(ctx fiber.Ctx) error {
-	release, err := nekomaidService.LatestAppRelease(ctx.Context())
-	if errors.Is(err, nekomaidService.ErrAppReleaseNotFound) {
+	release, err := apprelease.Latest(ctx.Context(), apprelease.Nekomaid)
+	if errors.Is(err, apprelease.ErrNotFound) {
 		return output.NotFound(err)
 	}
 	if err != nil {

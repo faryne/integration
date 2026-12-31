@@ -7,6 +7,7 @@ import {
 
 import { Account } from "./Account.tsx";
 import { ClearSignals } from "./ClearSignals.tsx";
+import { Version } from "./Version.tsx";
 
 const playerModes: {
   value: AppSettings["playerMode"];
@@ -69,7 +70,7 @@ export function Settings() {
         </div>
       </section>
       <ClearSignals />
-      <p className="note">版本 {__APP_VERSION__}</p>
+      <Version />
     </>
   );
 }

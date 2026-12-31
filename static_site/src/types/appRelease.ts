@@ -1,5 +1,5 @@
-/** Android 版的最新正式版本，見 model/entity/nekomaid/app_release.go */
-export interface NekomaidAppRelease {
+/** Android 版的一個正式版本，見 model/entity/apprelease/release.go */
+export interface AppRelease {
   version: string;
   /** 每行一項、以「- 」開頭的更新內容 */
   notes: string;

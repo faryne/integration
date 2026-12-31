@@ -14,11 +14,8 @@
 - `android/`：原生專案。App 圖示取自 `static_site/public/joyu-icon-256.png`。
 - `BrowserPlugin`：用 Custom Tabs 開瀏覽器。MissAV 的 `X-Frame-Options` 不允許嵌進網頁，Google 不允許在 WebView 裡登入，所以都交給瀏覽器。
 - 登入：打開網站的 `/app-login`，登入 Google 後把加密的 ID token 用 `fyi.joyu.app://login` 交回來，App 再用它登入 joyu-firebase，之後由 Firebase SDK 自動換新 token。格式見 `static_site/src/helpers/joyuAppLogin.ts`。
+- 檢查更新：`lib/update.ts` 在打開 App 時查一次（一天最多一次），有新版本就在首頁提示，設定頁也能下載。
 - `.env`：API、CDN 網址與 joyu-firebase 的網頁設定（本來就公開在網站上），沒有機密。
-
-## 還沒有的功能
-
-- 正式簽章與發佈。
 
 ## 開發
 
@@ -38,3 +35,26 @@ cd android && ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debu
 簽章每次編譯都不同，安裝新的測試版之前要先移除舊的（要重新登入；追蹤與片單在帳號裡，不會不見）。
 
 版本號只改 `package.json` 的 `version`。
+
+測試版和正式版共用登入後跳回來的網址，兩個都裝著時手機會問要用哪一個打開，請選剛剛按登入的那個。
+
+## 正式發佈
+
+正式版的 applicationId 是 `fyi.joyu.app`，不上 Google Play，APK 放在 GitHub Releases。
+App 的更新提示與網站的版本發布頁 `https://joyu.fyi/app` 都從 `GET /api/joyu/app/releases` 取得版本（後端快取 10 分鐘，程式在 `service/apprelease`，跟 nekomaid 共用）。
+
+第一次發佈前，在自己的電腦執行一次（需要 JDK 與登入過的 `gh`）：
+
+```sh
+scripts/create-signing-key.sh
+```
+
+金鑰存在 `~/joyu-android-signing`，同時寫進 repo secrets。**這個資料夾一定要另外備份**：遺失後無法再發佈更新，使用者只能移除重裝。
+印出來的 SHA-256 指紋要拿到 [Android Developer Console](https://developer.android.com/developer-verification/guides/android-developer-console) 登記套件名稱。
+
+每次發佈：
+
+1. 改 `package.json` 的 `version`（minor 與 patch 都不能超過 99），把 `RELEASE_NOTES.md` 換成這一版的更新內容，合併到 main。
+2. 在 main 上推 tag：`git tag joyu-android-v1.0.0 && git push origin joyu-android-v1.0.0`。
+
+workflow 會在模擬器測試通過後簽章並建立 Release。

@@ -1,9 +1,9 @@
-package nekomaid
+package apprelease
 
 import "time"
 
-// AppRelease Android 版的最新正式版本，給 App 檢查更新與網站下載頁使用
-type AppRelease struct {
+// Release Android 版的一個正式版本，給 App 檢查更新與網站下載頁使用
+type Release struct {
 	Version     string    `json:"version"`
 	Notes       string    `json:"notes"`
 	DownloadURL string    `json:"download_url"`

@@ -32,6 +32,10 @@ const JoyuAppLogin = lazyNamed(
   () => import("@/pages/joyu/AppLogin.tsx"),
   "JoyuAppLogin",
 );
+const JoyuAppReleases = lazyNamed(
+  () => import("@/pages/joyu/AppReleases.tsx"),
+  "JoyuAppReleases",
+);
 const JoyuMyVideos = lazyNamed(
   () => import("@/pages/joyu/MyVideos.tsx"),
   "JoyuMyVideos",
@@ -109,6 +113,7 @@ export const joyuRoutes = (
     <Route path={"/me/videos"} element={<JoyuMyVideos />} />
     <Route path={"/me/profile"} element={<JoyuMyProfile />} />
     <Route path={"/me/portfolio"} element={<JoyuMyPortfolio />} />
+    <Route path={"/app"} element={<JoyuAppReleases />} />
     {/* Android 版（apps/joyu/android）登入時打開的頁面，網站上沒有連結 */}
     <Route path={"/app-login"} element={<JoyuAppLogin />} />
     {/* 不能用 /mcp：nginx 會把 joyu.fyi/mcp 的請求全部轉給後端 */}

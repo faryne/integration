@@ -4,6 +4,7 @@ import { AgeGate } from "@app/components/AgeGate.tsx";
 import { LoginPrompt } from "@app/components/LoginPrompt.tsx";
 import { SnackHost } from "@app/components/SnackHost.tsx";
 import { TabBar } from "@app/components/TabBar.tsx";
+import { UpdatePrompt } from "@app/components/UpdatePrompt.tsx";
 import { SheetHost } from "@app/features/sheet/Sheet.tsx";
 import { useBackHandler } from "@app/lib/backButton.ts";
 import { goTab, type Tab, useTab } from "@app/lib/navigation.ts";
@@ -29,6 +30,7 @@ export function App() {
         <TabBar />
         <SheetHost />
         <LoginPrompt />
+        <UpdatePrompt />
       </AgeGate>
       <SnackHost />
     </div>

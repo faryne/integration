@@ -51,6 +51,11 @@ export const joyuSections: JoyuSection[] = [
   },
   // 從頁尾進
   {
+    title: "Android App",
+    href: "/app",
+    match: (p) => p === "/app",
+  },
+  {
     title: "MCP 工具",
     href: "/mcp-tools",
     match: (p) => p.startsWith("/mcp-tools"),

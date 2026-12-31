@@ -10,8 +10,11 @@ import (
 	"github.com/gofiber/fiber/v3"
 )
 
-// Joyu joyu.fyi 登入後的個人 API：帶 joyu-firebase 的 ID token（不用 session），回應一律 no-store
+// Joyu App 版本列表，以及 joyu.fyi 登入後的個人 API：帶 joyu-firebase 的 ID token（不用 session），回應一律 no-store
 func Joyu(app *fiber.App) {
+	// Android 版的版本列表（App 檢查更新、網站的版本發布頁），不用登入
+	app.Get("/joyu/app/releases", joyu.AppReleases)
+
 	g := app.Group("/joyu/me", httpcache.NoStoreByDefault(), joyuauth.New())
 	g.Get("/follows", joyu.Follows)
 	g.Put("/follows", joyu.Follow)

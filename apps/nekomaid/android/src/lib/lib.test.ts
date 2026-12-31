@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { releaseNoteItems } from "@/helpers/nekomaidAppRelease.ts";
+import { isNewerVersion, releaseNoteItems } from "@/helpers/appRelease.ts";
 import { parseNekomaidTargetUrl } from "@/helpers/nekomaidForbidden.ts";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
 import { formatCacheSize } from "@app/lib/imageCache.ts";
@@ -19,7 +19,6 @@ import {
   filtersToSearch,
   toSearchRequest,
 } from "@app/lib/searchFilters.ts";
-import { isNewerVersion } from "@app/lib/update.ts";
 
 const artwork = (id: string, width: number, height: number) =>
   ({
