@@ -46,15 +46,31 @@ export function useNekomaidSearch(input: NekomaidSearchRequest) {
   });
 }
 
+export type NekomaidListRequest = Omit<NekomaidSearchRequest, "cursor">;
+
+/** 列表的一頁；loaded_at 是抓到資料的時間（毫秒），用來判斷列表是不是舊的 */
+export type NekomaidListPage = NekomaidSearchResponse & { loaded_at: number };
+
+export const nekomaidListKey = (input: NekomaidListRequest) => [
+  "nekomaid",
+  "infinite-search",
+  input,
+];
+
+export async function fetchNekomaidListPage(
+  input: NekomaidListRequest,
+  cursor = "",
+): Promise<NekomaidListPage> {
+  const page = await fetchNekomaidSearch({ ...input, cursor });
+  return { ...page, loaded_at: Date.now() };
+}
+
 /** 往下滑自動載入用的搜尋（Android 版）；下一頁的 cursor 由後端給 */
-export function useNekomaidInfiniteSearch(
-  input: Omit<NekomaidSearchRequest, "cursor">,
-) {
+export function useNekomaidInfiniteSearch(input: NekomaidListRequest) {
   return useInfiniteQuery({
-    queryKey: ["nekomaid", "infinite-search", input],
+    queryKey: nekomaidListKey(input),
     initialPageParam: "",
-    queryFn: ({ pageParam }) =>
-      fetchNekomaidSearch({ ...input, cursor: pageParam }),
+    queryFn: ({ pageParam }) => fetchNekomaidListPage(input, pageParam),
     getNextPageParam: (lastPage) =>
       (lastPage.has_next && lastPage.next_cursor) || undefined,
   });
