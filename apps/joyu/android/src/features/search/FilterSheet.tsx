@@ -1,21 +1,16 @@
-import { useActressTopicIndex } from "@/apis/av/actress_topic.ts";
 import { useAVVideoFacets } from "@/apis/av/video_facets.ts";
 
 import { Pill } from "@app/components/Pill.tsx";
 import { useBackHandler } from "@app/lib/backButton.ts";
 import {
-  type ActressFilters,
   clearSearch,
-  actressRanges,
-  rangeText,
   type SearchState,
   updateSearch,
   type VideoFilterKey,
   videoSearchParams,
 } from "@app/lib/search.ts";
 
-import { CupField } from "./CupField.tsx";
-import { RangeField } from "./RangeField.tsx";
+import { ActressGroups } from "./ActressGroups.tsx";
 
 /** 每組最多列幾個常見的值 */
 const TAG_LIMIT = 16;
@@ -99,46 +94,6 @@ function VideoGroups({ search }: { search: SearchState }) {
 
 const top = (buckets: { value: string }[] = [], limit: number) =>
   buckets.slice(0, limit).map(({ value }) => value);
-
-function ActressGroups({ filters }: { filters: ActressFilters }) {
-  const topicGroups = useActressTopicIndex().data?.groups ?? [];
-  // 主題是另一份名單，跟其他條件只能擇一
-  const change = (patch: ActressFilters) =>
-    updateSearch({ actress: { ...filters, topic: undefined, ...patch } });
-  return (
-    <>
-      <CupField cups={filters.cups} onChange={(cups) => change({ cups })} />
-      {actressRanges.map(({ key, ...range }) => (
-        <RangeField
-          {...range}
-          key={key}
-          onChange={(value) => change({ [key]: value })}
-          text={rangeText(filters[key], range)}
-          value={filters[key]}
-        />
-      ))}
-      {topicGroups.map((group) => (
-        <Group key={group.key} label={`主題：${group.label}`}>
-          {group.topics.map(({ slug, label, file }) => {
-            const selected = filters.topic?.file === file;
-            return (
-              <Pill
-                key={slug}
-                label={label}
-                onClick={() =>
-                  updateSearch({
-                    actress: selected ? {} : { topic: { file, label } },
-                  })
-                }
-                selected={selected}
-              />
-            );
-          })}
-        </Group>
-      ))}
-    </>
-  );
-}
 
 function Group({
   label,
