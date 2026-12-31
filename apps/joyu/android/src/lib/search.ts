@@ -2,6 +2,7 @@ import type { ActressSearchRequest } from "@/apis/av/actress_search.ts";
 import type { VideoSearchRequest } from "@/apis/av/video_search.ts";
 import { joyuVideoCode } from "@/helpers/joyu.ts";
 
+import { cupsText } from "@app/lib/cups.ts";
 import { goTab } from "@app/lib/navigation.ts";
 import { createStore } from "@app/lib/store.ts";
 
@@ -71,12 +72,6 @@ export const hasVideoFilters = (filters: VideoFilters) =>
 export const hasActressFilters = (filters: ActressFilters) =>
   Object.values(filters).some((value) => value !== undefined);
 
-/** 篩選可以單獨選的罩杯；再大的人很少，合成一個選項 */
-export const cupOptions = [
-  ...[..."ABCDEFGHIJ"].map((cup) => ({ label: cup, cups: [cup] })),
-  { label: "K 以上", cups: [..."KLMNOPQRSTUVWXYZ"] },
-];
-
 const cm = { unit: "cm", from: " 以上", to: " 以下" };
 
 /** 可以自訂範圍的條件；min、max 是滑桿的兩端，拉到底就是不限 */
@@ -119,11 +114,8 @@ export function rangeText(
 
 /** 目前的女優條件，列在結果的人數後面 */
 export function actressFilterTexts({ cups = [], ...filters }: ActressFilters) {
-  const picked = cupOptions.filter((option) => cups.includes(option.cups[0]));
   return [
-    ...(picked.length > 0
-      ? [`${picked.map(({ label }) => label).join("、")} 罩杯`]
-      : []),
+    ...(cups.length > 0 ? [cupsText(cups)] : []),
     ...actressRanges
       .filter(({ key }) => filters[key])
       .map((range) => `${range.label} ${rangeText(filters[range.key], range)}`),

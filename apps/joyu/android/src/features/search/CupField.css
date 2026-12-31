@@ -1,0 +1,7 @@
+/* 跟選項同高、同圓角，自己佔一行 */
+.text-field.cup-input {
+  min-height: 44px;
+  border-radius: 22px;
+  font-size: 14px;
+  text-transform: uppercase;
+}

@@ -7,7 +7,6 @@ import {
   type ActressFilters,
   clearSearch,
   actressRanges,
-  cupOptions,
   rangeText,
   type SearchState,
   updateSearch,
@@ -15,6 +14,7 @@ import {
   videoSearchParams,
 } from "@app/lib/search.ts";
 
+import { CupField } from "./CupField.tsx";
 import { RangeField } from "./RangeField.tsx";
 
 /** 每組最多列幾個常見的值 */
@@ -102,30 +102,12 @@ const top = (buckets: { value: string }[] = [], limit: number) =>
 
 function ActressGroups({ filters }: { filters: ActressFilters }) {
   const topicGroups = useActressTopicIndex().data?.groups ?? [];
-  const { cups = [] } = filters;
   // 主題是另一份名單，跟其他條件只能擇一
   const change = (patch: ActressFilters) =>
     updateSearch({ actress: { ...filters, topic: undefined, ...patch } });
-  const toggleCups = (values: string[], selected: boolean) => {
-    const rest = cups.filter((cup) => !values.includes(cup));
-    const next = selected ? rest : [...rest, ...values];
-    change({ cups: next.length > 0 ? next : undefined });
-  };
   return (
     <>
-      <Group label="罩杯（可以選好幾個）">
-        {cupOptions.map(({ label, cups: values }) => {
-          const selected = cups.includes(values[0]);
-          return (
-            <Pill
-              key={label}
-              label={label}
-              onClick={() => toggleCups(values, selected)}
-              selected={selected}
-            />
-          );
-        })}
-      </Group>
+      <CupField cups={filters.cups} onChange={(cups) => change({ cups })} />
       {actressRanges.map(({ key, ...range }) => (
         <RangeField
           {...range}
