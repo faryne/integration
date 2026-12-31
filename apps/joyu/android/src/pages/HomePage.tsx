@@ -3,10 +3,14 @@ import "./HomePage.css";
 import { useAVActressSearch } from "@/apis/av/actress_search.ts";
 import { useActressTopicIndex } from "@/apis/av/actress_topic.ts";
 import { useJoyuNewActresses } from "@/apis/av/joyu.ts";
+import { feedKey } from "@/apis/av/joyu_me.ts";
 
 import { Icon } from "@app/components/Icon.tsx";
 import { Portrait } from "@app/components/Portrait.tsx";
+import { PullToRefresh } from "@app/components/PullToRefresh.tsx";
+import { useAccount } from "@app/lib/account.ts";
 import { goTab, openActress, openActressByName } from "@app/lib/navigation.ts";
+import { refreshQueries } from "@app/lib/refresh.ts";
 import { searchActressesByTopic, updateSearch } from "@app/lib/search.ts";
 
 import { HomeHero } from "./HomeHero.tsx";
@@ -21,8 +25,18 @@ const openSearch = (segment: "video" | "actress") => {
 };
 
 export function HomePage() {
+  const uid = useAccount()?.uid;
+  const refresh = () =>
+    refreshQueries(
+      { queryKey: ["app/videos"] },
+      { queryKey: feedKey(uid) },
+      { queryKey: ["av/home/new-actresses"] },
+      { queryKey: ["av-actress-topic-index"] },
+      // 壽星；這支的 key 把條件放在前面
+      { predicate: ({ queryKey }) => queryKey[1] === "av/actress" },
+    );
   return (
-    <div className="scroll home">
+    <PullToRefresh className="home" onRefresh={refresh}>
       <header className="home-head">
         <h1 className="logo">joyu</h1>
         <button
@@ -51,7 +65,7 @@ export function HomePage() {
       <NewActresses />
       <Birthdays />
       <Topics />
-    </div>
+    </PullToRefresh>
   );
 }
 

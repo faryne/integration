@@ -1,6 +1,7 @@
 import { LoadMore } from "@app/components/LoadMore.tsx";
 import { Shelf, Shelves } from "@app/features/shelf/Shelves.tsx";
 import { useInfiniteVideos, useVideos } from "@app/lib/queries.ts";
+import { refreshList, refreshQueries } from "@app/lib/refresh.ts";
 import { type SearchState, videoSearchParams } from "@app/lib/search.ts";
 
 import { ResultsPage } from "./ResultsPage.tsx";
@@ -11,8 +12,9 @@ export function VideoResults({ search }: { search: SearchState }) {
   // 換條件時整頁重來，捲動位置才會回到最上面
   const key = JSON.stringify(params);
   const query = useInfiniteVideos(params);
+  const soonParams = { ...params, release: "upcoming", sort: "soonest" } as const;
   const upcoming = useVideos(
-    { ...params, release: "upcoming", sort: "soonest" },
+    soonParams,
     // 用番號查時，後端不分有沒有配信都會回，不用再查一次
     Object.keys(params).length > 0 && !params.no,
   );
@@ -24,6 +26,18 @@ export function VideoResults({ search }: { search: SearchState }) {
     <ResultsPage
       empty={done && total === 0}
       key={key}
+      onRefresh={() =>
+        Promise.all([
+          refreshList({
+            queryKey: ["app/videos/infinite", params],
+            exact: true,
+          }),
+          refreshQueries({
+            queryKey: ["app/videos", soonParams],
+            exact: true,
+          }),
+        ])
+      }
       summary={
         done
           ? [

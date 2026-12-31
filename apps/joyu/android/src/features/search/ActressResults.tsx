@@ -6,6 +6,7 @@ import { useActressTopicFile } from "@/apis/av/actress_topic.ts";
 import { LoadMore } from "@app/components/LoadMore.tsx";
 import { ActressShelf } from "@app/features/actress/ActressShelf.tsx";
 import { actressKey } from "@app/lib/follows.ts";
+import { refreshList, refreshQueries } from "@app/lib/refresh.ts";
 import { actressSearchParams, type SearchState } from "@app/lib/search.ts";
 
 import { ResultsPage } from "./ResultsPage.tsx";
@@ -40,6 +41,9 @@ function SearchResults({ search }: { search: SearchState }) {
     <ResultsPage
       empty={query.isSuccess && actresses.length === 0}
       key={JSON.stringify(params)}
+      onRefresh={() =>
+        refreshList({ queryKey: ["app/actresses", params], exact: true })
+      }
       summary={
         total === undefined ? undefined : `${total.toLocaleString()} 位女優`
       }
@@ -69,6 +73,9 @@ function TopicResults({
   return (
     <ResultsPage
       empty={query.isSuccess && members.length === 0}
+      onRefresh={() =>
+        refreshQueries({ queryKey: ["av-actress-topic-file", file] })
+      }
       summary={
         query.isSuccess
           ? `${label}・${members.length.toLocaleString()} 位女優`

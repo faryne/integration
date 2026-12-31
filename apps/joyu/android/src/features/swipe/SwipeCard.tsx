@@ -31,7 +31,6 @@ function Card({ card, next }: { card: DeckCard; next?: Video }) {
   const { canSave, save } = useSaveMark();
   const play = () => void openMissav(video);
   const { offset, leaving, choose, drag } = useSwipe({
-    onTap: (left) => (left ? story.previous() : story.next()),
     onPlay: play,
     canChoose: (choice) => choice === "skip" || canSave("加入想看"),
     onChoose: (choice) => {
@@ -62,7 +61,7 @@ function Card({ card, next }: { card: DeckCard; next?: Video }) {
     : `translate(${x}px, ${y}px) rotate(${x / 18}deg)`;
 
   return (
-    <>
+    <div className="swipe-area" {...drag}>
       <div className="swipe-stage">
         {next && (
           <div aria-hidden="true" className="swipe-card swipe-next">
@@ -74,7 +73,15 @@ function Card({ card, next }: { card: DeckCard; next?: Video }) {
           className={`swipe-card ${offset ? "swiping" : ""}`}
           style={{ transform }}
         >
-          <div className="swipe-picture" {...drag}>
+          <div
+            className="swipe-picture"
+            // 點左邊三分之一看上一張劇照，其他地方看下一張
+            onClick={(e) => {
+              const { left, width } = e.currentTarget.getBoundingClientRect();
+              if (e.clientX - left < width / 3) story.previous();
+              else story.next();
+            }}
+          >
             {frame === 0 ? (
               <Cover alt={`${video.title} 封面`} video={video} />
             ) : (
@@ -134,6 +141,8 @@ function Card({ card, next }: { card: DeckCard; next?: Video }) {
               onContextMenu={(e) => e.preventDefault()}
               onLostPointerCapture={story.stopSkim}
               onPointerDown={(e) => {
+                // 按住是快轉，手指晃動不要把卡片滑走
+                e.stopPropagation();
                 e.currentTarget.setPointerCapture(e.pointerId);
                 story.startSkim();
               }}
@@ -187,7 +196,7 @@ function Card({ card, next }: { card: DeckCard; next?: Video }) {
           <Icon filled name="play" />
         </button>
       </div>
-    </>
+    </div>
   );
 }
 
