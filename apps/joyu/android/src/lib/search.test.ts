@@ -1,7 +1,9 @@
 import { expect, it } from "vitest";
 
 import {
+  actressFilterTexts,
   actressSearchParams,
+  type ActressFilters,
   type SearchState,
   videoSearchParams,
 } from "@app/lib/search.ts";
@@ -24,8 +26,23 @@ it("番號用番號查，其他當關鍵字", () => {
   expect(videoSearchParams(state({}))).toEqual({});
 });
 
-it("女優的身高與罩杯", () => {
-  expect(
-    actressSearchParams(state({ actress: { height: 2, cups: 1 } })),
-  ).toEqual({ height: [166, 0], cups: "D,E" });
+it("女優的條件", () => {
+  const actress = {
+    cups: ["D", "F"],
+    height: [166, 0],
+    w: [58, 58],
+    birth_years: [1995, 2000],
+  } satisfies ActressFilters;
+  expect(actressSearchParams(state({ actress }))).toEqual({
+    cups: "D,F",
+    height: [166, 0],
+    w: [58, 58],
+    birth_years: [1995, 2000],
+  });
+  expect(actressFilterTexts(actress)).toEqual([
+    "D、F 罩杯",
+    "身高 166 cm 以上",
+    "腰圍 58 cm",
+    "出生年份 1995–2000 年",
+  ]);
 });

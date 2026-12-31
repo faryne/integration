@@ -8,13 +8,15 @@ type ActressQuery struct {
 type ActressQueryRequest struct {
 	Cup string `query:"cup"`
 	// Cups 複選罩杯，逗號分隔（cups=A,B,D），符合任一個即可；可與 Cup 並用
-	Cups       string `query:"cups"`
-	B          []int  `query:"b"`
-	W          []int  `query:"w"`
-	H          []int  `query:"h"`
-	Height     []int  `query:"height"`
-	Name       string `query:"name"`
-	BirthYear  int    `query:"birth_year"`
+	Cups      string `query:"cups"`
+	B         []int  `query:"b"`
+	W         []int  `query:"w"`
+	H         []int  `query:"h"`
+	Height    []int  `query:"height"`
+	Name      string `query:"name"`
+	BirthYear int    `query:"birth_year"`
+	// BirthYears 出生年份區間 [最小, 最大]，0 代表該側不限；沒有年份資料的不算符合
+	BirthYears []int  `query:"birth_years"`
 	BirthMonth int    `query:"birth_month"`
 	BirthDay   int    `query:"birth_day"`
 	BloodType  string `query:"blood_type"`

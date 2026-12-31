@@ -6,13 +6,16 @@ import { useBackHandler } from "@app/lib/backButton.ts";
 import {
   type ActressFilters,
   clearSearch,
-  cupGroups,
-  heightRanges,
+  actressRanges,
+  cupOptions,
+  rangeText,
   type SearchState,
   updateSearch,
   type VideoFilterKey,
   videoSearchParams,
 } from "@app/lib/search.ts";
+
+import { RangeField } from "./RangeField.tsx";
 
 /** 每組最多列幾個常見的值 */
 const TAG_LIMIT = 16;
@@ -99,37 +102,39 @@ const top = (buckets: { value: string }[] = [], limit: number) =>
 
 function ActressGroups({ filters }: { filters: ActressFilters }) {
   const topicGroups = useActressTopicIndex().data?.groups ?? [];
-  // 主題是另一份名單，跟身高、罩杯只能擇一
-  const pick = (key: "height" | "cups", index: number) =>
-    updateSearch({
-      actress: {
-        ...filters,
-        topic: undefined,
-        [key]: filters[key] === index ? undefined : index,
-      },
-    });
+  const { cups = [] } = filters;
+  // 主題是另一份名單，跟其他條件只能擇一
+  const change = (patch: ActressFilters) =>
+    updateSearch({ actress: { ...filters, topic: undefined, ...patch } });
+  const toggleCups = (values: string[], selected: boolean) => {
+    const rest = cups.filter((cup) => !values.includes(cup));
+    const next = selected ? rest : [...rest, ...values];
+    change({ cups: next.length > 0 ? next : undefined });
+  };
   return (
     <>
-      <Group label="身高">
-        {heightRanges.map(({ label }, i) => (
-          <Pill
-            key={label}
-            label={label}
-            onClick={() => pick("height", i)}
-            selected={filters.height === i}
-          />
-        ))}
+      <Group label="罩杯（可以選好幾個）">
+        {cupOptions.map(({ label, cups: values }) => {
+          const selected = cups.includes(values[0]);
+          return (
+            <Pill
+              key={label}
+              label={label}
+              onClick={() => toggleCups(values, selected)}
+              selected={selected}
+            />
+          );
+        })}
       </Group>
-      <Group label="罩杯">
-        {cupGroups.map(({ label }, i) => (
-          <Pill
-            key={label}
-            label={label}
-            onClick={() => pick("cups", i)}
-            selected={filters.cups === i}
-          />
-        ))}
-      </Group>
+      {actressRanges.map(({ key, ...range }) => (
+        <RangeField
+          {...range}
+          key={key}
+          onChange={(value) => change({ [key]: value })}
+          text={rangeText(filters[key], range)}
+          value={filters[key]}
+        />
+      ))}
       {topicGroups.map((group) => (
         <Group key={group.key} label={`主題：${group.label}`}>
           {group.topics.map(({ slug, label, file }) => {

@@ -20,8 +20,12 @@ export function SearchPage() {
   const search = useSearch();
   const { segment, keyword } = search;
   const [filtering, setFiltering] = useState(false);
-  // 打字停下來才查
-  const settled = { ...search, keyword: useDebouncedValue(keyword, 400) };
+  // 打字、拉滑桿停下來才查
+  const settled = {
+    ...search,
+    keyword: useDebouncedValue(keyword, 400),
+    actress: useDebouncedValue(search.actress, 300),
+  };
   const filtered =
     segment === "video"
       ? hasVideoFilters(search.video)
@@ -81,7 +85,11 @@ export function SearchPage() {
         <ActressResults search={settled} />
       )}
       {filtering && (
-        <FilterSheet onClose={() => setFiltering(false)} search={settled} />
+        <FilterSheet
+          onClose={() => setFiltering(false)}
+          // 滑桿要馬上跟著手指動，不能等
+          search={{ ...settled, actress: search.actress }}
+        />
       )}
     </>
   );

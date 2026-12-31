@@ -7,7 +7,11 @@ import { LoadMore } from "@app/components/LoadMore.tsx";
 import { ActressShelf } from "@app/features/actress/ActressShelf.tsx";
 import { actressKey } from "@app/lib/follows.ts";
 import { refreshList, refreshQueries } from "@app/lib/refresh.ts";
-import { actressSearchParams, type SearchState } from "@app/lib/search.ts";
+import {
+  actressFilterTexts,
+  actressSearchParams,
+  type SearchState,
+} from "@app/lib/search.ts";
 
 import { ResultsPage } from "./ResultsPage.tsx";
 
@@ -45,7 +49,12 @@ function SearchResults({ search }: { search: SearchState }) {
         refreshList({ queryKey: ["app/actresses", params], exact: true })
       }
       summary={
-        total === undefined ? undefined : `${total.toLocaleString()} 位女優`
+        total === undefined
+          ? undefined
+          : [
+              `${total.toLocaleString()} 位女優`,
+              ...actressFilterTexts(search.actress),
+            ].join("・")
       }
     >
       {actresses.map((actress) => (

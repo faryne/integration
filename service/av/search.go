@@ -191,6 +191,10 @@ func buildActressSearchQuery(input av.ActressQueryRequest, domains []string) map
 		}
 		q["sort"] = []map[string]any{{"birth_day": map[string]any{"order": "asc"}}, {"birth_year": map[string]any{"order": "desc"}}}
 	}
+	// 出生年份區間不改排序：預設就是年份由新到舊
+	if cond := actressSizeQuery("birth_year", input.BirthYears); cond != nil {
+		search.SetQuery(cond, true, q)
+	}
 	if cups := actressCups(input); len(cups) > 0 {
 		search.SetQuery(actressCupQuery(cups), true, q)
 		q["sort"] = map[string]any{"cup.keyword": map[string]any{"order": "desc", "unmapped_type": "keyword"}}
@@ -239,7 +243,7 @@ func actressCupQuery(cups []string) map[string]any {
 	return map[string]any{"bool": map[string]any{"should": should, "minimum_should_match": 1}}
 }
 
-// actressSizeQuery 三圍／身高的條件：[N] 是剛好 N，[min, max] 是區間。
+// actressSizeQuery 三圍／身高／出生年份的條件：[N] 是剛好 N，[min, max] 是區間。
 // 沒資料的女優存成 0（約 45%），有條件時一律排除，不然「胸圍 70 以下」會把沒資料的全部列出來；
 // 上限含本身（「70 以下」包含 70），上限 0 代表不限（「80 以上」前端送的是 [80, 0]）
 func actressSizeQuery(field string, values []int) map[string]any {

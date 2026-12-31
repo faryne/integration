@@ -23,3 +23,15 @@ func TestBuildActressSearchQueryBirthMonthOnly(t *testing.T) {
 		t.Fatalf("year+month query should not filter birth_day: %s", body)
 	}
 }
+
+// 出生年份區間：0 是不限，排序維持預設的由新到舊
+func TestBuildActressSearchQueryBirthYears(t *testing.T) {
+	body, _ := json.Marshal(buildActressSearchQuery(avEntity.ActressQueryRequest{BirthYears: []int{1995, 2000}}, nil))
+	if s := string(body); !strings.Contains(s, `{"range":{"birth_year":{"gte":1995,"lte":2000}}}`) || !strings.Contains(s, `{"birth_year":{"order":"desc"}}`) {
+		t.Fatalf("unexpected query: %s", s)
+	}
+	body, _ = json.Marshal(buildActressSearchQuery(avEntity.ActressQueryRequest{BirthYears: []int{2000, 0}}, nil))
+	if s := string(body); !strings.Contains(s, `{"range":{"birth_year":{"gte":2000}}}`) {
+		t.Fatalf("unexpected query: %s", s)
+	}
+}
