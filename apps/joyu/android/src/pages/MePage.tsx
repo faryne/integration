@@ -1,8 +1,8 @@
 import "./MePage.css";
 
 import { Tabs } from "@app/components/Tabs.tsx";
+import { ShelfList } from "@app/features/lists/ShelfList.tsx";
 import { FollowList } from "@app/features/me/FollowList.tsx";
-import { MarkList } from "@app/features/me/MarkList.tsx";
 import { Settings } from "@app/features/me/Settings.tsx";
 import { setMeTab, useMeTab } from "@app/lib/navigation.ts";
 
@@ -23,7 +23,7 @@ export function MePage() {
         />
       </header>
       <div className="scroll me-body">
-        {tab === "marks" && <MarkList />}
+        {tab === "marks" && <ShelfList />}
         {tab === "follows" && <FollowList />}
         {tab === "settings" && <Settings />}
       </div>

@@ -1,4 +1,5 @@
 import {
+  type FollowKind,
   type JoyuFollow,
   type JoyuFollowItem,
   useJoyuFeed,
@@ -18,6 +19,17 @@ export type ActressSummary = Pick<
 > &
   Partial<Actress>;
 
+/** 追蹤類型的名稱，跟網站一致 */
+export const followKindLabels: Record<FollowKind, string> = {
+  actress: "女優",
+  maker: "發售商",
+  label: "品牌",
+  series: "系列",
+  director: "監督",
+  tag: "標籤",
+  search: "搜尋條件",
+};
+
 /** 追蹤頁往前看幾天的新片（後端只收 7、14、30） */
 export const FEED_DAYS = 30;
 
@@ -36,7 +48,7 @@ export function useFollow({ kind, value }: JoyuFollow) {
     following,
     locked: account === null,
     toggle: () => {
-      if (canEdit(account, follows, "追蹤女優"))
+      if (canEdit(account, follows, `追蹤${followKindLabels[kind]}`))
         mutate({
           uid: account.uid,
           follow: { kind, value },

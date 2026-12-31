@@ -1,3 +1,4 @@
+import { Bookmark } from "@app/components/Bookmark.tsx";
 import { Icon } from "@app/components/Icon.tsx";
 import { Lock } from "@app/components/Lock.tsx";
 import { Pill } from "@app/components/Pill.tsx";
@@ -9,12 +10,14 @@ export function MarkButtons({ no }: { no: string }) {
   return (
     <>
       <Pill
+        icon={<Bookmark mark="want" />}
         label="想看"
         locked={locked}
         onClick={() => toggle("want")}
         selected={mark?.status === "want"}
       />
       <Pill
+        icon={<Bookmark mark="watched" />}
         label="看過"
         locked={locked}
         onClick={() => toggle("watched")}

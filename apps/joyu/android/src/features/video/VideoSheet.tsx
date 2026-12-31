@@ -1,7 +1,7 @@
 import "./VideoSheet.css";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useJoyuActressesByNames } from "@/apis/av/joyu.ts";
 import { fetchAVVideoSearch } from "@/apis/av/video_search.ts";
@@ -11,6 +11,7 @@ import type { Video } from "@/types/av.ts";
 
 import { Icon } from "@app/components/Icon.tsx";
 import { Portrait } from "@app/components/Portrait.tsx";
+import { AddToList } from "@app/features/lists/AddToList.tsx";
 import { Shelf } from "@app/features/shelf/Shelves.tsx";
 import { openMissav } from "@app/lib/missav.ts";
 import { openActress, openActressByName } from "@app/lib/navigation.ts";
@@ -21,6 +22,7 @@ import { displayNo, makerNo, shortDate } from "@app/lib/video.ts";
 import { DiscBox } from "./DiscBox.tsx";
 import { StillGrid } from "./StillGrid.tsx";
 import { StillViewer } from "./StillViewer.tsx";
+import { usePlayDisc } from "./usePlayDisc.ts";
 import { MarkButtons, Rating } from "./VideoMarks.tsx";
 import { VideoMeta } from "./VideoMeta.tsx";
 
@@ -39,23 +41,34 @@ export function VideoSheet({
   const video = synced ?? initial;
   const [still, setStill] = useState<number>();
   const stills = video.images ?? [];
+  const box = useRef<HTMLDivElement>(null);
+  const disc = usePlayDisc({
+    box,
+    full,
+    setFull,
+    onPlay: () => void openMissav(video),
+  });
 
   return (
     <div className="video-sheet">
-      <DiscBox
-        full={full}
-        onOpenBooklet={() => setStill(0)}
-        onPlay={() => void openMissav(video)}
-        setFull={setFull}
-        video={video}
-      />
+      <div ref={box}>
+        <DiscBox
+          full={full}
+          onOpenBooklet={() => setStill(0)}
+          onPlay={disc.play}
+          playStep={disc.step}
+          setFull={setFull}
+          video={video}
+        />
+      </div>
       <h1 className={`video-title ${full ? "" : "ellipsis"}`}>{video.title}</h1>
       <Cast video={video} />
       <div className="video-actions">
-        <MainAction onSynced={setSynced} video={video} />
+        <MainAction onPlay={disc.play} onSynced={setSynced} video={video} />
         <MarkButtons no={video.no} />
       </div>
       <Rating no={video.no} />
+      <AddToList no={video.no} />
       {!makerNo(video) && !isUpcoming(video) && (
         <p className="note">這部片還沒有官方番號，找不到播放連結。</p>
       )}
@@ -108,9 +121,11 @@ function Cast({ video }: { video: Video }) {
 /** 播放；還沒配信顯示日期，沒有番號的先同步資料 */
 function MainAction({
   video,
+  onPlay,
   onSynced,
 }: {
   video: Video;
+  onPlay: () => void;
   onSynced: (video: Video) => void;
 }) {
   const queryClient = useQueryClient();
@@ -121,11 +136,7 @@ function MainAction({
     );
   if (makerNo(video))
     return (
-      <button
-        className="btn btn-fill"
-        onClick={() => void openMissav(video)}
-        type="button"
-      >
+      <button className="btn btn-fill" onClick={onPlay} type="button">
         <Icon filled name="play" />在 MissAV 播放
       </button>
     );

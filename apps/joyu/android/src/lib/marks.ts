@@ -1,10 +1,7 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import {
-  fetchMarkedVideos,
   type JoyuVideoMark,
-  markedVideosKey,
   type MarkStatus,
   useJoyuMarks,
   useSetMark,
@@ -31,7 +28,6 @@ export function useMarks() {
   return {
     query,
     locked: account === null,
-    marks: query.data ?? [],
     get: (no: string) => byNo.get(markNo(no)),
   };
 }
@@ -77,16 +73,3 @@ export const rated = (mark: Mark | undefined, rating: number): Mark => ({
   status: "watched",
   rating: mark?.rating === rating ? 0 : rating,
 });
-
-/** 片單裡的影片，新加入的在前；active 是片單正在畫面上，藏起來時不用跟著重抓 */
-export function useMarkedList(status: MarkKind, active: boolean) {
-  const uid = useAccount()?.uid;
-  return useInfiniteQuery({
-    queryKey: [...markedVideosKey(uid), "app", status],
-    queryFn: ({ pageParam }) => fetchMarkedVideos({ status, page: pageParam }),
-    initialPageParam: 1,
-    getNextPageParam: (last) =>
-      last.current_page < last.last_page ? last.current_page + 1 : undefined,
-    enabled: Boolean(uid) && active,
-  });
-}

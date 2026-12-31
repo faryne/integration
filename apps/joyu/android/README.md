@@ -4,9 +4,10 @@
 結構跟 `apps/nekomaid/android` 相同，只做 Android。
 
 - `src/`：手機介面（`@app/`）。API hook、型別、helper 直接 import `static_site/src`（`@/`），不複製。
-  - `features/shelf/`：DVD 片架；`features/video/`：立體外盒與作品資料；`features/sheet/`：半開／全開的抽屜；`features/swipe/`：找配菜的卡片手勢。
+  - `features/shelf/`：DVD 片架；`features/video/`：立體外盒與作品資料；`features/sheet/`：半開／全開的抽屜；`features/swipe/`：找配菜的卡片手勢；`features/lists/`：片單分頁、整理、放進片單。
+  - `features/shelf/DisplayRack.tsx` 是展示架（前三部露出封面，其餘按了才展開書背），只管畫面，影片與分批載入由呼叫端給，其他頁面要用時直接放。
   - `lib/`：設定（存在手機的 localStorage）、帳號、導覽與查詢。
-- 追蹤與片單：存在帳號裡，跟網站共用 `/joyu/me/*`，登入後才能用。沒登入時按鈕是灰的，按下去由 `lib/loginGate.ts` 提示，再帶到設定的登入按鈕。
+- 追蹤（女優、發售商、品牌、系列、監督、標籤）與片單：存在帳號裡，跟網站共用 `/joyu/me/*`，登入後才能用。片單有想看、看過（擇一）和自己建的（可以同時放好幾個），順序與前三部由後端決定，一次載入 24 部。沒登入時按鈕是灰的，按下去由 `lib/loginGate.ts` 提示，再帶到設定的登入按鈕。
 - 找配菜：登入後由後端 `/joyu/me/deck` 照口味發牌並附理由（規則在 `service/av/joyu_deck*.go`、`joyu_taste.go`）；沒登入或失敗時從近半年的片隨機挑。發牌與文案在 `static_site/src/helpers/joyuDeck.ts`，網站之後可以共用。
 - 行為紀錄：`lib/signals.ts` 記下跳過、點開、播放，攢 10 筆、換一輪、離開找配菜或退到背景時整批送到 `/joyu/me/signals`；沒登入不記。暫存與送出的規則在 `static_site/src/helpers/joyuSignalQueue.ts`，網站之後可以共用。
 - `android/`：原生專案。App 圖示取自 `static_site/public/joyu-icon-256.png`。

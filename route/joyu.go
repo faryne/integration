@@ -24,6 +24,16 @@ func Joyu(app *fiber.App) {
 	g.Get("/marks/videos", joyu.MarkedVideos)
 	g.Put("/marks/:no", joyu.SetMark)
 	g.Delete("/marks/:no", joyu.RemoveMark)
+	// 片單頁：想看、看過加上自己建的片單
+	g.Get("/lists", joyu.Shelves)
+	g.Post("/lists", joyu.CreateList)
+	g.Put("/lists/:id", joyu.RenameList)
+	g.Delete("/lists/:id", joyu.DeleteList)
+	g.Get("/lists/:id/videos", joyu.ShelfVideos)
+	g.Put("/lists/:id/videos/:no", joyu.AddListVideo)
+	g.Delete("/lists/:id/videos/:no", joyu.RemoveListVideo)
+	g.Put("/lists/:id/videos/:no/pin", joyu.PinListVideo)
+	g.Get("/videos/:no/lists", joyu.ListsOfVideo)
 	// 行為紀錄（跳過、點開、播放）：給找配菜的口味推薦用
 	g.Post("/signals", joyu.AddSignals)
 	g.Delete("/signals/:no/skip", joyu.RemoveSkip)

@@ -62,9 +62,10 @@ function VideoGroups({ search }: { search: SearchState }) {
   const groups: [string, VideoFilterKey, string[]][] = [
     ["標籤", "tag", top(facets?.tags, TAG_LIMIT)],
     ["發售商", "maker", top(facets?.makers, MAKER_LIMIT)],
-    // 系列與導演從作品資料點進來，這裡只用來取消
+    // 品牌、系列與監督從作品資料點進來，這裡只用來取消
+    ["品牌", "label", []],
     ["系列", "series", []],
-    ["導演", "director", []],
+    ["監督", "director", []],
   ];
   return groups.map(([label, key, common]) => {
     const selected = search.video[key];

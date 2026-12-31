@@ -79,14 +79,11 @@
   line-height: 1;
 }
 
-/* 想看的片夾一條書籤 */
-.disc-ribbon {
+/* 想看、看過的片夾一條書籤 */
+.disc > .bookmark {
   position: absolute;
-  left: 6px;
-  top: 10px;
-  width: 9px;
-  height: 26px;
-  background: var(--rib);
+  left: 4px;
+  top: 6px;
 }
 
 .disc-front {

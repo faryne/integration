@@ -40,11 +40,9 @@ export interface MarkedVideosParams {
 // 片單相關的 query key 都以 "joyu/marks" 開頭：登出、刪帳號時一次清掉
 export const MARKS_KEY_PREFIX = "joyu/marks";
 const marksKey = (uid?: string) => [MARKS_KEY_PREFIX, uid];
-export const markedVideosKey = (uid?: string) => [
-  MARKS_KEY_PREFIX,
-  "videos",
-  uid,
-];
+const markedVideosKey = (uid?: string) => [MARKS_KEY_PREFIX, "videos", uid];
+/** 片單頁與自己建的片單（joyu_lists.ts）；想看、看過也列在裡面，所以改標記時要一起重抓 */
+export const listsKey = (uid?: string) => [MARKS_KEY_PREFIX, "lists", uid];
 /** 存片單的 mutation key：要等片單存好再做下一件事時用 */
 export const MARKS_SAVE_KEY = ["joyu/set-mark"];
 const summaryKey = (no: string) => ["av/video/marks-summary", no];
@@ -77,7 +75,7 @@ export function useMarkSummary(no: string) {
   });
 }
 
-export const fetchMarkedVideos = (params: MarkedVideosParams) =>
+const fetchMarkedVideos = (params: MarkedVideosParams) =>
   joyuApi<Pagination<MarkedVideo[]>>("GET", "/marks/videos", { params });
 
 /** 我的片單頁 */
@@ -137,6 +135,7 @@ export function useSetMark() {
       if (qc.isMutating({ mutationKey: MARKS_SAVE_KEY }) > 1) return;
       void qc.invalidateQueries({ queryKey: marksKey(uid) });
       void qc.invalidateQueries({ queryKey: markedVideosKey(uid) });
+      void qc.invalidateQueries({ queryKey: listsKey(uid) });
     },
   });
 }

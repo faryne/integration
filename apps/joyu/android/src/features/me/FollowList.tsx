@@ -1,4 +1,4 @@
-import type { FollowKind, JoyuFollowItem } from "@/apis/av/joyu_me.ts";
+import type { JoyuFollowItem } from "@/apis/av/joyu_me.ts";
 
 import { Icon } from "@app/components/Icon.tsx";
 import { LoadMore } from "@app/components/LoadMore.tsx";
@@ -6,21 +6,16 @@ import { LoginEmpty } from "@app/components/LoginPrompt.tsx";
 import { Portrait } from "@app/components/Portrait.tsx";
 import { Rack } from "@app/features/shelf/Rack.tsx";
 import { useAccount } from "@app/lib/account.ts";
-import { followVideos, useFollow, useFollowFeed } from "@app/lib/follows.ts";
+import {
+  followKindLabels,
+  followVideos,
+  useFollow,
+  useFollowFeed,
+} from "@app/lib/follows.ts";
 import { goTab, openActress, openActressByName } from "@app/lib/navigation.ts";
 import { useVideos } from "@app/lib/queries.ts";
 import { updateSearch } from "@app/lib/search.ts";
 import { useInView } from "@app/lib/useInView.ts";
-
-/** 在網站上也能追蹤女優以外的東西 */
-const kindLabels: Record<Exclude<FollowKind, "actress">, string> = {
-  maker: "發售商",
-  label: "品牌",
-  series: "系列",
-  director: "監督",
-  tag: "標籤",
-  search: "搜尋條件",
-};
 
 /** 帳號裡的每筆追蹤一排最新作品，最近有新片的在前 */
 export function FollowList() {
@@ -29,8 +24,8 @@ export function FollowList() {
   if (account === null)
     return (
       <LoginEmpty
-        note="追蹤的女優和她們的新片會排在這裡。"
-        title="登入後才能追蹤女優"
+        note="追蹤的女優、系列、標籤和新片會排在這裡。"
+        title="登入後才能使用追蹤"
       />
     );
   if (!feed.data)
@@ -43,7 +38,7 @@ export function FollowList() {
   if (follows.length === 0)
     return (
       <div className="empty">
-        <p>還沒有追蹤任何女優</p>
+        <p>還沒有追蹤任何女優或條件</p>
         <button
           className="btn btn-line"
           onClick={() => {
@@ -115,7 +110,7 @@ function FollowHead({
     <div className="follow-head">
       <b className="ellipsis">{label || "找不到這位女優"}</b>
       <span className="mute">
-        {[kind !== "actress" && kindLabels[kind], note]
+        {[kind !== "actress" && followKindLabels[kind], note]
           .filter(Boolean)
           .join("・")}
       </span>

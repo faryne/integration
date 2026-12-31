@@ -1,0 +1,83 @@
+.list-picker {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--scrim) 55%, transparent);
+}
+
+.list-picker > button {
+  flex: 1;
+  min-height: 80px;
+}
+
+.list-picker > div {
+  min-height: 0;
+  padding: 20px 16px calc(24px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px 20px 0 0;
+  background: var(--bg);
+  animation: sheet-in 220ms ease-out;
+}
+
+.list-picker h2 {
+  margin-bottom: 6px;
+  font-size: 21px;
+}
+
+/* 片單多時只捲這一段，名稱欄與按鈕一直看得到 */
+.list-options {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.list-options > button {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.list-options .ellipsis {
+  flex: 1;
+}
+
+.list-options .mute {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.list-check {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--mute);
+  border-radius: 8px;
+  color: transparent;
+}
+
+[aria-checked="true"] > .list-check {
+  border-color: var(--pri);
+  background: var(--pri);
+  color: var(--on-pri);
+}
+
+.list-picker form {
+  flex: none;
+  margin: 18px 0 14px;
+  display: flex;
+  gap: 8px;
+}
+
+.list-picker .btn {
+  flex: none;
+}

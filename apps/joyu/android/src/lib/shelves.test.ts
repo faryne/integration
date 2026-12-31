@@ -3,12 +3,18 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Video } from "@/types/av.ts";
 
 import {
+  rackOffset,
+  spineWidth,
+  wrapSpines,
+} from "@app/features/shelf/spine.ts";
+import {
   buildCalendar,
   countByDate,
   longDate,
   nextDate,
   uniqueVideos,
 } from "@app/lib/calendar.ts";
+import { restItems, videoOf } from "@app/lib/lists.ts";
 import { groupShelves, shelfRows } from "@app/lib/shelves.ts";
 
 const video = (no: string, vod_date: string) => ({ no, vod_date }) as Video;
@@ -67,4 +73,26 @@ it("共演的片只算一次", () => {
     { date: "2027-01-07", count: 1 },
     { date: "2027-01-08", count: 1 },
   ]);
+});
+
+it("書背照寬度分排，抽出來之前每排都放得下", () => {
+  const videos = Array.from({ length: 30 }, (_, i) => ({
+    ...video(`a${i}`, ""),
+    duration: 60 + i * 12,
+  }));
+  const rows = wrapSpines(videos, 358);
+  expect(rows.flat()).toEqual(videos);
+  for (const row of rows)
+    expect(
+      row.reduce((sum, item) => sum + spineWidth(item) + 2, 0),
+    ).toBeLessThanOrEqual(358);
+  expect(wrapSpines([], 358)).toEqual([]);
+  expect(rackOffset([22, 30], -1, 358)).toBe(0);
+});
+
+it("展開的影片不跟前三部重複，找不到資料的仍有番號", () => {
+  const item = (no: string) => ({ no, pinned: false, video: null });
+  const rest = restItems([item("a")], [[item("a"), item("b")], [item("b")]]);
+  expect(rest.map(({ no }) => no)).toEqual(["b"]);
+  expect(videoOf(rest[0]).title).toBe("B（找不到資料）");
 });

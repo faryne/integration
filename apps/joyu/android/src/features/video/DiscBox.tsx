@@ -1,7 +1,5 @@
 import "./DiscBox.css";
 
-import { useState } from "react";
-
 import { isUpcoming } from "@/helpers/upcoming.ts";
 import type { Video } from "@/types/av.ts";
 
@@ -21,46 +19,37 @@ import {
 import { faces } from "./boxAngle.ts";
 import { useBoxTurn } from "./useBoxTurn.ts";
 import { useJacket } from "./useJacket.ts";
-
-const SPIN_MS = 650;
+import type { PlayStep } from "./usePlayDisc.ts";
 
 /**
- * 立體的 DVD 外盒：左右拖曳看書背與封底；抽屜拉到全開時盒蓋掀開，露出光碟（播放）與小冊（劇照）。
+ * 立體的 DVD 外盒：左右拖曳看書背與封底；抽屜拉到全開時盒蓋掀開，露出光碟（播放）與劇照。
  * 還沒配信的包著膠膜，打不開
  */
 export function DiscBox({
   video,
   full,
   setFull,
+  playStep,
   onPlay,
   onOpenBooklet,
 }: {
   video: Video;
   full: boolean;
   setFull: (full: boolean) => void;
+  /** 播放前的動畫演到哪裡，見 usePlayDisc.ts */
+  playStep: PlayStep;
   onPlay: () => void;
   onOpenBooklet: () => void;
 }) {
   const sealed = isUpcoming(video);
   const opened = full && !sealed;
   const { box, style, face, turnTo, drag } = useBoxTurn(!opened);
-  const [spinning, setSpinning] = useState(false);
   const stills = video.images ?? [];
-
-  // 光碟先轉起來再播放
-  const playDisc = () => {
-    if (spinning) return;
-    setSpinning(true);
-    setTimeout(() => {
-      setSpinning(false);
-      onPlay();
-    }, SPIN_MS);
-  };
 
   return (
     <div>
       <div
-        className={`box-stage ${sealed ? "box-sealed" : ""} ${opened ? "box-opened" : ""}`}
+        className={`box-stage ${sealed ? "box-sealed" : ""} ${opened ? "box-opened" : ""} ${playStep === "opening" ? "box-unboxing" : ""}`}
         ref={box}
         style={style}
         {...drag}
@@ -83,11 +72,11 @@ export function DiscBox({
                     aria-label="按光碟播放"
                     className="box-disc"
                     disabled={!opened}
-                    onClick={playDisc}
+                    onClick={onPlay}
                     type="button"
                   >
                     <span
-                      className={`box-disc-face follow-open ${spinning ? "spinning" : ""}`}
+                      className={`box-disc-face follow-open ${playStep === "spinning" ? "spinning" : ""}`}
                     >
                       <span>
                         <Cover video={video} />
@@ -137,7 +126,7 @@ export function DiscBox({
                   </span>
                   <b>
                     {stills.length > 0
-                      ? `小冊 ${stills.length} 張`
+                      ? `劇照 ${stills.length} 張`
                       : "沒有劇照"}
                   </b>
                 </button>
