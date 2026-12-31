@@ -9,6 +9,7 @@ import { useAccount } from "@app/lib/account.ts";
 import { useMarks } from "@app/lib/marks.ts";
 import { goTab, setMeTab } from "@app/lib/navigation.ts";
 import {
+  claimDeck,
   dealDeck,
   fetchRound,
   nextRound,
@@ -28,7 +29,7 @@ export function SwipePage() {
   const { round, queue, learning } = useDeck();
   const query = useQuery({
     queryKey: ["app/swipe", round],
-    queryFn: () => fetchRound(Boolean(account)),
+    queryFn: () => fetchRound(account?.uid),
     // 等登入狀態讀出來，才知道要不要照口味發
     enabled: account !== undefined,
     staleTime: Infinity,
@@ -37,6 +38,8 @@ export function SwipePage() {
   const { query: marks, locked, get } = useMarks();
   const ready = locked || marks.isFetched;
   useEffect(() => {
+    // 換人就重來；這時手上的牌還是前一個人的，不能發
+    if (account === undefined || claimDeck(account?.uid)) return;
     if (query.data && ready && !queue)
       dealDeck(query.data, (no) => get(no) !== undefined);
   });

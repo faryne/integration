@@ -5,7 +5,12 @@ import type { Video } from "@/types/av.ts";
 
 import { followVideos } from "@app/lib/follows.ts";
 import { rated, toggled } from "@app/lib/marks.ts";
-import { dealDeck, swipeCard, undoSwipe } from "@app/lib/swipeDeck.ts";
+import {
+  claimDeck,
+  dealDeck,
+  swipeCard,
+  undoSwipe,
+} from "@app/lib/swipeDeck.ts";
 
 const video = (no: string) =>
   ({ no, maker_no: no, thumb: "x", title: no, actresses: ["x"] }) as Video;
@@ -53,4 +58,19 @@ it("追蹤的網址參數轉回影片條件", () => {
     tag: ["a", "b"],
     keyword: "x",
   });
+});
+
+it("登入後接著滑同一輪，換人就重來、不能復原前一個人的", () => {
+  claimDeck(undefined);
+  dealDeck(dealt("a", "b"), () => false);
+  swipeCard("skip");
+  expect(claimDeck("A")).toBe(false);
+  expect(undoSwipe()?.video.no).toBe("a");
+  swipeCard("want");
+  expect(claimDeck("B")).toBe(true);
+  expect(undoSwipe()).toBeUndefined();
+  dealDeck(dealt("c"), () => false);
+  swipeCard("want");
+  expect(claimDeck(undefined)).toBe(true);
+  expect(undoSwipe()).toBeUndefined();
 });

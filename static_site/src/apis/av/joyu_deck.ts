@@ -14,4 +14,5 @@ export interface DeckCard {
   reason: DeckReason;
 }
 
-export const fetchDeck = () => joyuApi<DeckCard[]>("GET", "/deck");
+export const fetchDeck = (uid: string) =>
+  joyuApi<DeckCard[]>("GET", "/deck", { uid });

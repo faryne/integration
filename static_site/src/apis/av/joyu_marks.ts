@@ -56,7 +56,7 @@ const freshNos = new Set<string>();
 export function useJoyuMarks(uid?: string) {
   return useQuery({
     queryKey: marksKey(uid),
-    queryFn: () => joyuApi<JoyuVideoMark[]>("GET", "/marks"),
+    queryFn: () => joyuApi<JoyuVideoMark[]>("GET", "/marks", { uid }),
     enabled: !!uid,
     staleTime: 5 * 60 * 1000,
   });
@@ -103,6 +103,7 @@ export function useSetMark() {
     // 依序送出：連按或馬上復原時，後按的才會是最後結果
     scope: { id: "joyu-set-mark" },
     mutationFn: ({
+      uid,
       no,
       mark,
     }: {
@@ -113,8 +114,9 @@ export function useSetMark() {
       mark
         ? joyuApi<null>("PUT", `/marks/${encodeURIComponent(no)}`, {
             data: mark,
+            uid,
           })
-        : joyuApi<null>("DELETE", `/marks/${encodeURIComponent(no)}`),
+        : joyuApi<null>("DELETE", `/marks/${encodeURIComponent(no)}`, { uid }),
     onMutate: async ({ uid, no, mark }) => {
       const key = marksKey(uid);
       await qc.cancelQueries({ queryKey: key });

@@ -21,6 +21,8 @@ interface Swiped extends DeckCard {
 }
 
 interface Deck {
+  /** 這一輪是誰的；沒登入時發的牌，登入後就歸那個人 */
+  owner?: string;
   /** 第幾輪；換一輪就重新抓一批 */
   round: number;
   queue: DeckCard[] | null;
@@ -57,9 +59,21 @@ async function settle() {
   ]);
 }
 
-export async function fetchRound(signedIn: boolean) {
-  if (signedIn) await settle();
-  return dealJoyuDeck(signedIn);
+export async function fetchRound(owner?: string) {
+  if (owner) await settle();
+  return dealJoyuDeck(owner);
+}
+
+/**
+ * 登入狀態變了：沒登入時發的牌留著繼續滑，登入後歸那個人；
+ * 換成別人（或登出）就整輪重來並回傳 true，免得看到或復原前一個人的動作
+ */
+export function claimDeck(uid?: string) {
+  const { owner } = deck.get();
+  if (owner === uid) return false;
+  if (owner) nextRound();
+  deck.set({ ...deck.get(), owner: uid });
+  return Boolean(owner);
 }
 
 /** 發牌：只留有封面、有出演名單、能播放、還沒進片單的 */
@@ -76,8 +90,10 @@ export function dealDeck(dealt: DealtDeck, isMarked: (no: string) => boolean) {
   deck.set({ ...deck.get(), queue, done: [], learning: isLearning(dealt) });
 }
 
-export const nextRound = () =>
-  deck.set({ round: deck.get().round + 1, ...empty });
+export function nextRound() {
+  const { round, owner } = deck.get();
+  deck.set({ round: round + 1, owner, ...empty });
+}
 
 export function swipeCard(choice: SwipeChoice, previous?: Mark) {
   const { queue, done, ...rest } = deck.get();

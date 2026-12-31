@@ -40,10 +40,10 @@ async function randomCards(): Promise<DeckCard[]> {
 }
 
 /** 登入的人照口味發牌，失敗就退回隨機；沒登入一律隨機 */
-export async function dealJoyuDeck(signedIn: boolean): Promise<DealtDeck> {
-  if (signedIn) {
+export async function dealJoyuDeck(uid?: string): Promise<DealtDeck> {
+  if (uid) {
     try {
-      const cards = await fetchDeck();
+      const cards = await fetchDeck(uid);
       if (cards?.length) return { cards, personal: true };
     } catch (e) {
       console.warn("deal deck failed, falling back to random", e);

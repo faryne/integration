@@ -20,7 +20,7 @@ beforeEach(() => {
 });
 
 it("沒登入就隨機，不去問後端", async () => {
-  const deck = await dealJoyuDeck(false);
+  const deck = await dealJoyuDeck();
   expect(fetchDeck).not.toHaveBeenCalled();
   expect(deck.personal).toBe(false);
   expect(deck.cards.map(({ video }) => video.no)).toEqual(["r1", "r2"]);
@@ -29,17 +29,17 @@ it("沒登入就隨機，不去問後端", async () => {
 
 it("登入後用後端發的牌；都沒有理由代表還在學", async () => {
   vi.mocked(fetchDeck).mockResolvedValueOnce([card("a", "taste")]);
-  const deck = await dealJoyuDeck(true);
+  const deck = await dealJoyuDeck("u");
   expect(deck.cards.map(({ video }) => video.no)).toEqual(["a"]);
   expect(isLearning(deck)).toBe(false);
   vi.mocked(fetchDeck).mockResolvedValueOnce([card("a", "")]);
-  expect(isLearning(await dealJoyuDeck(true))).toBe(true);
+  expect(isLearning(await dealJoyuDeck("u"))).toBe(true);
 });
 
 it("發牌失敗退回隨機", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.mocked(fetchDeck).mockRejectedValueOnce(new Error("offline"));
-  const deck = await dealJoyuDeck(true);
+  const deck = await dealJoyuDeck("u");
   expect(deck.personal).toBe(false);
   expect(deck.cards).toHaveLength(2);
 });

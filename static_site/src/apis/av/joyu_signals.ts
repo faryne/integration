@@ -12,12 +12,13 @@ export interface JoyuVideoSignal {
 /** 後端一次最多收幾筆 */
 export const SIGNAL_BATCH_LIMIT = 50;
 
-export const sendSignals = (signals: JoyuVideoSignal[]) =>
-  joyuApi<null>("POST", "/signals", { data: { signals } });
-
-/** 復原跳過 */
-export const removeSkip = (no: string) =>
-  joyuApi<null>("DELETE", `/signals/${encodeURIComponent(no)}/skip`);
-
-/** 清除全部行為紀錄；片單與追蹤不動 */
-export const clearSignals = () => joyuApi<null>("DELETE", "/signals");
+/** uid 是這些行為的主人；送出時已經換帳號就會失敗 */
+export const signalApi = (uid: string) => ({
+  send: (signals: JoyuVideoSignal[]) =>
+    joyuApi<null>("POST", "/signals", { data: { signals }, uid }),
+  /** 復原跳過 */
+  removeSkip: (no: string) =>
+    joyuApi<null>("DELETE", `/signals/${encodeURIComponent(no)}/skip`, { uid }),
+  /** 清除全部行為紀錄；片單與追蹤不動 */
+  clear: () => joyuApi<null>("DELETE", "/signals", { uid }),
+});

@@ -16,6 +16,7 @@ const MAX_PENDING = 200;
 
 /**
  * 行為紀錄的暫存：攢一批再送，送失敗的留到下一批。App 與網站共用，換頁、退到背景時由各自呼叫 flush。
+ * 一個帳號一個佇列：換帳號要另建新的，不能共用，否則前一個人送失敗的會混進來。
  * 送出、復原、清除依序執行，復原才不會比還在路上的那一批先到
  */
 export function createSignalQueue(api: SignalApi) {
@@ -75,9 +76,5 @@ export function createSignalQueue(api: SignalApi) {
         await api.clear();
         pending = [];
       }),
-    /** 換帳號時丟掉還沒送的，免得記到別人身上 */
-    reset() {
-      pending = [];
-    },
   };
 }
