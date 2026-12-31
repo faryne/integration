@@ -7,6 +7,8 @@
   - `features/shelf/`：DVD 片架；`features/video/`：立體外盒與作品資料；`features/sheet/`：半開／全開的抽屜；`features/swipe/`：找配菜的卡片手勢。
   - `lib/`：設定（存在手機的 localStorage）、帳號、導覽與查詢。
 - 追蹤與片單：存在帳號裡，跟網站共用 `/joyu/me/*`，登入後才能用。沒登入時按鈕是灰的，按下去由 `lib/loginGate.ts` 提示，再帶到設定的登入按鈕。
+- 找配菜：登入後由後端 `/joyu/me/deck` 照口味發牌並附理由（規則在 `service/av/joyu_deck*.go`、`joyu_taste.go`）；沒登入或失敗時從近半年的片隨機挑。發牌與文案在 `static_site/src/helpers/joyuDeck.ts`，網站之後可以共用。
+- 行為紀錄：`lib/signals.ts` 記下跳過、點開、播放，攢 10 筆、換一輪、離開找配菜或退到背景時整批送到 `/joyu/me/signals`；沒登入不記。暫存與送出的規則在 `static_site/src/helpers/joyuSignalQueue.ts`，網站之後可以共用。
 - `android/`：原生專案。App 圖示取自 `static_site/public/joyu-icon-256.png`。
 - `BrowserPlugin`：用 Custom Tabs 開瀏覽器。MissAV 的 `X-Frame-Options` 不允許嵌進網頁，Google 不允許在 WebView 裡登入，所以都交給瀏覽器。
 - 登入：打開網站的 `/app-login`，登入 Google 後把加密的 ID token 用 `fyi.joyu.app://login` 交回來，App 再用它登入 joyu-firebase，之後由 Firebase SDK 自動換新 token。格式見 `static_site/src/helpers/joyuAppLogin.ts`。
@@ -14,7 +16,6 @@
 
 ## 還沒有的功能
 
-- 依偏好推薦：找配菜目前是從近半年的片隨機挑。
 - 正式簽章與發佈。
 
 ## 開發

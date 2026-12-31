@@ -46,13 +46,18 @@ export async function joyuApi<T>(
     data?: unknown;
     params?: unknown;
     token?: string;
+    // 這個動作屬於哪個帳號：送出時已經換人就丟錯誤，不會記到別人身上
+    uid?: string;
     // 額外的 header（例：匿名帳號留言時的 X-Recaptcha-Token）
     headers?: Record<string, string>;
   } = {},
 ) {
+  // 整個呼叫（含 401 重試）都用同一個人的身分，中途換帳號也不會變
+  const user = getJoyuAuth()?.auth.currentUser;
+  if (!user) throw new Error("not signed in");
+  if (options.uid && options.uid !== user.uid)
+    throw new Error("account changed");
   const call = async (forceRefresh: boolean) => {
-    const user = getJoyuAuth()?.auth.currentUser;
-    if (!user) throw new Error("not signed in");
     const token = await user.getIdToken(forceRefresh);
     const res = await axios.request<CommonResponse<T>>({
       method,
@@ -80,7 +85,7 @@ export const upcomingKey = (uid?: string) => ["joyu/upcoming", uid];
 export function useJoyuFollows(uid?: string) {
   return useQuery({
     queryKey: followsKey(uid),
-    queryFn: () => joyuApi<JoyuFollow[]>("GET", "/follows"),
+    queryFn: () => joyuApi<JoyuFollow[]>("GET", "/follows", { uid }),
     enabled: !!uid,
     staleTime: 5 * 60 * 1000,
   });
@@ -103,13 +108,15 @@ export function useToggleFollow() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
+      uid,
       follow,
       on,
     }: {
       uid: string;
       follow: JoyuFollow;
       on: boolean;
-    }) => joyuApi<null>(on ? "PUT" : "DELETE", "/follows", { data: follow }),
+    }) =>
+      joyuApi<null>(on ? "PUT" : "DELETE", "/follows", { data: follow, uid }),
     onMutate: async ({ uid, follow, on }) => {
       const key = followsKey(uid);
       await qc.cancelQueries({ queryKey: key });

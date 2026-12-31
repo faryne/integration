@@ -1,5 +1,7 @@
 import "./SwipeCard.css";
 
+import type { DeckCard } from "@/apis/av/joyu_deck.ts";
+import { deckReasonText } from "@/helpers/joyuDeck.ts";
 import type { Video } from "@/types/av.ts";
 
 import { Cover } from "@app/components/Cover.tsx";
@@ -9,6 +11,7 @@ import { useLoginAsk } from "@app/lib/loginGate.ts";
 import { useMarks, useSaveMark } from "@app/lib/marks.ts";
 import { openMissav } from "@app/lib/missav.ts";
 import { openVideo, useSheetStack } from "@app/lib/navigation.ts";
+import { recordSignal, undoSkip } from "@app/lib/signals.ts";
 import { swipeCard, undoSwipe, useDeck } from "@app/lib/swipeDeck.ts";
 import { castText, displayNo } from "@app/lib/video.ts";
 
@@ -19,11 +22,12 @@ import { isUpward, useSwipe } from "./useSwipe.ts";
 const STILLS = 4;
 
 /** 換片時重新掛上，劇照進度與手勢狀態才會歸零 */
-export function SwipeCard(props: { video: Video; next?: Video }) {
-  return <Card key={props.video.no} {...props} />;
+export function SwipeCard(props: { card: DeckCard; next?: Video }) {
+  return <Card key={props.card.video.no} {...props} />;
 }
 
-function Card({ video, next }: { video: Video; next?: Video }) {
+function Card({ card, next }: { card: DeckCard; next?: Video }) {
+  const { video, reason } = card;
   const stills =
     video.images?.slice(0, STILLS).map(({ preview }) => preview) ?? [];
   const canUndo = useDeck().done.length > 0;
@@ -36,6 +40,7 @@ function Card({ video, next }: { video: Video; next?: Video }) {
     canChoose: (choice) => choice === "skip" || canSave("加入想看"),
     onChoose: (choice) => {
       if (choice === "want") save(video.no, { status: "want", rating: 0 });
+      else recordSignal(video.no, "skip");
       swipeCard(choice, get(video.no));
     },
   });
@@ -50,6 +55,7 @@ function Card({ video, next }: { video: Video; next?: Video }) {
   const undo = () => {
     const last = undoSwipe();
     if (last?.choice === "want") save(last.video.no, last.previous ?? null);
+    else if (last) undoSkip(last.video.no);
   };
 
   const { x, y } = offset ?? { x: 0, y: 0 };
@@ -128,7 +134,7 @@ function Card({ video, next }: { video: Video; next?: Video }) {
             onClick={() => openVideo(video)}
             type="button"
           >
-            <Caption video={video} />
+            <Caption reason={deckReasonText(reason)} video={video} />
           </button>
         </div>
       </div>
@@ -172,8 +178,9 @@ function Card({ video, next }: { video: Video; next?: Video }) {
   );
 }
 
-const Caption = ({ video }: { video: Video }) => (
+const Caption = ({ video, reason }: { video: Video; reason?: string }) => (
   <span className="swipe-caption">
+    {reason && <span className="swipe-reason ellipsis">{reason}</span>}
     <span className="kicker">{displayNo(video)}</span>
     <b className="ellipsis">{video.title}</b>
     <span className="mute ellipsis">

@@ -9,10 +9,12 @@ import { startAccount } from "@app/lib/account.ts";
 import { listenBackButton } from "@app/lib/backButton.ts";
 import { queryClient } from "@app/lib/queryClient.ts";
 import { applyTheme } from "@app/lib/settings.ts";
+import { flushOnPause } from "@app/lib/signals.ts";
 
 applyTheme();
 void listenBackButton();
 void startAccount();
+void flushOnPause();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

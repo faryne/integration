@@ -37,6 +37,7 @@ const LOGIN_KEY = "joyu.loginKey";
 /** undefined 是還在讀取登入狀態，null 是沒登入 */
 const store = createStore<Account | null | undefined>(undefined);
 export const useAccount = store.use;
+export const getAccount = store.get;
 
 let auth: Auth | undefined;
 
