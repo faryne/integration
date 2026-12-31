@@ -9,7 +9,7 @@ import {
 const state = (patch: Partial<SearchState>): SearchState => ({
   segment: "video",
   keyword: "",
-  video: { tag: [], maker: [], series: [], director: [] },
+  video: { tag: [], maker: [], label: [], series: [], director: [] },
   actress: {},
   ...patch,
 });

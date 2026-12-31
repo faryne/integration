@@ -5,7 +5,7 @@ import { joyuVideoCode } from "@/helpers/joyu.ts";
 import { goTab } from "@app/lib/navigation.ts";
 import { createStore } from "@app/lib/store.ts";
 
-export type VideoFilterKey = "tag" | "maker" | "series" | "director";
+export type VideoFilterKey = "tag" | "maker" | "label" | "series" | "director";
 export type VideoFilters = Record<VideoFilterKey, string[]>;
 
 export interface ActressFilters {
@@ -25,6 +25,7 @@ export interface SearchState {
 const noVideoFilters: VideoFilters = {
   tag: [],
   maker: [],
+  label: [],
   series: [],
   director: [],
 };

@@ -87,11 +87,18 @@
 .meta dd {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 16px;
+  gap: 0 8px;
+}
+
+.meta-value {
+  max-width: 100%;
+  display: flex;
+  align-items: center;
 }
 
 .meta button {
   min-height: 44px;
+  text-align: start;
   color: var(--pri);
   font-weight: 500;
 }

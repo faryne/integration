@@ -18,9 +18,6 @@ import { castText, displayNo } from "@app/lib/video.ts";
 import { useStory } from "./useStory.ts";
 import { isUpward, useSwipe } from "./useSwipe.ts";
 
-/** 封面之後最多再看幾張劇照 */
-const STILLS = 4;
-
 /** 換片時重新掛上，劇照進度與手勢狀態才會歸零 */
 export function SwipeCard(props: { card: DeckCard; next?: Video }) {
   return <Card key={props.card.video.no} {...props} />;
@@ -28,14 +25,13 @@ export function SwipeCard(props: { card: DeckCard; next?: Video }) {
 
 function Card({ card, next }: { card: DeckCard; next?: Video }) {
   const { video, reason } = card;
-  const stills =
-    video.images?.slice(0, STILLS).map(({ preview }) => preview) ?? [];
+  const stills = video.images?.map(({ preview }) => preview) ?? [];
   const canUndo = useDeck().done.length > 0;
   const { get, locked } = useMarks();
   const { canSave, save } = useSaveMark();
   const play = () => void openMissav(video);
   const { offset, leaving, choose, drag } = useSwipe({
-    onTap: () => story.next(),
+    onTap: (left) => (left ? story.previous() : story.next()),
     onPlay: play,
     canChoose: (choice) => choice === "skip" || canSave("加入想看"),
     onChoose: (choice) => {
@@ -128,6 +124,23 @@ function Card({ card, next }: { card: DeckCard; next?: Video }) {
                 </span>
               ))}
             </div>
+          )}
+          {stills.length > 0 && (
+            <button
+              aria-label="下一張劇照，按住快轉"
+              className="swipe-skim"
+              // 鍵盤與螢幕閱讀器沒有按住的動作，按一次換一張
+              onClick={(e) => e.detail === 0 && story.next()}
+              onContextMenu={(e) => e.preventDefault()}
+              onLostPointerCapture={story.stopSkim}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                story.startSkim();
+              }}
+              type="button"
+            >
+              <Icon name="next" />
+            </button>
           )}
           <button
             className="swipe-info"
