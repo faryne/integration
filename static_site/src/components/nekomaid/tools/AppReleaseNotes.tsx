@@ -8,12 +8,12 @@ import {
 } from "@mui/material";
 import dayjs from "dayjs";
 
-import { releaseNoteItems } from "@/helpers/nekomaidAppRelease.ts";
-import type { NekomaidAppRelease } from "@/types/nekomaidAppRelease.ts";
-import { ApkChecksum } from "./ApkChecksum.tsx";
+import { releaseNoteItems } from "@/helpers/appRelease.ts";
+import type { AppRelease } from "@/types/appRelease.ts";
+import { ApkChecksum } from "@/components/common/ApkChecksum.tsx";
 
 /** App 最新版的更新內容（一項一行）與 APK 的 SHA-256；預設收合 */
-export function AppReleaseNotes({ release }: { release: NekomaidAppRelease }) {
+export function AppReleaseNotes({ release }: { release: AppRelease }) {
   const items = releaseNoteItems(release.notes);
 
   return (

@@ -1,7 +1,7 @@
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { useLocation } from "react-router-dom";
 
-import { releaseNoteItems } from "@/helpers/nekomaidAppRelease.ts";
+import { releaseNoteItems } from "@/helpers/appRelease.ts";
 import { BottomSheet } from "@app/components/BottomSheet.tsx";
 import { dismissUpdate, useUpdate } from "@app/lib/update.ts";
 
