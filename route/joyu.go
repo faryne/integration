@@ -24,6 +24,10 @@ func Joyu(app *fiber.App) {
 	g.Get("/marks/videos", joyu.MarkedVideos)
 	g.Put("/marks/:no", joyu.SetMark)
 	g.Delete("/marks/:no", joyu.RemoveMark)
+	// 行為紀錄（跳過、點開、播放）：給找配菜的口味推薦用
+	g.Post("/signals", joyu.AddSignals)
+	g.Delete("/signals/:no/skip", joyu.RemoveSkip)
+	g.Delete("/signals", joyu.ClearSignals)
 	// 討論版：送出留言、檢舉；個人資料（暱稱）
 	g.Post("/comments", joyu.PostComment)
 	g.Post("/comments/:id/report", joyu.ReportComment)

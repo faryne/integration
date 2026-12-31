@@ -309,6 +309,13 @@ var cronJobs = map[string]cronGroup{
 				Handler:  avService.RunMarketCloseCron,
 			},
 			{
+				// joyu 行為紀錄（跳過、點開、播放）只留 180 天
+				Name:     "av-signal-purge",
+				Schedule: "40 4 * * *",
+				Enabled:  true,
+				Handler:  avService.RunSignalPurgeCron,
+			},
+			{
 				// 空白女優：影片出演名單上有 DMM 女優 ID、xcity 與手動上稿都沒有的人自動建一筆只有名字的資料（排在 05 點影片同步之後）；
 				// 名字後來被正式女優用掉的會移除。第一次跑就是回補；-dryRun 1 只印出會建／移除誰
 				Name:     "av-actress-credits",

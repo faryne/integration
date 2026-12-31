@@ -9,6 +9,7 @@ import { useLoginAsk } from "@app/lib/loginGate.ts";
 import { useMarks, useSaveMark } from "@app/lib/marks.ts";
 import { openMissav } from "@app/lib/missav.ts";
 import { openVideo, useSheetStack } from "@app/lib/navigation.ts";
+import { recordSignal, undoSkip } from "@app/lib/signals.ts";
 import { swipeCard, undoSwipe, useDeck } from "@app/lib/swipeDeck.ts";
 import { castText, displayNo } from "@app/lib/video.ts";
 
@@ -36,6 +37,7 @@ function Card({ video, next }: { video: Video; next?: Video }) {
     canChoose: (choice) => choice === "skip" || canSave("加入想看"),
     onChoose: (choice) => {
       if (choice === "want") save(video.no, { status: "want", rating: 0 });
+      else recordSignal(video.no, "skip");
       swipeCard(choice, get(video.no));
     },
   });
@@ -50,6 +52,7 @@ function Card({ video, next }: { video: Video; next?: Video }) {
   const undo = () => {
     const last = undoSwipe();
     if (last?.choice === "want") save(last.video.no, last.previous ?? null);
+    else if (last) undoSkip(last.video.no);
   };
 
   const { x, y } = offset ?? { x: 0, y: 0 };

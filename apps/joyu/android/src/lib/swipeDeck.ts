@@ -1,6 +1,7 @@
 import type { Video } from "@/types/av.ts";
 
 import type { Mark } from "@app/lib/marks.ts";
+import { flushSignals } from "@app/lib/signals.ts";
 import { createStore } from "@app/lib/store.ts";
 import { makerNo } from "@app/lib/video.ts";
 
@@ -40,8 +41,10 @@ export function dealDeck(videos: Video[], isMarked: (no: string) => boolean) {
   deck.set({ ...deck.get(), queue, done: [] });
 }
 
-export const nextRound = () =>
+export function nextRound() {
+  void flushSignals();
   deck.set({ round: deck.get().round + 1, queue: null, done: [] });
+}
 
 export function swipeCard(choice: SwipeChoice, previous?: Mark) {
   const { queue, done, round } = deck.get();

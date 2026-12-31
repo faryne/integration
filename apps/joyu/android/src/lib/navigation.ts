@@ -1,6 +1,7 @@
 import type { Video } from "@/types/av.ts";
 
 import type { ActressSummary } from "@app/lib/follows.ts";
+import { flushSignals, recordSignal } from "@app/lib/signals.ts";
 import { createStore } from "@app/lib/store.ts";
 
 export type Tab = "home" | "swipe" | "soon" | "search" | "me";
@@ -28,6 +29,7 @@ export const useSheetStack = sheet.use;
 
 /** 切換主分頁，抽屜一併收起來 */
 export function goTab(next: Tab) {
+  if (tab.get() === "swipe") void flushSignals();
   sheet.set([]);
   loginHint.set("");
   tab.set(next);
@@ -47,8 +49,10 @@ export function goLogin(action: string) {
 
 const push = (entry: SheetEntry) => sheet.update((stack) => [...stack, entry]);
 
-export const openVideo = (video: Video) =>
+export function openVideo(video: Video) {
+  recordSignal(video.no, "open");
   push({ id: ++nextId, kind: "video", video });
+}
 
 export const openActress = (actress: ActressSummary) =>
   push({ id: ++nextId, kind: "actress", name: actress.name, actress });

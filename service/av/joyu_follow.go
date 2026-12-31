@@ -140,7 +140,7 @@ func RemoveJoyuFollow(uid string, req avEntity.JoyuFollowRequest) error {
 	return avRepo.NewJoyuFollow().Remove(uid, req.Kind, value)
 }
 
-// MergeJoyuAccountData 匿名帳號升級時遇到既有的 Google 帳號：把匿名帳號的追蹤與片單搬過去（重複的以 Google 帳號原有的為準）
+// MergeJoyuAccountData 匿名帳號升級時遇到既有的 Google 帳號：把匿名帳號的追蹤、片單與行為紀錄搬過去（重複的以 Google 帳號原有的為準）
 func MergeJoyuAccountData(fromUID, toUID string) error {
 	if fromUID == "" || fromUID == toUID {
 		return nil
@@ -151,11 +151,14 @@ func MergeJoyuAccountData(fromUID, toUID string) error {
 	if err := avRepo.NewJoyuVideoMark().MoveAll(fromUID, toUID); err != nil {
 		return err
 	}
+	if err := avRepo.NewJoyuVideoSignal().MoveAll(fromUID, toUID); err != nil {
+		return err
+	}
 	// 討論版留言改掛到正式帳號（顯示名稱跟著變成正式帳號的暱稱）
 	return avRepo.NewJoyuComment().MoveAll(fromUID, toUID)
 }
 
-// DeleteJoyuAccountData 刪除帳號：刪掉這個 uid 的全部追蹤、片單與股市資料（錢包、持股、成交）；
+// DeleteJoyuAccountData 刪除帳號：刪掉這個 uid 的全部追蹤、片單、行為紀錄與股市資料（錢包、持股、成交）；
 // 討論版留言保留，名字改顯示「已刪除的帳號」。Firebase 帳號由前端呼叫 user.delete() 刪
 func DeleteJoyuAccountData(uid string) error {
 	if err := avRepo.NewJoyuFollow().DeleteByUID(uid); err != nil {
@@ -165,6 +168,9 @@ func DeleteJoyuAccountData(uid string) error {
 		return err
 	}
 	if err := avRepo.NewJoyuVideoMark().DeleteByUID(uid); err != nil {
+		return err
+	}
+	if err := avRepo.NewJoyuVideoSignal().DeleteByUID(uid); err != nil {
 		return err
 	}
 	return avRepo.NewJoyuUser().MarkDeleted(uid)
