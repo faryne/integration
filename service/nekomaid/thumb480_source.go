@@ -63,17 +63,22 @@ func parseThumb480Source(raw string) (thumb480Source, error) {
 	return source, nil
 }
 
-// addThumb480 在 full_content 加上 thumb_480，其他欄位的內容原封不動
+// addThumb480 在 full_content 加上 thumb_480
 func addThumb480(raw, thumbURL string) (string, error) {
+	return setContentField(raw, "thumb_480", thumbURL)
+}
+
+// setContentField 設定 full_content 的一個欄位，其他欄位的內容原封不動
+func setContentField(raw, field string, fieldValue any) (string, error) {
 	var content map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(raw), &content); err != nil {
 		return "", fmt.Errorf("parse full_content: %w", err)
 	}
-	value, err := json.Marshal(thumbURL)
+	value, err := json.Marshal(fieldValue)
 	if err != nil {
 		return "", err
 	}
-	content["thumb_480"] = value
+	content[field] = value
 	data, err := json.Marshal(content)
 	if err != nil {
 		return "", err

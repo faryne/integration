@@ -1,4 +1,4 @@
-import type { NekomaidSearchRequest } from "@/types/nekomaid.ts";
+import type { NekomaidListRequest } from "@/apis/nekomaid/search.ts";
 
 /** 搜尋條件；欄位名稱與網址參數沿用網站，之後分享連結可以互通 */
 export interface SearchFilters {
@@ -30,7 +30,7 @@ export const siteOptions = [
   { label: "TINAMI", value: "tinami" },
 ];
 export const ratingOptions = [
-  { label: "不分級", value: "" },
+  { label: "全部", value: "" },
   { label: "全年齡向", value: ratingGeneral },
   { label: "R18", value: ratingR18 },
 ];
@@ -101,7 +101,7 @@ export function toSearchRequest(
   filters: SearchFilters,
   showR18: boolean,
   route: { site?: string; authorId?: string },
-): Omit<NekomaidSearchRequest, "cursor"> {
+): NekomaidListRequest {
   const { site, rating, ...rest } = normalizeFilters(filters);
   return {
     ...rest,

@@ -498,6 +498,15 @@ var cronJobs = map[string]cronGroup{
 					nekomaidService.RunThumb480Backfill(commandParams.Value("limit"))
 				},
 			},
+			{
+				// 一次性：有 R-18／R-18G 標籤卻標成全年齡的作品改成 R18（issue 39）。-dryRun 1 只列出清單；寫入只在 production 執行
+				Name:     "nekomaid-rating-fix",
+				Schedule: "",
+				Enabled:  true,
+				Handler: func() {
+					nekomaidService.RunRatingFix(commandParams.Bool("dryRun"))
+				},
+			},
 		},
 	},
 	"taipower": {

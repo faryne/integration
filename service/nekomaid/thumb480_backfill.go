@@ -204,18 +204,24 @@ func updateIndexedThumb480(ctx context.Context, es *elasticsearch.Client, key ne
 		return err
 	}
 	for _, id := range ids {
-		body := map[string]any{"doc": map[string]any{"thumb_480": thumbURL}}
-		resp, err := esRequest(es, body, func(body io.Reader) (*esapi.Response, error) {
-			resp, err := es.Update("nekomaid", id, body, es.Update.WithContext(ctx), es.Update.WithRetryOnConflict(3))
-			if err == nil && resp.StatusCode == http.StatusNotFound {
-				resp.StatusCode = http.StatusOK // 查到之後剛好被禁抓拉掉，不用更新
-			}
-			return resp, err
-		})
-		if err != nil {
+		if err := updateIndexedArtwork(ctx, es, id, map[string]any{"thumb_480": thumbURL}); err != nil {
 			return err
 		}
-		resp.Body.Close()
 	}
 	return nil
+}
+
+// updateIndexedArtwork 只改一份既有 ES 文件的指定欄位
+func updateIndexedArtwork(ctx context.Context, es *elasticsearch.Client, id string, fields map[string]any) error {
+	resp, err := esRequest(es, map[string]any{"doc": fields}, func(body io.Reader) (*esapi.Response, error) {
+		resp, err := es.Update("nekomaid", id, body, es.Update.WithContext(ctx), es.Update.WithRetryOnConflict(3))
+		if err == nil && resp.StatusCode == http.StatusNotFound {
+			resp.StatusCode = http.StatusOK // 查到之後剛好被禁抓拉掉，不用更新
+		}
+		return resp, err
+	})
+	if err != nil {
+		return err
+	}
+	return resp.Body.Close()
 }

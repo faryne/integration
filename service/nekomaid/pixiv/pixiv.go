@@ -370,32 +370,22 @@ func webArtworkToResponse(input WebArtworkResponse) (*Response, error) {
 }
 
 func (i *instance) parseGetArtwork(result *Response) (*nekomaid.ArtworkMain, error) {
-	isR18 := false
 	/**
 	參考 response
 	{"illust":{"id":145839550,"title":"関根しおり✕入江みゆき528","type":"illust","caption":"修正済み","restrict":0,"user":{"id":14879896,"name":"siorin_ヤケクン"},"tags":[{"name":"R-18"},{"name":"関根しおり"},{"name":"入江みゆき"},{"name":"AngelBeats!"},{"name":"ビキニ"},{"name":"水着"},{"name":"メイド服"}],"meta_single_page":{"original_image_url":"https://i.pximg.net/img-original/img/2026/06/10/21/51/04/145839550_p0.png"},"meta_pages":[],"page_count":1}}
 	*/
-	if result.Illust.Tags != nil {
-		for _, t := range result.Illust.Tags {
-			if strings.EqualFold(t.Name, "R-18") {
-				isR18 = true
-				break
-			}
-		}
+	tags := make([]string, 0, len(result.Illust.Tags))
+	for _, t := range result.Illust.Tags {
+		tags = append(tags, t.Name)
 	}
 	var o = &nekomaid.ArtworkMain{
 		Site:       "pixiv",
 		AuthorId:   strconv.FormatInt(result.Illust.User.Id, 10),
 		ArtworkId:  strconv.FormatInt(result.Illust.Id, 10),
 		Title:      result.Illust.Title,
-		IsR18:      isR18,
+		IsR18:      nm.HasR18Tag(tags),
 		IsAnimated: strings.EqualFold(result.Illust.Type, "ugoira"),
 		CreatedOn:  time.Now(),
-	}
-
-	var tags []string
-	for _, t := range result.Illust.Tags {
-		tags = append(tags, t.Name)
 	}
 
 	var photos []nekomaid.ArtworkPhoto
