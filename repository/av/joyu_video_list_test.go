@@ -10,45 +10,80 @@ import (
 	"time"
 
 	"faryne.dev/model/entity/opendata/av"
-	"faryne.dev/model/enum"
 	"faryne.dev/repository"
-	"faryne.dev/service/client"
 
+	driver "github.com/go-sql-driver/mysql"
+	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
-// 這些測試要真的 MySQL 才看得出鎖有沒有用，平常略過。要跑的話給一個可以清空的測試資料庫：
+// 這些測試要真的 MySQL 才看得出鎖有沒有用，平常略過。要跑的話給一台可以建立資料庫的 MySQL：
 //
-//	docker run -d -p 3357:3306 -e MYSQL_ROOT_PASSWORD=test -e MYSQL_DATABASE=joyu_test mysql:5.7
-//	JOYU_TEST_DSN='root:test@tcp(127.0.0.1:3357)/joyu_test?parseTime=true' go test ./repository/av -run JoyuVideoList
+//	docker run -d -p 3357:3306 -e MYSQL_ROOT_PASSWORD=test mysql:5.7
+//	JOYU_TEST_DSN='root:test@tcp(127.0.0.1:3357)/' go test ./repository/av -run JoyuVideoList
+//
+// 每個測試自己建一個新的資料庫、結束時刪掉，DSN 裡的資料庫名稱不會用到，既有的資料庫都不會動
 
 const fkMigration = "20270101120000-add_joyu_video_list_items_fk.sql"
 
-// listTestRepo 每個測試都從空的資料表開始；沒有外鍵，確認光靠鎖就不會出錯
+// testDSN 把 DSN 的資料庫換成 schema，其他連線設定不變
+func testDSN(dsn, schema string) (string, error) {
+	cfg, err := driver.ParseDSN(dsn)
+	if err != nil {
+		return "", err
+	}
+	cfg.DBName, cfg.ParseTime = schema, true
+	return cfg.FormatDSN(), nil
+}
+
+func TestTestDSNIgnoresDatabase(t *testing.T) {
+	for _, dsn := range []string{"u:my_test@tcp(db:3306)/production", "u:p@tcp(joyu_test:3306)/", "u:p@tcp(db:3306)/joyu_test"} {
+		got, err := testDSN(dsn, "tmp_1")
+		must(t, err)
+		if cfg, err := driver.ParseDSN(got); err != nil || cfg.DBName != "tmp_1" {
+			t.Fatalf("%s 連到 %s：%v", dsn, got, err)
+		}
+	}
+}
+
+func openTestDB(t *testing.T, dsn, schema string) *gorm.DB {
+	t.Helper()
+	dsn, err := testDSN(dsn, schema)
+	must(t, err)
+	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{TranslateError: true, Logger: logger.Discard})
+	must(t, err)
+	pool, err := db.DB()
+	must(t, err)
+	t.Cleanup(func() { _ = pool.Close() })
+	return db
+}
+
+// listTestRepo 在全新的資料庫裡建資料表，不用全域的連線；沒有外鍵，確認光靠鎖就不會出錯
 func listTestRepo(t *testing.T) *RepositoryJoyuVideoList {
 	t.Helper()
 	dsn := os.Getenv("JOYU_TEST_DSN")
 	if dsn == "" {
 		t.Skip("沒有設定 JOYU_TEST_DSN")
 	}
-	if !strings.Contains(dsn, "_test") {
-		t.Fatal("JOYU_TEST_DSN 的資料庫名稱要有 _test，測試會清空資料表")
+	schema := fmt.Sprintf("joyu_list_test_%d", time.Now().UnixNano())
+	server := openTestDB(t, dsn, "")
+	// 沒有 IF NOT EXISTS：萬一撞名就失敗，只有自己建的才會刪
+	must(t, server.Exec("CREATE DATABASE "+schema).Error)
+	t.Cleanup(func() { must(t, server.Exec("DROP DATABASE "+schema).Error) })
+
+	db := openTestDB(t, dsn, schema)
+	var current string
+	must(t, db.Raw("SELECT DATABASE()").Scan(&current).Error)
+	if current != schema {
+		t.Fatalf("連到 %s，不是測試用的資料庫", current)
 	}
-	if client.GetDB(enum.DBWalolita) == nil {
-		if err := client.InitMySql(enum.DBWalolita, dsn); err != nil {
-			t.Fatal(err)
-		}
-	}
-	r := NewJoyuVideoList()
-	for _, table := range []string{"joyu_video_list_items_orphans", "joyu_video_list_items", "joyu_video_lists", "joyu_users"} {
-		must(t, r.GetDB().Exec("DROP TABLE IF EXISTS "+table).Error)
-	}
-	must(t, r.GetDB().Exec(`CREATE TABLE joyu_users (
+	must(t, db.Exec(`CREATE TABLE joyu_users (
 		firebase_uid VARCHAR(128) NOT NULL PRIMARY KEY, nickname VARCHAR(32) NOT NULL DEFAULT '',
 		is_deleted TINYINT(1) NOT NULL DEFAULT 0, deleted_at DATETIME NULL,
 		created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`).Error)
-	migrate(t, r.GetDB(), "20261231120000-create_joyu_video_lists.sql", true)
-	return r
+	migrate(t, db, "20261231120000-create_joyu_video_lists.sql", true)
+	return inTx(db)
 }
 
 // migrate 執行 migration 檔的 Up 或 Down
@@ -121,7 +156,7 @@ func whileHolding(t *testing.T, r *RepositoryJoyuVideoList, first func(tx *gorm.
 	}
 }
 
-// inTx 讓 repository 的方法在指定的 transaction 裡跑（裡面的 transaction 會變成 savepoint）
+// inTx 讓 repository 的方法用指定的連線；給 transaction 的話，裡面的 transaction 會變成 savepoint
 func inTx(tx *gorm.DB) *RepositoryJoyuVideoList {
 	return &RepositoryJoyuVideoList{Repository: repository.NewRepository[av.JoyuVideoList](tx)}
 }
@@ -215,6 +250,60 @@ func TestJoyuVideoListMerge(t *testing.T) {
 	}
 	if n := count(t, r, "joyu_video_list_items", "1 = 1"); n != 5 {
 		t.Fatalf("內容少了：%d", n)
+	}
+}
+
+// 刪除帳號（先標記、再刪片單，見 service 的 DeleteJoyuAccountData）時，另一台裝置正在建立片單
+func TestJoyuVideoListCreateWhileDeletingAccount(t *testing.T) {
+	r := listTestRepo(t)
+	users := func(db *gorm.DB) *RepositoryJoyuUser {
+		return &RepositoryJoyuUser{Repository: repository.NewRepository[av.JoyuUser](db)}
+	}
+	newList := func() error { _, _, err := r.Create("a", "片單", "x1", 50); return err }
+
+	// 建立的先拿到鎖：標記要等它，之後刪片單會一起刪掉
+	must(t, whileHolding(t, r,
+		func(tx *gorm.DB) error { _, _, err := inTx(tx).Create("a", "片單", "x1", 50); return err },
+		func() error { return users(r.GetDB()).MarkDeleted("a") }))
+	// 刪片單的先拿到鎖：等著建立的要被拒絕。整個刪除重來一次也一樣
+	for range 2 {
+		must(t, users(r.GetDB()).MarkDeleted("a"))
+		err := whileHolding(t, r, func(tx *gorm.DB) error { return inTx(tx).DeleteByUID("a") }, newList)
+		if !errors.Is(err, ErrJoyuAccountDeleted) {
+			t.Fatalf("已刪除的帳號還能建立：%v", err)
+		}
+	}
+	if lists, items := count(t, r, "joyu_video_lists", "1 = 1"), count(t, r, "joyu_video_list_items", "1 = 1"); lists != 0 || items != 0 {
+		t.Fatalf("留下 %d 個片單、%d 筆內容", lists, items)
+	}
+}
+
+// 搬走之後，舊帳號還在路上的請求不能再建立，也不能改到已經換主人的片單
+func TestJoyuVideoListWritesAfterMerge(t *testing.T) {
+	r := listTestRepo(t)
+	id := create(t, r, "anon", "x1")
+	merge := func(tx *gorm.DB) error { return inTx(tx).MoveAll("anon", "a") }
+	err := whileHolding(t, r, merge, func() error { return r.Rename("anon", id, "改名") })
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("改到別人的片單：%v", err)
+	}
+	// 合併重送一次也可以
+	err = whileHolding(t, r, merge, func() error { _, _, err := r.Create("anon", "片單", "", 50); return err })
+	if !errors.Is(err, ErrJoyuAccountDeleted) {
+		t.Fatalf("搬走的帳號還能建立：%v", err)
+	}
+	if n := count(t, r, "joyu_video_lists", "firebase_uid = 'a' AND name = '片單'"); n != 1 {
+		t.Fatalf("片單沒有原樣搬過去：%d", n)
+	}
+
+	// 目標已經刪除就不搬，資料留在原本的帳號
+	create(t, r, "anon2", "")
+	must(t, markJoyuAccountDeleted(r.GetDB(), "a"))
+	if err := r.MoveAll("anon2", "a"); !errors.Is(err, ErrJoyuAccountDeleted) {
+		t.Fatalf("搬到已刪除的帳號：%v", err)
+	}
+	if n := count(t, r, "joyu_video_lists", "firebase_uid = 'anon2'"); n != 1 {
+		t.Fatalf("片單不見了：%d", n)
 	}
 }
 

@@ -58,12 +58,12 @@ func (r *RepositoryJoyuVideoList) changeOwned(uid string, id int64, change func(
 	})
 }
 
-// Create 建立片單；no 有值就順便放進去。已經有 limit 個時 ok 是 false
+// Create 建立片單；no 有值就順便放進去。已經有 limit 個時 ok 是 false；刪除中或已刪除的帳號不能建
 func (r *RepositoryJoyuVideoList) Create(uid, name, no string, limit int64) (id int64, ok bool, err error) {
 	now := time.Now()
 	row := av.JoyuVideoList{FirebaseUID: uid, Name: name, CreatedAt: now, UpdatedAt: now}
 	err = r.GetDB().Transaction(func(tx *gorm.DB) error {
-		if err := lockJoyuAccounts(tx, uid); err != nil {
+		if err := lockActiveJoyuAccount(tx, uid); err != nil {
 			return err
 		}
 		var n int64
@@ -82,9 +82,11 @@ func (r *RepositoryJoyuVideoList) Create(uid, name, no string, limit int64) (id 
 	return row.ID, ok, err
 }
 
-func (r *RepositoryJoyuVideoList) Rename(id int64, name string) error {
-	return r.GetDB().Model(&av.JoyuVideoList{}).Where("id = ?", id).
-		Updates(map[string]any{"name": name, "updated_at": time.Now()}).Error
+func (r *RepositoryJoyuVideoList) Rename(uid string, id int64, name string) error {
+	return r.changeOwned(uid, id, func(tx *gorm.DB) error {
+		return tx.Model(&av.JoyuVideoList{}).Where("id = ?", id).
+			Updates(map[string]any{"name": name, "updated_at": time.Now()}).Error
+	})
 }
 
 // Remove 刪掉片單與裡面的內容（影片的想看／看過不受影響）
@@ -198,13 +200,20 @@ func (r *RepositoryJoyuVideoList) Unpin(uid string, id int64, no string) error {
 }
 
 // MoveAll 匿名帳號升級時遇到既有帳號：片單整個換主人。
-// 合併後超過數量上限也全部保留，不丟使用者的資料；要刪到上限以下才能再建新的
+// 合併後超過數量上限也全部保留，不丟使用者的資料；要刪到上限以下才能再建新的。
+// from 搬完就標成已刪除，還在路上的請求不能再用它建片單；重送合併是安全的
 func (r *RepositoryJoyuVideoList) MoveAll(from, to string) error {
 	return r.GetDB().Transaction(func(tx *gorm.DB) error {
 		if err := lockJoyuAccounts(tx, from, to); err != nil {
 			return err
 		}
-		return tx.Model(&av.JoyuVideoList{}).Where("firebase_uid = ?", from).Update("firebase_uid", to).Error
+		if err := lockActiveJoyuAccount(tx, to); err != nil {
+			return err
+		}
+		if err := tx.Model(&av.JoyuVideoList{}).Where("firebase_uid = ?", from).Update("firebase_uid", to).Error; err != nil {
+			return err
+		}
+		return markJoyuAccountDeleted(tx, from)
 	})
 }
 

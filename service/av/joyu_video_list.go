@@ -61,11 +61,7 @@ func RenameJoyuList(uid string, id int64, name string) error {
 	if err != nil {
 		return err
 	}
-	repo := avRepo.NewJoyuVideoList()
-	if _, err := repo.FindOwned(uid, id); err != nil {
-		return err
-	}
-	return repo.Rename(id, name)
+	return avRepo.NewJoyuVideoList().Rename(uid, id, name)
 }
 
 func DeleteJoyuList(uid string, id int64) error {
