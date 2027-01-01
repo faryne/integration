@@ -2,6 +2,7 @@ package nekomaid
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"io"
@@ -182,14 +183,12 @@ func (b *thumb480Backfiller) process(ctx context.Context, key nekomaid.ArtworkKe
 	if err != nil {
 		return fmt.Errorf("upload thumbnail: %w", err)
 	}
-	updated, err := addThumb480(raw, thumbURL)
-	if err != nil {
-		return errThumb480Source{err}
-	}
 	if err := updateIndexedThumb480(ctx, b.es, key, thumbURL); err != nil {
 		return fmt.Errorf("update elasticsearch: %w", err)
 	}
-	if err := b.repo.SaveRawContent(key, updated); err != nil {
+	// 下載與縮圖要花時間，寫入時重讀最新內容，只加上 thumb_480
+	err = b.repo.UpdateContent(key, func(raw string) (string, error) { return addThumb480(raw, thumbURL) })
+	if err != nil && !errors.Is(err, sql.ErrNoRows) { // 處理途中作品被刪掉就不用寫
 		return fmt.Errorf("save full_content: %w", err)
 	}
 	return nil

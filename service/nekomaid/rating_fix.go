@@ -73,20 +73,10 @@ func RunRatingFix(dryRun bool) {
 
 // fixRating ES 最後才寫：清單是從 ES 查的，MySQL 失敗時下次重跑還找得到這件作品
 func fixRating(ctx context.Context, repo *nekomaidRepo.Thumb480Repository, es *elasticsearch.Client, target ratingFixTarget) error {
-	raw, err := repo.RawContent(target.Key)
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		// 只存在 ES 的舊文件，沒有 MySQL 資料要改
-	case err != nil:
-		return fmt.Errorf("load full_content: %w", err)
-	default:
-		updated, err := setContentField(raw, "is_r18", 1)
-		if err != nil {
-			return err
-		}
-		if err := repo.SaveR18(target.Key, updated); err != nil {
-			return fmt.Errorf("save artwork: %w", err)
-		}
+	err := repo.UpdateContentAsR18(target.Key, func(raw string) (string, error) { return setContentField(raw, "is_r18", 1) })
+	// 查不到列是只存在 ES 的舊文件，沒有 MySQL 資料要改
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("save artwork: %w", err)
 	}
 	if err := updateIndexedArtwork(ctx, es, target.DocumentID, map[string]any{"r18": true}); err != nil {
 		return fmt.Errorf("update elasticsearch: %w", err)

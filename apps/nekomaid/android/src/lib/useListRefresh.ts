@@ -8,6 +8,7 @@ import {
   isListStale,
   refreshList,
   refreshMessage,
+  useListGeneration,
 } from "@app/lib/listRefresh.ts";
 import { showSnack } from "@app/lib/snack.ts";
 
@@ -19,24 +20,25 @@ export function useListRefresh(
   loadedAt: number | undefined,
 ) {
   const key = JSON.stringify(nekomaidListKey(request));
-  const [refreshingKey, setRefreshingKey] = useState("");
-  /** 畫面上目前的列表；離開頁面或換條件後，還在跑的更新不再提示 */
-  const currentKey = useRef("");
-  const runningKey = useRef("");
+  const generation = useListGeneration();
+  const [refreshing, setRefreshing] = useState(false);
+  /** 進行中的更新；離開頁面、換條件或重新載入就作廢，之後換回同一個條件也不會恢復 */
+  const running = useRef<AbortController>(null);
 
   const run = useCallback(
     async (auto: boolean) => {
-      if (runningKey.current === key) return;
-      runningKey.current = key;
-      setRefreshingKey(key);
-      const isCurrent = () => currentKey.current === key;
+      if (running.current) return;
+      const controller = new AbortController();
+      const { signal } = controller;
+      running.current = controller;
+      setRefreshing(true);
       try {
         // 自動更新途中如果開始往下看，就不要換掉列表
         const result = await refreshList(
           request,
-          () => isCurrent() && (!auto || atTop()),
+          () => !signal.aborted && (!auto || atTop()),
         );
-        if (!result) return;
+        if (!result || signal.aborted) return;
         if (!auto) window.scrollTo({ top: 0 });
         if (!auto || result.newCount)
           showSnack(
@@ -48,21 +50,28 @@ export function useListRefresh(
           );
       } catch {
         // 自動更新不是使用者要求的，失敗時不打擾；下拉仍看得到上次更新時間
-        if (!auto && isCurrent()) showSnack("更新失敗，請檢查網路後再試一次");
+        if (!auto && !signal.aborted)
+          showSnack("更新失敗，請檢查網路後再試一次");
       } finally {
-        if (runningKey.current === key) runningKey.current = "";
-        setRefreshingKey((value) => (value === key ? "" : value));
+        // 作廢的更新晚結束時，不能動到後來開始的更新
+        if (running.current === controller) {
+          running.current = null;
+          setRefreshing(false);
+        }
       }
     },
-    [key, request],
+    [request],
   );
 
-  useEffect(() => {
-    currentKey.current = key;
-    return () => {
-      currentKey.current = "";
-    };
-  }, [key]);
+  // 要放在下面的自動更新之前：換條件或重新載入時先作廢舊的，才能開始新的
+  useEffect(
+    () => () => {
+      running.current?.abort();
+      running.current = null;
+      setRefreshing(false);
+    },
+    [generation, key],
+  );
 
   useEffect(() => {
     const refreshIfStale = () => {
@@ -80,7 +89,7 @@ export function useListRefresh(
   }, [loadedAt, run]);
 
   return {
-    refreshing: refreshingKey === key,
+    refreshing,
     refresh: useCallback(() => void run(false), [run]),
   };
 }
