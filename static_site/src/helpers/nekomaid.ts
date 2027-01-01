@@ -1,4 +1,7 @@
-import type { NekomaidArtwork } from "@/types/nekomaid.ts";
+import type {
+  NekomaidArtwork,
+  NekomaidSearchPayload,
+} from "@/types/nekomaid.ts";
 import { userscripts } from "@/data/userscript.ts";
 import { setAgeConfirmed, useAgeConfirmed } from "@/helpers/ageConfirmation.ts";
 
@@ -97,6 +100,17 @@ export function isAnimatedArtwork(item: NekomaidArtwork) {
 
 export function artworkPhotoCount(item: NekomaidArtwork) {
   return Number(item.photos_cnt ?? item.photos?.length ?? 0);
+}
+
+/** 列表的相關 tag：後端統計的排前面，再補上這一頁作品的 tag，最多 40 個；exclude 是正在搜尋的 tag */
+export function relatedTags(payload?: NekomaidSearchPayload, exclude = "") {
+  const artworks = payload?.artworks ?? payload?.items ?? [];
+  const tags = new Set([
+    ...(payload?.relative_tags ?? []),
+    ...artworks.flatMap((item) => item.tags ?? []),
+  ]);
+  tags.delete(exclude);
+  return [...tags].slice(0, 40);
 }
 
 export function setR18ConfirmedCookie() {

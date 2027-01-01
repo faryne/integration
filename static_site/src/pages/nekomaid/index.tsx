@@ -58,6 +58,7 @@ import {
   itemSite,
   nekomaidPath,
   nekomaidTargetPath,
+  relatedTags,
   siteLabels,
   setR18ConfirmedCookie,
   useR18Confirmed,
@@ -325,16 +326,7 @@ function ListPage({
   const artworks = payload?.artworks ?? payload?.items ?? [];
   const total = search.data?.total;
   const author = payload?.author;
-  const tags = useMemo(
-    () =>
-      Array.from(
-        new Set([
-          ...(payload?.relative_tags ?? []),
-          ...artworks.flatMap((item) => item.tags ?? []),
-        ]),
-      ).slice(0, 40),
-    [artworks, payload?.relative_tags],
-  );
+  const tags = useMemo(() => relatedTags(payload), [payload]);
 
   useTitle("難以名狀的抓圖器", { path: nekomaidPath() });
 
