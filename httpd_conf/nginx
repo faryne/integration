@@ -46,6 +46,19 @@ map "$is_social_bot:$uri" $sns_render {
     "~^1:" 1;
 }
 
+# 搜尋引擎的爬蟲；Google-InspectionTool 是 Search Console 的網址審查
+map $http_user_agent $is_search_bot {
+    default 0;
+    ~*(Googlebot|Google-InspectionTool|GoogleOther|bingbot|Applebot|YandexBot|DuckDuckBot|Baiduspider|Yeti|SeznamBot|PetalBot|Slurp) 1;
+}
+
+# 搜尋引擎爬 nekomaid 的作品頁、畫師頁時先問後端：禁抓的回 410（已移除），其他照常顯示前端。
+# 前端是 SPA，不管有沒有作品都回 200，搜尋引擎不會把禁抓的頁面移除
+map "$is_search_bot:$uri" $nekomaid_page_check {
+    default 0;
+    "~^1:(?:/nekomaid)?/(?:pixiv|nico|tinami)/[^/]" 1;
+}
+
 server {
     listen 80;
     listen [::]:80;
@@ -127,12 +140,41 @@ server {
         }
     }
 
+    # 後端確認不是禁抓後用 X-Accel-Redirect 轉到 @spa；後端沒有回應時也照常顯示前端。
+    # proxy_pass 帶變數時網址原樣送出，$uri 不會被改掉，轉到 @spa 時仍是原本的路徑
+    location @nekomaid_page {
+        error_page 502 503 504 = @spa;
+        proxy_pass http://faryne_api/sns-seo/nekomaid/page$request_uri;
+        proxy_set_header Host faryne.dev;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    # 跟 location / 的前端一樣
+    location @spa {
+        proxy_pass https://beta.faryne.dev;
+        proxy_ssl_server_name on;
+        proxy_ssl_name beta.faryne.dev;
+        proxy_set_header Host beta.faryne.dev;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
     # React/Vite SPA fallback.
     location / {
         error_page 418 = @faryne_sns;
+        error_page 417 = @nekomaid_page;
+        # 讓 @nekomaid_page 在後端沒有回應時能再轉到 @spa
+        recursive_error_pages on;
 
         if ($sns_render) {
             return 418;
+        }
+        if ($nekomaid_page_check) {
+            return 417;
         }
 
         proxy_pass https://beta.faryne.dev;
@@ -188,11 +230,40 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 
+    # 後端確認不是禁抓後用 X-Accel-Redirect 轉到 @spa；後端沒有回應時也照常顯示前端。
+    # proxy_pass 帶變數時網址原樣送出，$uri 不會被改掉，轉到 @spa 時仍是原本的路徑
+    location @nekomaid_page {
+        error_page 502 503 504 = @spa;
+        proxy_pass http://faryne_api/sns-seo/nekomaid/page$request_uri;
+        proxy_set_header Host faryne.dev;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    # 跟 location / 的前端一樣
+    location @spa {
+        proxy_pass https://nekomaid.web.app;
+        proxy_ssl_server_name on;
+        proxy_ssl_name nekomaid.web.app;
+        proxy_set_header Host nekomaid.web.app;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
     location / {
         error_page 418 = @nekomaid_sns;
+        error_page 417 = @nekomaid_page;
+        # 讓 @nekomaid_page 在後端沒有回應時能再轉到 @spa
+        recursive_error_pages on;
 
         if ($sns_render) {
             return 418;
+        }
+        if ($nekomaid_page_check) {
+            return 417;
         }
 
         proxy_pass https://nekomaid.web.app;

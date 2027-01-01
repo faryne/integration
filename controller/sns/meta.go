@@ -57,6 +57,28 @@ func OGImage(ctx fiber.Ctx) error {
 	}
 }
 
+// NekomaidPage 搜尋引擎來爬作品頁、畫師頁時由 nginx 轉進來：禁抓的回 410，
+// 其他的用 X-Accel-Redirect 請 nginx 照常顯示前端（各 server 的 @spa，見 httpd_conf/nginx）。
+// @Summary Nekomaid page status for search engines
+// @Tags SNS
+// @Produce html
+// @Param path path string true "Page path, e.g. pixiv/{authorId}/{artworkId}"
+// @Success 200 {string} string "Handled by nginx"
+// @Failure 410 {string} string "HTML"
+// @Router /sns-seo/nekomaid/page/{path} [get]
+func NekomaidPage(ctx fiber.Ctx) error {
+	html, gone, err := serviceSNS.RenderNekomaidGone(ctx.Params("*"))
+	if err != nil {
+		return err
+	}
+	if !gone {
+		ctx.Set("X-Accel-Redirect", "@spa")
+		return ctx.SendStatus(fiber.StatusOK)
+	}
+	ctx.Set(fiber.HeaderContentType, fiber.MIMETextHTMLCharsetUTF8)
+	return ctx.Status(fiber.StatusGone).SendString(html)
+}
+
 // SteamLoomRobots renders robots.txt for steamloom.works.
 // @Summary SteamLoom robots.txt
 // @Tags SNS

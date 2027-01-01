@@ -40,9 +40,7 @@ func GetArtworkDetail(site, authorID, artworkID string, recommendationSize int, 
 	site = strings.ToLower(strings.TrimSpace(site))
 	authorID = strings.TrimSpace(authorID)
 	artworkID = strings.TrimSpace(artworkID)
-	if site == "tinami" && !strings.HasPrefix(artworkID, "ti") {
-		artworkID = "ti" + artworkID
-	}
+	artworkID = storedArtworkID(site, artworkID)
 	if site == "" || authorID == "" || artworkID == "" {
 		return nil, ErrArtworkNotFound
 	}
