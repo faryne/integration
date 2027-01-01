@@ -16,6 +16,29 @@ import {
   useR18Confirmed,
 } from "@/helpers/nekomaid.ts";
 
+/** 確認年齡後圖片不再模糊，改在左下角標示；樣式與 App 的卡片一致 */
+function R18Badge() {
+  return (
+    <Box
+      sx={{
+        bgcolor: "rgba(23, 17, 14, 0.78)",
+        borderRadius: 3,
+        bottom: 8,
+        color: "#fff",
+        fontSize: 12,
+        fontWeight: 700,
+        left: 8,
+        position: "absolute",
+        px: 1,
+        py: 0.25,
+        zIndex: 1,
+      }}
+    >
+      R18
+    </Box>
+  );
+}
+
 export function ArtworkCard({
   item,
   forceBlur = false,
@@ -73,6 +96,7 @@ export function ArtworkCard({
           authorId={String(item.author_id)}
           site={site}
         />
+        {themed && r18Confirmed && isR18Artwork(item) && <R18Badge />}
         {thumb && (
           <Box
             sx={{
