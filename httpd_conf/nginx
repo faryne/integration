@@ -153,6 +153,14 @@ server {
     ssl_certificate /etc/letsencrypt/live/neko.maid.tw/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/neko.maid.tw/privkey.pem;
 
+    # Android App 驗證網域用：點 neko.maid.tw 的作品、畫師連結會直接開 App（apps/nekomaid/android）。
+    # 指紋是正式簽章憑證的 SHA-256（公開資訊，可從已發佈的 APK 讀出）；換簽章金鑰時要一起改。
+    # 沒有這段時會落到 Firebase Hosting 自動產生的空清單。
+    location = /.well-known/assetlinks.json {
+        default_type application/json;
+        return 200 '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"tw.maid.neko","sha256_cert_fingerprints":["DB:88:FF:53:26:71:E4:39:C4:2E:7B:BD:87:7E:51:6D:A5:3F:35:AB:AC:3A:79:77:61:0A:9B:F7:C1:E1:08:46"]}}]';
+    }
+
     # 前端打同網域的 /api/*；^~ 讓它優先於下面 retrieve.json／search.rss 的 regex location
     location ^~ /api/ {
         include /etc/nginx/snippets/faryne_api_proxy.conf;
