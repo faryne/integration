@@ -1,3 +1,4 @@
+import { InfiniteQueryObserver } from "@tanstack/react-query";
 import { expect, test, vi } from "vitest";
 
 import {
@@ -11,6 +12,7 @@ import {
   isListStale,
   refreshList,
   refreshMessage,
+  resetLists,
 } from "@app/lib/listRefresh.ts";
 import { queryClient } from "@app/lib/queryClient.ts";
 import { emptyFilters, toSearchRequest } from "@app/lib/searchFilters.ts";
@@ -56,49 +58,66 @@ test("往上滑不會拉開列表，拉得夠遠才到更新門檻", () => {
   expect(pullDistance(1000)).toBeGreaterThan(pullThreshold);
 });
 
-test("更新途中列表被重新載入或作廢時，晚到的舊結果不會蓋掉新資料", async () => {
+test("更新途中重新載入或作廢時，晚到的舊結果不會取消新請求或蓋掉資料", async () => {
   const request = toSearchRequest(emptyFilters, true, {});
   const queryKey = nekomaidListKey(request);
-  const page = (id: string, loaded_at: number) =>
+  const page = (id: string) =>
     ({
       data: { artworks: [artwork(id, 1)] },
-      loaded_at,
+      loaded_at: 0,
       per_page: 30,
     }) as unknown as NekomaidListPage;
-  const show = (item: NekomaidListPage) =>
-    queryClient.setQueryData(queryKey, { pages: [item], pageParams: [""] });
-  const shown = () =>
-    queryClient.getQueryData<{ pages: NekomaidListPage[] }>(queryKey)?.pages[0];
-  /** 開始更新，等 during 做完才讓 API 回應 */
-  const refreshWhile = async (during: () => void, canApply = () => true) => {
+  const before = page("原本");
+  const stale = page("舊的更新");
+  const reloaded = page("重新載入");
+  /** 下一次呼叫 API 時不馬上回應，呼叫回傳的函式才回應 */
+  const holdResponse = () => {
     let respond = (_page: NekomaidListPage) => {};
     vi.mocked(fetchNekomaidListPage).mockReturnValueOnce(
       new Promise((resolve) => {
         respond = resolve;
       }),
     );
-    const result = refreshList(request, canApply);
-    during();
-    respond(page("舊的更新", Date.now()));
-    return result;
+    return (item: NekomaidListPage) => respond(item);
   };
-  const before = page("原本", 0);
-  const reloaded = page("重新載入", Date.now() + 1000);
+  // 模擬畫面上正在顯示的列表：resetQueries 只會重抓有人在看的查詢
+  const observer = new InfiniteQueryObserver(queryClient, {
+    getNextPageParam: () => undefined,
+    initialPageParam: "",
+    queryFn: () => fetchNekomaidListPage(request),
+    queryKey,
+  });
+  queryClient.setQueryData(queryKey, { pages: [before], pageParams: [""] });
+  const unsubscribe = observer.subscribe(() => {});
+  const shown = () => observer.getCurrentResult().data?.pages[0];
 
-  show(before);
-  expect(await refreshWhile(() => show(reloaded))).toBeNull();
-  expect(shown()).toEqual(reloaded);
-
-  show(before);
-  expect(
-    await refreshWhile(
-      () => {},
-      () => false,
-    ),
-  ).toBeNull();
+  // 離開頁面或換條件：保留原本的列表
+  let respondRefresh = holdResponse();
+  let refreshing = refreshList(request, () => false);
+  respondRefresh(stale);
+  expect(await refreshing).toBeNull();
   expect(shown()).toEqual(before);
 
-  expect(await refreshWhile(() => {})).not.toBeNull();
-  expect(shown()?.data.artworks?.[0].artwork_id).toBe("舊的更新");
+  // 同一個條件重新載入，舊的更新比新請求先回應（只重載這份、全部重載都一樣）
+  for (const reset of [() => resetLists(request), () => resetLists()]) {
+    respondRefresh = holdResponse();
+    refreshing = refreshList(request, () => true);
+    const respondReload = holdResponse();
+    const reloading = reset();
+    respondRefresh(stale);
+    expect(await refreshing).toBeNull();
+    expect(observer.getCurrentResult().isFetching).toBe(true);
+    respondReload(reloaded);
+    await reloading;
+    expect(shown()).toEqual(reloaded);
+  }
+
+  // 沒有被打斷的更新照常套用
+  respondRefresh = holdResponse();
+  refreshing = refreshList(request, () => true);
+  respondRefresh(stale);
+  expect(await refreshing).not.toBeNull();
+  expect(shown()).toEqual(stale);
+  unsubscribe();
   queryClient.clear();
 });

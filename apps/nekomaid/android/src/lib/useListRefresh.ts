@@ -8,6 +8,7 @@ import {
   isListStale,
   refreshList,
   refreshMessage,
+  useListGeneration,
 } from "@app/lib/listRefresh.ts";
 import { showSnack } from "@app/lib/snack.ts";
 
@@ -19,8 +20,9 @@ export function useListRefresh(
   loadedAt: number | undefined,
 ) {
   const key = JSON.stringify(nekomaidListKey(request));
+  const generation = useListGeneration();
   const [refreshing, setRefreshing] = useState(false);
-  /** 進行中的更新；離開頁面或換條件就作廢，之後換回同一個條件也不會恢復 */
+  /** 進行中的更新；離開頁面、換條件或重新載入就作廢，之後換回同一個條件也不會恢復 */
   const running = useRef<AbortController>(null);
 
   const run = useCallback(
@@ -61,14 +63,14 @@ export function useListRefresh(
     [request],
   );
 
-  // 要放在下面的自動更新之前：換條件時先作廢舊的，才能開始新的
+  // 要放在下面的自動更新之前：換條件或重新載入時先作廢舊的，才能開始新的
   useEffect(
     () => () => {
       running.current?.abort();
       running.current = null;
       setRefreshing(false);
     },
-    [key],
+    [generation, key],
   );
 
   useEffect(() => {

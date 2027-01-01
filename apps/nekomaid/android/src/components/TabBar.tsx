@@ -3,8 +3,9 @@ import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import SearchIcon from "@mui/icons-material/Search";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import { Box, ButtonBase, Paper } from "@mui/material";
-import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
+
+import { resetLists } from "@app/lib/listRefresh.ts";
 
 const tabs = [
   { label: "探索", path: "/", Icon: SearchIcon },
@@ -16,15 +17,11 @@ const tabs = [
 /** 底部主要分頁；在探索頁再按一次「探索」會回到最上面並重新載入 */
 export function TabBar() {
   const { pathname } = useLocation();
-  const queryClient = useQueryClient();
 
   const handleClick = (path: string) => {
     if (path !== pathname) return;
     window.scrollTo({ top: 0 });
-    if (path === "/")
-      void queryClient.resetQueries({
-        queryKey: ["nekomaid", "infinite-search"],
-      });
+    if (path === "/") void resetLists();
   };
 
   return (

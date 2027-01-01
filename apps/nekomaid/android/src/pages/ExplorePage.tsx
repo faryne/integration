@@ -9,14 +9,10 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import {
-  nekomaidListKey,
-  useNekomaidInfiniteSearch,
-} from "@/apis/nekomaid/search.ts";
+import { useNekomaidInfiniteSearch } from "@/apis/nekomaid/search.ts";
 import { siteLabels } from "@/helpers/nekomaid.ts";
 import {
   ArtworkMasonry,
@@ -28,6 +24,7 @@ import { SearchSheet } from "@app/components/SearchSheet.tsx";
 import { StatusMessage } from "@app/components/StatusMessage.tsx";
 import { TabBar } from "@app/components/TabBar.tsx";
 import icon from "@app/icon.webp";
+import { resetLists } from "@app/lib/listRefresh.ts";
 import {
   emptyFilters,
   filtersFromParams,
@@ -56,7 +53,6 @@ export function ExplorePage() {
   const loadedAt = pages?.[0]?.loaded_at;
   const { refreshing, refresh } = useListRefresh(request, loadedAt);
   const pageRef = useRef<HTMLDivElement>(null);
-  const queryClient = useQueryClient();
   const items = useMemo(
     () => pages?.flatMap((page) => page.data.artworks ?? []) ?? [],
     [pages],
@@ -68,12 +64,7 @@ export function ExplorePage() {
   const applyFilters = (next: SearchFilters) => {
     setSheetOpen(false);
     // 換條件就抓最新的，不沿用之前看過的舊列表；從作品頁返回不會走到這裡，捲動位置不受影響
-    void queryClient.resetQueries({
-      exact: true,
-      queryKey: nekomaidListKey(
-        toSearchRequest(next, showR18, { site, authorId }),
-      ),
-    });
+    void resetLists(toSearchRequest(next, showR18, { site, authorId }));
     navigate({ search: filtersToSearch(next) });
   };
   const { fetchNextPage, isFetching } = search;

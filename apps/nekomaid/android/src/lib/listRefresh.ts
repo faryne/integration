@@ -9,6 +9,24 @@ import {
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
 import { artworkKey } from "@app/lib/photo.ts";
 import { queryClient } from "@app/lib/queryClient.ts";
+import { createStore } from "@app/lib/store.ts";
+
+/** 列表每次從頭重新載入就加一；世代變了，之前開始的更新就作廢 */
+const generation = createStore(0);
+export const useListGeneration = generation.use;
+
+/**
+ * 從頭重新載入列表：指定條件時只載入那一份，不指定就全部。
+ * 重新載入一律走這裡，不要直接 resetQueries，否則進行中的更新會取消新的請求。
+ */
+export function resetLists(request?: NekomaidListRequest) {
+  generation.set(generation.get() + 1);
+  return queryClient.resetQueries(
+    request
+      ? { exact: true, queryKey: nekomaidListKey(request) }
+      : { queryKey: ["nekomaid", "infinite-search"] },
+  );
+}
 
 /** 列表超過這麼久就算舊的，回到 App 時自動更新 */
 const staleAfter = 30 * 60_000;
@@ -45,23 +63,23 @@ export function refreshMessage(
 
 /**
  * 重抓第一頁並換掉整份列表；抓到之前保留原本的內容，失敗時也不會變成空白。
- * canApply 回傳 false，或等待期間列表已經重新載入過時，放棄結果並回傳 null。
+ * canApply 回傳 false，或等待期間列表開始重新載入時，放棄結果並回傳 null。
  */
 export async function refreshList(
   request: NekomaidListRequest,
   canApply: () => boolean,
 ) {
   const queryKey = nekomaidListKey(request);
-  const startedAt = Date.now();
+  const started = generation.get();
+  const isValid = () => generation.get() === started && canApply();
   const page = await fetchNekomaidListPage(request);
-  if (!canApply()) return null;
+  if (!isValid()) return null;
   // 同時在載入下一頁的話先取消，否則它完成時會把舊列表寫回來
   await queryClient.cancelQueries({ exact: true, queryKey });
+  // 取消時也有等待，要再確認一次
+  if (!isValid()) return null;
   const previous =
     queryClient.getQueryData<InfiniteData<NekomaidListPage>>(queryKey);
-  // 取消時也有等待，要再確認一次；開始更新之後才載入的列表比這次的結果新，不能蓋掉
-  const reloaded = (previous?.pages[0]?.loaded_at ?? 0) > startedAt;
-  if (reloaded || !canApply()) return null;
   queryClient.setQueryData<InfiniteData<NekomaidListPage>>(queryKey, {
     pages: [page],
     pageParams: [""],
