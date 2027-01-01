@@ -29,6 +29,20 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
 
+            <!-- 點 neko.maid.tw 的作品頁、畫師頁連結直接開 App（src/lib/appLinks.ts），其他頁面照舊用瀏覽器。
+                 系統安裝時會讀 https://neko.maid.tw/.well-known/assetlinks.json（httpd_conf/nginx）核對簽章，
+                 測試版的簽章不在裡面，所以不會自動開啟 -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="neko.maid.tw" />
+                <data android:pathPrefix="/pixiv/" />
+                <data android:pathPrefix="/nico/" />
+                <data android:pathPrefix="/tinami/" />
+            </intent-filter>
+
         </activity>
 
         <provider

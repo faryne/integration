@@ -2,6 +2,7 @@ package nekomaid
 
 import (
 	"errors"
+	"strings"
 
 	"faryne.dev/model/entity/nekomaid"
 	"faryne.dev/model/enum"
@@ -63,6 +64,34 @@ func (r *NekomaidRepository) ListAuthors(ids map[enum.NekomaidSite][]string) ([]
 	}
 	return authors, query.Find(&authors).Error
 }
+
+// AuthorNameQuery 用名字找畫師的條件；Sites、AuthorId 空的就不限
+type AuthorNameQuery struct {
+	Keyword  string
+	Sites    []string
+	AuthorId string
+	Limit    int
+}
+
+// FindAuthorsByName 名字包含關鍵字的畫師，名字短的（最接近的）在前；整位禁抓的不列
+func (r *NekomaidRepository) FindAuthorsByName(input AuthorNameQuery) ([]nekomaid.ArtworkAuthor, error) {
+	query := r.GetDB().
+		Where("nickname LIKE ?", "%"+likeEscaper.Replace(input.Keyword)+"%").
+		Where(`NOT EXISTS (SELECT 1 FROM artwork_forbidden f WHERE f.is_deleted = 0
+			AND f.site = artwork_authors.site AND f.author_id = artwork_authors.author_id AND f.artwork_id = '')`)
+	if len(input.Sites) > 0 {
+		query = query.Where("site IN ?", input.Sites)
+	}
+	if input.AuthorId != "" {
+		query = query.Where("author_id = ?", input.AuthorId)
+	}
+	authors := make([]nekomaid.ArtworkAuthor, 0)
+	err := query.Order("CHAR_LENGTH(nickname), author_id").Limit(input.Limit).Find(&authors).Error
+	return authors, err
+}
+
+// likeEscaper 關鍵字裡的 % _ \ 當成一般字元，不是 LIKE 的萬用字元
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 func (r *NekomaidRepository) SaveArtwork(artwork *nekomaid.ArtworkMain) error {
 	return r.GetDB().Create(artwork).Error

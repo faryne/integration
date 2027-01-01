@@ -6,6 +6,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 
+import { listenAppLinks } from "@app/lib/appLinks.ts";
 import { listenBackButton } from "@app/lib/backButton.ts";
 import { queryClient } from "@app/lib/queryClient.ts";
 import { handleRetrieveText } from "@app/lib/retrieve.ts";
@@ -20,6 +21,11 @@ void listenBackButton(() => void router.navigate(-1));
 listenSharedText((text) => {
   void router.navigate("/retrieve");
   handleRetrieveText(text, router.navigate);
+});
+void listenAppLinks((path) => {
+  const { pathname, search } = router.state.location;
+  // 已經在這一頁時不多留一筆紀錄，返回鍵才不會回到同一頁
+  void router.navigate(path, { replace: path === `${pathname}${search}` });
 });
 void loadRecords();
 listenUpdate();

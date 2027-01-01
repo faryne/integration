@@ -69,7 +69,10 @@ export interface NekomaidArtworkDetailResponse {
 export interface NekomaidSearchRequest {
   site?: string;
   authorId?: string;
-  tag?: string;
+  /** 關鍵字：標題、tag、畫師名 */
+  q?: string;
+  tags?: string[];
+  exclude_tags?: string[];
   sites?: string;
   rating?: string;
   type?: string;
@@ -77,6 +80,13 @@ export interface NekomaidSearchRequest {
   min_width?: string;
   nextToken?: string;
   cursor?: string;
+}
+
+/** 畫師 autocomplete 的選項 */
+export interface NekomaidAuthorOption {
+  site: string;
+  author_id: string;
+  nickname: string;
 }
 
 /** 標籤 autocomplete 的選項 */

@@ -10,7 +10,7 @@ const shown = new Set<string>();
 /** 打開作品時要先顯示的那張：動圖是影片，其他是上次看到的那張 */
 const firstPhoto = (artwork: NekomaidArtwork, pageKey: string) =>
   artwork.photos?.find(isVideoPhoto) ??
-  artwork.photos?.[getPagePosition(pageKey)];
+  artwork.photos?.[getPagePosition(pageKey, artwork.photos.length)];
 
 /** 第一張圖是不是還在載入；載入完成或失敗時呼叫 markReady，失敗就交給頁面原本的重試處理 */
 export function useFirstPhoto(

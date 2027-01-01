@@ -142,17 +142,26 @@ var pathCollection = []pathMeta{
 	{Path: "/nekomaid", Title: nekomaidSiteName, SiteName: nekomaidSiteName, Description: nekomaidDescription, Prefix: true},
 }
 
-// RenderHTML 回傳 HTML 與 HTTP 狀態碼（看不到的內容是 404）
+// RenderHTML 回傳 HTML 與 HTTP 狀態碼（看不到的內容是 404，禁抓的作品是 410）
 func RenderHTML(req modelSNS.RenderRequest) (string, int, error) {
+	if html, status, err := RenderNekomaidMissing(req.Path); status != http.StatusOK {
+		return html, status, err
+	}
 	meta := BuildMeta(req)
-	var out strings.Builder
-	if err := htmlTemplate.Execute(&out, meta); err != nil {
+	html, err := executeTemplate(meta)
+	if err != nil {
 		return "", 0, err
 	}
 	if meta.Status == 0 {
 		meta.Status = http.StatusOK
 	}
-	return out.String(), meta.Status, nil
+	return html, meta.Status, nil
+}
+
+func executeTemplate(meta modelSNS.Meta) (string, error) {
+	var out strings.Builder
+	err := htmlTemplate.Execute(&out, meta)
+	return out.String(), err
 }
 
 func BuildMeta(req modelSNS.RenderRequest) modelSNS.Meta {
@@ -644,8 +653,12 @@ var htmlTemplate = template.Must(template.New("sns").Parse(`<!doctype html>
   <main>
     <h1>{{ .Title }}</h1>
     <p>{{ .Description }}</p>
+    {{- if .RedirectURL }}
     <p><a href="{{ .RedirectURL }}">前往頁面</a></p>
+    {{- end }}
   </main>
+  {{- if .RedirectURL }}
   <script>location.replace({{ .RedirectURL }});</script>
+  {{- end }}
 </body>
 </html>`))

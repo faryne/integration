@@ -9,7 +9,7 @@ type RenderRequest struct {
 }
 
 type Meta struct {
-	// Status 是回給爬蟲的 HTTP 狀態碼；0 視為 200。私人／不存在的內容回 404，平台就不產生預覽卡。
+	// Status 是回給爬蟲的 HTTP 狀態碼；0 視為 200。私人／不存在的內容回 404、禁抓的作品回 410，平台就不產生預覽卡。
 	Status      int
 	Title       string
 	SiteName    string
@@ -22,6 +22,7 @@ type Meta struct {
 	ImageHeight int
 	Robots      string
 	Type        string
+	// RedirectURL 空字串時不轉址（禁抓或不存在的頁面）
 	RedirectURL string
 	// SiteURL 是 JSON-LD isPartOf 的網站網址，跟著網域走（SteamLoom 指 steamloom.works）
 	SiteURL string

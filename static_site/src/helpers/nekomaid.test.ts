@@ -32,7 +32,7 @@ test("沒有作品 ID 時是畫師頁", () => {
 test("相關 tag：後端統計的排前面、不重複，也不含正在搜尋的 tag", () => {
   const artworks = [{ tags: ["貓", "夜景"] } as NekomaidArtwork];
   expect(
-    relatedTags({ relative_tags: ["原創", "貓"], artworks }, "原創"),
+    relatedTags({ relative_tags: ["原創", "貓"], artworks }, ["原創"]),
   ).toEqual(["貓", "夜景"]);
   expect(relatedTags()).toEqual([]);
 });

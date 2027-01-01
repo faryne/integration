@@ -4,13 +4,16 @@ import { useParams } from "react-router-dom";
 import { useNekomaidArtworkDetail } from "@/apis/nekomaid/search.ts";
 import { isR18Artwork } from "@/helpers/nekomaid.ts";
 import { useNekomaidImageRetry } from "@/helpers/nekomaidImageRetry.ts";
+import { effectiveRating } from "@app/lib/searchFilters.ts";
 import { useSettings } from "@app/lib/settings.ts";
 
 /** 作品頁與全螢幕共用：依網址取作品、判斷 R18、處理原圖網址過期 */
 export function useArtwork() {
   const { site = "", authorId = "", artworkId = "" } = useParams();
   const { showR18 } = useSettings();
-  const detail = useNekomaidArtworkDetail(site, authorId, artworkId);
+  const detail = useNekomaidArtworkDetail(site, authorId, artworkId, {
+    recommendationRating: effectiveRating({ rating: "" }, showR18),
+  });
   const pageKey = `${site}/${authorId}/${artworkId}`;
   const handleImageError = useNekomaidImageRetry(pageKey, detail);
   const artwork = detail.data?.artwork;

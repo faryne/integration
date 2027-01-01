@@ -12,17 +12,20 @@ import {
 import { type FormEvent, useId, useState } from "react";
 
 import { nekomaidSurface } from "@/components/nekomaid/nekomaidTheme.ts";
+import { pickTag } from "./search/searchConditions.ts";
+import { SearchSuggestions } from "./search/SearchSuggestions.tsx";
 import { SearchFilterFields } from "./SearchFilterFields.tsx";
 import {
   activeFilters,
   emptySearch,
+  type NekomaidSearchFormValue,
   normalizeSearch,
   useSearchDraft,
 } from "./searchForm.ts";
 import { useListSearch } from "./useListSearch.ts";
 
 /**
- * 電腦版 header 的搜尋框。按 Enter 就搜尋，沒打字也可以（列出全部作品）；
+ * 電腦版 header 的搜尋框。按 Enter 就在標題、tag、畫師裡找，打字時列出建議的 tag 與畫師；
  * 篩選面板裡的條件要送出才生效，點外面關掉就不算。
  */
 export function HeaderSearch() {
@@ -30,20 +33,27 @@ export function HeaderSearch() {
   const { draft, update } = useSearchDraft(value);
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
+  // 打了字才列建議；送出、選完或點外面就收起來
+  const [suggesting, setSuggesting] = useState(false);
   const panelId = useId();
   const activeCount = activeFilters(value).length;
 
   const close = () => {
+    setSuggesting(false);
     if (!open) return;
     setOpen(false);
-    // 打到一半的 tag 留著，只還原沒套用的條件
-    update({ ...value, tag: draft.tag });
+    // 打到一半的字留著，只還原沒套用的條件
+    update({ ...value, keyword: draft.keyword });
   };
 
+  const apply = (next: NekomaidSearchFormValue) => {
+    setOpen(false);
+    setSuggesting(false);
+    search(normalizeSearch(next));
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setOpen(false);
-    search(normalizeSearch(draft));
+    apply(draft);
   };
 
   return (
@@ -71,37 +81,29 @@ export function HeaderSearch() {
             <SearchIcon fontSize="small" />
           </IconButton>
           <InputBase
-            inputProps={{ "aria-label": "搜尋 tag" }}
+            inputProps={{
+              "aria-label": "搜尋 tag、標題、畫師",
+              autoComplete: "off",
+            }}
             onBlur={() => setFocused(false)}
-            onChange={(event) => update({ tag: event.target.value })}
+            onChange={(event) => {
+              update({ keyword: event.target.value });
+              setOpen(false);
+              setSuggesting(true);
+            }}
             onFocus={() => setFocused(true)}
-            placeholder="搜尋 tag，按 Enter 搜尋"
+            placeholder="搜尋 tag、標題、畫師，按 Enter 搜尋"
             sx={{ flex: 1, minWidth: 0 }}
-            value={draft.tag}
+            value={draft.keyword}
           />
-          {focused && draft.tag && (
-            <Box
-              aria-hidden
-              component="kbd"
-              sx={{
-                border: 1,
-                borderColor: "divider",
-                borderRadius: "6px",
-                color: "text.secondary",
-                flexShrink: 0,
-                fontFamily: "inherit",
-                fontSize: 12,
-                mx: 1,
-                px: 0.75,
-              }}
-            >
-              Enter ↵
-            </Box>
-          )}
           <Button
             aria-controls={panelId}
             aria-expanded={open}
-            onClick={() => (open ? close() : setOpen(true))}
+            onClick={() => {
+              setSuggesting(false);
+              if (open) close();
+              else setOpen(true);
+            }}
             startIcon={<TuneIcon />}
             sx={{
               color: "text.primary",
@@ -133,6 +135,55 @@ export function HeaderSearch() {
             )}
           </Button>
         </Box>
+        {suggesting && draft.keyword.trim() && (
+          <Paper
+            elevation={8}
+            sx={{
+              borderRadius: 2,
+              left: 0,
+              maxHeight: "calc(100vh - 120px)",
+              mt: 1,
+              overflowY: "auto",
+              pb: 1,
+              position: "absolute",
+              right: 0,
+              top: "100%",
+              zIndex: "modal",
+            }}
+          >
+            <SearchSuggestions
+              hint={
+                <Box
+                  aria-hidden
+                  component="kbd"
+                  sx={{
+                    border: 1,
+                    borderColor: "#CDB9B2",
+                    borderRadius: "6px",
+                    color: "text.secondary",
+                    flexShrink: 0,
+                    fontFamily: "inherit",
+                    fontSize: 12,
+                    px: 0.75,
+                  }}
+                >
+                  Enter ↵
+                </Box>
+              }
+              onAuthor={() => {
+                setSuggesting(false);
+                update({ keyword: "" });
+              }}
+              onKeyword={() => apply(draft)}
+              onTag={(tag, state) => {
+                update({ keyword: "" });
+                apply(pickTag(value, tag, state));
+              }}
+              query={draft.keyword}
+              rating={value.rating}
+            />
+          </Paper>
+        )}
         {open && (
           <Paper
             elevation={8}
@@ -152,7 +203,15 @@ export function HeaderSearch() {
               <SearchFilterFields draft={draft} onChange={update} />
               <Stack direction="row" spacing={1.25}>
                 <Button
-                  onClick={() => update({ ...emptySearch, tag: draft.tag })}
+                  onClick={() =>
+                    // 只清這個面板裡的條件，tag 在右邊的條件列拿掉
+                    update({
+                      ...emptySearch,
+                      keyword: draft.keyword,
+                      tags: draft.tags,
+                      excludeTags: draft.excludeTags,
+                    })
+                  }
                   type="button"
                   variant="outlined"
                 >
