@@ -77,7 +77,8 @@ export async function joyuApi<T>(
   }
 }
 
-const followsKey = (uid?: string) => ["joyu/follows", uid];
+/** 全部追蹤（愛心狀態）；App 下拉更新時要跟追蹤頁一起重抓 */
+export const followsKey = (uid?: string) => ["joyu/follows", uid];
 export const feedKey = (uid?: string) => ["joyu/feed", uid];
 export const upcomingKey = (uid?: string) => ["joyu/upcoming", uid];
 

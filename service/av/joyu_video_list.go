@@ -46,16 +46,14 @@ func CreateJoyuList(uid string, req avEntity.JoyuVideoListRequest) (string, erro
 	if no == "" && req.No != "" {
 		return "", ErrMarkInvalid
 	}
-	repo := avRepo.NewJoyuVideoList()
-	lists, err := repo.ListByUID(uid)
+	id, ok, err := avRepo.NewJoyuVideoList().Create(uid, name, no, joyuListLimit)
 	if err != nil {
 		return "", err
 	}
-	if len(lists) >= joyuListLimit {
+	if !ok {
 		return "", ErrListLimit
 	}
-	id, err := repo.Create(uid, name, no)
-	return strconv.FormatInt(id, 10), err
+	return strconv.FormatInt(id, 10), nil
 }
 
 func RenameJoyuList(uid string, id int64, name string) error {
@@ -63,19 +61,11 @@ func RenameJoyuList(uid string, id int64, name string) error {
 	if err != nil {
 		return err
 	}
-	repo := avRepo.NewJoyuVideoList()
-	if _, err := repo.FindOwned(uid, id); err != nil {
-		return err
-	}
-	return repo.Rename(id, name)
+	return avRepo.NewJoyuVideoList().Rename(uid, id, name)
 }
 
 func DeleteJoyuList(uid string, id int64) error {
-	repo := avRepo.NewJoyuVideoList()
-	if _, err := repo.FindOwned(uid, id); err != nil {
-		return err
-	}
-	return repo.Remove(id)
+	return avRepo.NewJoyuVideoList().Remove(uid, id)
 }
 
 // JoyuListsOf 這部片在自己建的哪些片單裡（影片頁「放進片單」用）
@@ -91,49 +81,34 @@ func JoyuListsOf(uid, no string) ([]string, error) {
 	return out, err
 }
 
-// ownedListItem 改片單內容前的共同檢查：番號格式、片單是自己的
-func ownedListItem(uid string, id int64, no string) (*avRepo.RepositoryJoyuVideoList, string, error) {
-	if no = normalizeVideoNo(no); no == "" {
-		return nil, "", ErrMarkInvalid
-	}
-	repo := avRepo.NewJoyuVideoList()
-	_, err := repo.FindOwned(uid, id)
-	return repo, no, err
-}
-
 func AddJoyuListItem(uid string, id int64, no string) error {
-	repo, no, err := ownedListItem(uid, id, no)
-	if err != nil {
-		return err
+	if no = normalizeVideoNo(no); no == "" {
+		return ErrMarkInvalid
 	}
-	counts, err := repo.CountItems([]int64{id})
-	if err != nil {
-		return err
-	}
-	if counts[id] >= joyuListItemLimit {
+	ok, err := avRepo.NewJoyuVideoList().AddItem(uid, id, no, joyuListItemLimit)
+	if err == nil && !ok {
 		return ErrListItemLimit
 	}
-	return repo.AddItem(id, no)
+	return err
 }
 
 func RemoveJoyuListItem(uid string, id int64, no string) error {
-	repo, no, err := ownedListItem(uid, id, no)
-	if err != nil {
-		return err
+	if no = normalizeVideoNo(no); no == "" {
+		return ErrMarkInvalid
 	}
-	return repo.RemoveItem(id, no)
+	return avRepo.NewJoyuVideoList().RemoveItem(uid, id, no)
 }
 
 // PinJoyuListItem 放到前排（最多 joyuShelfFront 部）或拿下來
 func PinJoyuListItem(uid string, id int64, no string, pinned bool) error {
-	repo, no, err := ownedListItem(uid, id, no)
-	if err != nil {
-		return err
+	if no = normalizeVideoNo(no); no == "" {
+		return ErrMarkInvalid
 	}
+	repo := avRepo.NewJoyuVideoList()
 	if !pinned {
-		return repo.Unpin(id, no)
+		return repo.Unpin(uid, id, no)
 	}
-	ok, err := repo.Pin(id, no, joyuShelfFront)
+	ok, err := repo.Pin(uid, id, no, joyuShelfFront)
 	if err == nil && !ok {
 		return ErrListPinLimit
 	}

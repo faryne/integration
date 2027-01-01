@@ -14,11 +14,10 @@ export function CupField({
   cups?: string[];
   onChange: (cups: string[] | undefined) => void;
 }) {
-  // 留著打的原文，逗號才不會打到一半被吃掉
-  const [text, setText] = useState("");
   const typed = typedCups(cups);
-  // 打的是已經有的選項（例如 D）時，改成那個選項亮起來；清除條件時也跟著清空
-  const same = typed.join() === parseCups(text).join();
+  // 正在打的原文與開始打之前其他已選的；打完（完成或點別的地方）才收起來。
+  // 打到一半不能整理：A 有選項可以亮，一收走就打不出 AA
+  const [draft, setDraft] = useState<{ text: string; others: string[] }>();
   const change = (next: string[]) =>
     onChange(next.length > 0 ? [...new Set(next)] : undefined);
   return (
@@ -46,18 +45,20 @@ export function CupField({
           className="text-field cup-input"
           enterKeyHint="done"
           onChange={(e) => {
-            setText(e.target.value);
-            change([
-              ...cups.filter((cup) => !typed.includes(cup)),
-              ...parseCups(e.target.value),
-            ]);
+            const text = e.target.value;
+            const others =
+              draft?.others ?? cups.filter((cup) => !typed.includes(cup));
+            setDraft({ text, others });
+            change([...others, ...parseCups(text)]);
           }}
+          // 打的是已經有的選項（例如 D）時，改成那個選項亮起來
+          onBlur={() => setDraft(undefined)}
           onKeyDown={(e) => {
             // 按下完成就收鍵盤
             if (e.key === "Enter") e.currentTarget.blur();
           }}
           placeholder="自己輸入，例如 K、M"
-          value={same ? text : typed.join("、")}
+          value={draft?.text ?? typed.join("、")}
         />
       </div>
     </div>

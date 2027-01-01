@@ -145,13 +145,14 @@ func MergeJoyuAccountData(fromUID, toUID string) error {
 	if fromUID == "" || fromUID == toUID {
 		return nil
 	}
+	// 片單先搬：這一步會確認 toUID 沒有被刪除，並把 fromUID 標成已刪除
+	if err := avRepo.NewJoyuVideoList().MoveAll(fromUID, toUID); err != nil {
+		return err
+	}
 	if err := avRepo.NewJoyuFollow().MoveAll(fromUID, toUID); err != nil {
 		return err
 	}
 	if err := avRepo.NewJoyuVideoMark().MoveAll(fromUID, toUID); err != nil {
-		return err
-	}
-	if err := avRepo.NewJoyuVideoList().MoveAll(fromUID, toUID); err != nil {
 		return err
 	}
 	if err := avRepo.NewJoyuVideoSignal().MoveAll(fromUID, toUID); err != nil {
@@ -163,7 +164,12 @@ func MergeJoyuAccountData(fromUID, toUID string) error {
 
 // DeleteJoyuAccountData 刪除帳號：刪掉這個 uid 的全部追蹤、片單、行為紀錄與股市資料（錢包、持股、成交）；
 // 討論版留言保留，名字改顯示「已刪除的帳號」。Firebase 帳號由前端呼叫 user.delete() 刪
+//
+// 先標記刪除再刪資料：標記之後就不能再建片單，標記之前建好的會在下面刪掉；中途失敗可以整個重來
 func DeleteJoyuAccountData(uid string) error {
+	if err := avRepo.NewJoyuUser().MarkDeleted(uid); err != nil {
+		return err
+	}
 	if err := avRepo.NewJoyuFollow().DeleteByUID(uid); err != nil {
 		return err
 	}
@@ -176,8 +182,5 @@ func DeleteJoyuAccountData(uid string) error {
 	if err := avRepo.NewJoyuVideoList().DeleteByUID(uid); err != nil {
 		return err
 	}
-	if err := avRepo.NewJoyuVideoSignal().DeleteByUID(uid); err != nil {
-		return err
-	}
-	return avRepo.NewJoyuUser().MarkDeleted(uid)
+	return avRepo.NewJoyuVideoSignal().DeleteByUID(uid)
 }

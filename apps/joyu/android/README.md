@@ -43,14 +43,17 @@ cd android && ./gradlew assembleDebug     # app/build/outputs/apk/debug/app-debu
 正式版的 applicationId 是 `fyi.joyu.app`，不上 Google Play，APK 放在 GitHub Releases。
 App 的更新提示與網站的版本發布頁 `https://joyu.fyi/app` 都從 `GET /api/joyu/app/releases` 取得版本（後端快取 10 分鐘，程式在 `service/apprelease`，跟 nekomaid 共用）。
 
-第一次發佈前，在自己的電腦執行一次（需要 JDK 與登入過的 `gh`）：
+金鑰在 1.0.0 發佈前已經產生，存在 `~/joyu-android-signing`，同時寫進 repo secrets。**這個資料夾一定要另外備份**：遺失後無法再發佈更新，使用者只能移除重裝。
+
+repo secrets 不見了要重設時，在放金鑰的電腦執行（需要 JDK 與登入過的 `gh`）：
 
 ```sh
-scripts/create-signing-key.sh
+scripts/sync-signing-key.sh
 ```
 
-金鑰存在 `~/joyu-android-signing`，同時寫進 repo secrets。**這個資料夾一定要另外備份**：遺失後無法再發佈更新，使用者只能移除重裝。
-印出來的 SHA-256 指紋要拿到 [Android Developer Console](https://developer.android.com/developer-verification/guides/android-developer-console) 登記套件名稱。
+`scripts/signing-cert.sha256` 是已發佈 APK 的憑證指紋。腳本找不到金鑰或指紋不同時會停下來，不會產生新金鑰，也不會動 secrets；發佈的 workflow 簽完章也會再比對一次。
+真的要更換金鑰時，已安裝的使用者都要移除重裝，所以沒有做成腳本：要手動產生金鑰，並在 PR 裡改掉這個指紋。
+同一個指紋要拿到 [Android Developer Console](https://developer.android.com/developer-verification/guides/android-developer-console) 登記套件名稱。
 
 每次發佈：
 

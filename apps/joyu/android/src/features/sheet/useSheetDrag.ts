@@ -114,7 +114,7 @@ export function useSheetDrag(scroller: RefObject<HTMLElement | null>) {
     },
   };
 
-  return { root, full, setFull, close, drag };
+  return { root, full, setFull, closing, close, drag };
 }
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
