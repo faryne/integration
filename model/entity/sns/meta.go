@@ -1,5 +1,7 @@
 package sns
 
+import "html/template"
+
 type RenderRequest struct {
 	Path  string
 	Query string
@@ -30,4 +32,8 @@ type Meta struct {
 	SchemaType string
 	// AuthorName 有值時輸出成 JSON-LD 的 author（單篇故事、單則動態）
 	AuthorName string
+	// Adult 有成人內容的頁面，輸出 rating 給搜尋引擎的安全搜尋
+	Adult bool
+	// Body 接在描述後面的頁面內容；只有給搜尋引擎的頁面才有
+	Body template.HTML
 }

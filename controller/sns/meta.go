@@ -57,22 +57,22 @@ func OGImage(ctx fiber.Ctx) error {
 	}
 }
 
-// NekomaidPage 搜尋引擎來爬作品頁、畫師頁時由 nginx 轉進來：禁抓的回 410、
-// 不存在的回 404，其他的用 X-Accel-Redirect 請 nginx 照常顯示前端（各 server 的 @spa，見 httpd_conf/nginx）。
-// @Summary Nekomaid page status for search engines
+// NekomaidPage 搜尋引擎來爬作品頁、畫師頁時由 nginx 轉進來：禁抓的回 410、不存在的回 404，其他的回頁面內容。
+// 資料讀不到時用 X-Accel-Redirect 請 nginx 照常顯示前端（各 server 的 @spa，見 httpd_conf/nginx）。
+// @Summary Nekomaid page for search engines
 // @Tags SNS
 // @Produce html
 // @Param path path string true "Page path, e.g. pixiv/{authorId}/{artworkId}"
-// @Success 200 {string} string "Handled by nginx"
+// @Success 200 {string} string "HTML"
 // @Failure 404 {string} string "HTML"
 // @Failure 410 {string} string "HTML"
 // @Router /sns-seo/nekomaid/page/{path} [get]
 func NekomaidPage(ctx fiber.Ctx) error {
-	html, status, err := serviceSNS.RenderNekomaidMissing(ctx.Params("*"))
+	html, status, err := serviceSNS.RenderNekomaidPage(ctx.Params("*"))
 	if err != nil {
 		return err
 	}
-	if status == fiber.StatusOK {
+	if html == "" {
 		ctx.Set("X-Accel-Redirect", "@spa")
 		return ctx.SendStatus(fiber.StatusOK)
 	}
@@ -102,6 +102,39 @@ func JoyuRobots(ctx fiber.Ctx) error {
 	ctx.Set(fiber.HeaderContentType, fiber.MIMETextPlainCharsetUTF8)
 	ctx.Set(fiber.HeaderCacheControl, "public, max-age=3600")
 	return ctx.SendString(serviceSNS.JoyuRobotsTxt())
+}
+
+// NekomaidRobots renders robots.txt for neko.maid.tw.
+// @Summary neko.maid.tw robots.txt
+// @Tags SNS
+// @Produce plain
+// @Success 200 {string} string "robots.txt"
+// @Router /sns-seo/nekomaid/robots.txt [get]
+func NekomaidRobots(ctx fiber.Ctx) error {
+	ctx.Set(fiber.HeaderContentType, fiber.MIMETextPlainCharsetUTF8)
+	ctx.Set(fiber.HeaderCacheControl, "public, max-age=3600")
+	return ctx.SendString(serviceSNS.NekomaidRobotsTxt())
+}
+
+// NekomaidSitemap renders the sitemap index (sitemap.xml) and its parts (sitemap-1.xml, ...) for neko.maid.tw.
+// @Summary neko.maid.tw sitemap
+// @Tags SNS
+// @Produce xml
+// @Param file path string true "sitemap.xml or sitemap-{n}.xml"
+// @Success 200 {string} string "sitemap"
+// @Failure 404 {string} string "No such file"
+// @Router /sns-seo/nekomaid/{file} [get]
+func NekomaidSitemap(ctx fiber.Ctx) error {
+	body, err := serviceSNS.NekomaidSitemapXML(ctx.Params("file"))
+	if err != nil {
+		return output.DBError(err)
+	}
+	if body == "" {
+		return ctx.SendStatus(fiber.StatusNotFound)
+	}
+	ctx.Set(fiber.HeaderContentType, fiber.MIMEApplicationXMLCharsetUTF8)
+	ctx.Set(fiber.HeaderCacheControl, "public, max-age=3600")
+	return ctx.SendString(body)
 }
 
 // SteamLoomSitemap renders sitemap.xml for steamloom.works.

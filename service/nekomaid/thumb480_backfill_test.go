@@ -106,7 +106,7 @@ func TestFirstVideoFrame(t *testing.T) {
 }
 
 func TestThumb480Skipper(t *testing.T) {
-	skip := thumb480Skipper(
+	skip := artworkKeySkipper(
 		[]nekomaid.ArtworkKey{{Site: "pixiv", AuthorId: "1"}, {Site: "pixiv", AuthorId: "2", ArtworkId: "20"}},
 		[]nekomaid.ArtworkKey{{Site: "nico", AuthorId: "3", ArtworkId: "30"}},
 	)

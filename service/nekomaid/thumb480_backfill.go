@@ -80,7 +80,7 @@ func backfillThumb480(ctx context.Context, limit int) (done, failed int, err err
 	if err != nil {
 		return 0, 0, fmt.Errorf("load failed artworks: %w", err)
 	}
-	keys, err := repo.Pending(limit, thumb480Skipper(forbidden, exhausted))
+	keys, err := repo.Pending(limit, artworkKeySkipper(forbidden, exhausted))
 	if err != nil {
 		return 0, 0, fmt.Errorf("load pending artworks: %w", err)
 	}
@@ -89,8 +89,8 @@ func backfillThumb480(ctx context.Context, limit int) (done, failed int, err err
 	return runThumb480Batch(ctx, keys, b.process, repo.AddFailure)
 }
 
-// thumb480Skipper 禁抓中（整個畫師或單一作品）與已放棄的作品不處理
-func thumb480Skipper(forbidden, exhausted []nekomaid.ArtworkKey) func(nekomaid.ArtworkKey) bool {
+// artworkKeySkipper 判斷作品要不要略過：禁抓中（整個畫師或單一作品），或列在 exhausted（已放棄補縮圖）
+func artworkKeySkipper(forbidden, exhausted []nekomaid.ArtworkKey) func(nekomaid.ArtworkKey) bool {
 	skipped := make(map[nekomaid.ArtworkKey]bool, len(forbidden)+len(exhausted))
 	for _, key := range append(forbidden, exhausted...) {
 		key.Site = enum.NekomaidSite(strings.ToLower(string(key.Site)))

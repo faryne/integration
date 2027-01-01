@@ -359,7 +359,11 @@ function ListPage({
     </>
   );
 
-  useTitle("難以名狀的抓圖器", { path: nekomaidPath() });
+  useTitle("難以名狀的抓圖器", {
+    path: routeAuthorId
+      ? nekomaidTargetPath(routeSite ?? "", routeAuthorId)
+      : nekomaidPath(),
+  });
 
   // 側邊欄排到結果下面的寬度：搜尋條件改放最上面、可以收合
   // 查詢條件寫成字串：faryne.dev/nekomaid 沒有主題，用函式取斷點會拿到 null
