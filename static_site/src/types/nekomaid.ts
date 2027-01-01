@@ -31,6 +31,8 @@ export interface NekomaidArtwork {
   from?: NekomaidSite;
   artwork_id: string;
   author_id: string | number;
+  /** 畫師名；查不到時沒有這個欄位 */
+  author_name?: string;
   title: string;
   tags: string[];
   thumb?: string;

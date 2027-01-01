@@ -17,7 +17,7 @@ export interface ArtworkId {
 /** 收藏的作品；連同列表要用的資料一起存，沒有網路也看得到清單 */
 export interface Favorite extends ArtworkId {
   title: string;
-  /** 從列表收藏、還沒打開過的是空字串 */
+  /** 查不到畫師名的是空字串 */
   authorName: string;
   thumb: string | null;
   width: number | null;
@@ -58,7 +58,7 @@ export function newFavorite(
   return {
     ...artworkIdOf(artwork),
     title: artwork.title || "未命名作品",
-    authorName,
+    authorName: authorName || artwork.author_name || "",
     thumb: artworkThumb(artwork) ?? null,
     width: photo?.width ?? null,
     height: photo?.height ?? null,
@@ -200,6 +200,7 @@ export async function listFavorites(
 export const favoriteArtwork = (item: Favorite): NekomaidArtwork => ({
   site: item.site,
   author_id: item.authorId,
+  author_name: item.authorName,
   artwork_id: item.artworkId,
   title: item.title,
   tags: [],

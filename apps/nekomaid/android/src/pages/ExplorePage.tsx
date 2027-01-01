@@ -13,13 +13,14 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { useNekomaidInfiniteSearch } from "@/apis/nekomaid/search.ts";
-import { siteLabels } from "@/helpers/nekomaid.ts";
+import { relatedTags, siteLabels } from "@/helpers/nekomaid.ts";
 import {
   ArtworkMasonry,
   MasonrySkeleton,
 } from "@app/components/ArtworkMasonry.tsx";
 import { PullToRefresh } from "@app/components/PullToRefresh.tsx";
 import { QuickFilters } from "@app/components/QuickFilters.tsx";
+import { RelatedTags } from "@app/components/RelatedTags.tsx";
 import { SearchSheet } from "@app/components/SearchSheet.tsx";
 import { StatusMessage } from "@app/components/StatusMessage.tsx";
 import { TabBar } from "@app/components/TabBar.tsx";
@@ -59,6 +60,12 @@ export function ExplorePage() {
   );
   const authorName = pages?.[0]?.data.author?.nickname;
   const isAuthorPage = Boolean(site && authorId);
+  // 首頁沒有條件時，相關 tag 只是全站的熱門標籤，不顯示
+  const showTags = Boolean(filters.tag || isAuthorPage);
+  const tags = useMemo(
+    () => (showTags ? relatedTags(pages?.[0]?.data, filters.tag) : []),
+    [filters.tag, pages, showTags],
+  );
   const activeCount = Object.values(filters).filter(Boolean).length;
 
   const applyFilters = (next: SearchFilters) => {
@@ -195,6 +202,13 @@ export function ExplorePage() {
             </Typography>
           </Box>
         )}
+        <RelatedTags
+          // 換條件後重建，從第一個 tag 開始看
+          key={filters.tag}
+          // 只換 tag，其他條件保留
+          onSelect={(tag) => applyFilters({ ...filters, tag })}
+          tags={tags}
+        />
         {results()}
         {search.isFetchNextPageError && (
           <StatusMessage

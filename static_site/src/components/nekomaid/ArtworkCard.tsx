@@ -2,6 +2,7 @@ import { Box, Chip, Paper, Stack, Typography } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import { Link as RouterLink } from "react-router-dom";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
+import { ArtworkByline } from "@/components/nekomaid/ArtworkByline.tsx";
 import { nekomaidSurface } from "@/components/nekomaid/nekomaidTheme.ts";
 import { FavoriteHeart } from "@/components/nekomaid/account/FavoriteButtons.tsx";
 import {
@@ -143,28 +144,32 @@ export function ArtworkCard({
           </Box>
         )}
       </Box>
-      <Stack spacing={1} sx={{ p: 1.5 }}>
+      <Stack spacing={themed ? 0.5 : 1} sx={{ p: 1.5 }}>
         <Typography fontWeight={800} noWrap title={item.title}>
           {item.title || "未命名作品"}
         </Typography>
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          <Chip label={siteLabels[site] ?? site} size="small" />
-          {photoCount > 1 && (
-            <Chip
-              label={`漫畫（共${photoCount}張）`}
-              size="small"
-              variant="outlined"
-            />
-          )}
-          {isAnimated && (
-            <Chip
-              label="動圖"
-              color="secondary"
-              size="small"
-              variant="outlined"
-            />
-          )}
-        </Stack>
+        {themed ? (
+          <ArtworkByline item={item} />
+        ) : (
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Chip label={siteLabels[site] ?? site} size="small" />
+            {photoCount > 1 && (
+              <Chip
+                label={`漫畫（共${photoCount}張）`}
+                size="small"
+                variant="outlined"
+              />
+            )}
+            {isAnimated && (
+              <Chip
+                label="動圖"
+                color="secondary"
+                size="small"
+                variant="outlined"
+              />
+            )}
+          </Stack>
+        )}
       </Stack>
     </Paper>
   );

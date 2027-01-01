@@ -9,12 +9,14 @@ export function PhotoImage({
   alt,
   near,
   placeholder,
+  onLoad,
   onError,
 }: {
   photo: NekomaidPhoto;
   alt: string;
   near: boolean;
   placeholder?: string;
+  onLoad?: () => void;
   onError: () => void;
 }) {
   const [loaded, setLoaded] = useState(false);
@@ -53,7 +55,10 @@ export function PhotoImage({
           component="img"
           decoding="async"
           onError={onError}
-          onLoad={() => setLoaded(true)}
+          onLoad={() => {
+            setLoaded(true);
+            onLoad?.();
+          }}
           src={photo.url}
           sx={{ ...imageSx, opacity: loaded ? 1 : 0 }}
         />

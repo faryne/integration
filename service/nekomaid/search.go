@@ -204,6 +204,7 @@ func searchByRequest(req SearchRequest, path string) (*nekomaid.ArtworkSearchRes
 	if err != nil {
 		return nil, err
 	}
+	fillAuthorNames(cleaned)
 	return searchResponse(rawResponse, cleaned, currentOffset, cursorValue, site, authorId, path), nil
 }
 

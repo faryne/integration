@@ -35,6 +35,8 @@ import {
 import { ArtworkInfoPanel } from "@/components/nekomaid/ArtworkInfoPanel.tsx";
 import { ArtworkViewerLayout } from "@/components/nekomaid/ArtworkViewerLayout.tsx";
 import { CollapsibleSearchPanel } from "@/components/nekomaid/CollapsibleSearchPanel.tsx";
+import { ListHeading } from "@/components/nekomaid/ListHeading.tsx";
+import { RelatedTagList } from "@/components/nekomaid/RelatedTagList.tsx";
 import { RelatedTagRow } from "@/components/nekomaid/RelatedTagRow.tsx";
 import { nekomaidViewerTone } from "@/components/nekomaid/nekomaidTheme.ts";
 import {
@@ -43,10 +45,8 @@ import {
 } from "@/components/nekomaid/account/FavoriteButtons.tsx";
 import { NekomaidBreadcrumb } from "@/components/nekomaid/NekomaidBreadcrumb.tsx";
 import { SearchPanel } from "@/components/nekomaid/SearchPanel.tsx";
-import {
-  activeFilterLabels,
-  type NekomaidSearchFormValue,
-} from "@/components/nekomaid/searchForm.ts";
+import { activeFilterLabels } from "@/components/nekomaid/searchForm.ts";
+import { useListSearch } from "@/components/nekomaid/useListSearch.ts";
 import {
   PaypalDonateCard,
   ToolsPromotionCard,
@@ -58,6 +58,7 @@ import {
   itemSite,
   nekomaidPath,
   nekomaidTargetPath,
+  relatedTags,
   siteLabels,
   setR18ConfirmedCookie,
   useR18Confirmed,
@@ -302,19 +303,15 @@ function ListPage({
 }) {
   const navigate = useNavigate();
   const [query] = useSearchParams();
-  const tag = query.get("tag") ?? "";
-  const site = routeSite ?? query.get("site") ?? "";
-  const rating = query.get("rating") ?? "";
-  const type = query.get("type") ?? "";
-  const wallpaper = query.get("wallpaper") ?? "";
-  const minWidth = query.get("min_width") ?? "";
+  const { value: searchValue, listPath, search: applySearch } = useListSearch();
+  const { tag, site, rating, type, wallpaper, minWidth } = searchValue;
   const cursor = query.get("cursor") ?? "";
   const [cursorHistory, setCursorHistory] = useState<string[]>([]);
   const search = useNekomaidSearch({
     site: routeSite,
     authorId: routeAuthorId,
     tag,
-    sites: routeSite ? undefined : site,
+    sites: site,
     rating,
     type,
     wallpaper,
@@ -326,14 +323,9 @@ function ListPage({
   const total = search.data?.total;
   const author = payload?.author;
   const tags = useMemo(
-    () =>
-      Array.from(
-        new Set([
-          ...(payload?.relative_tags ?? []),
-          ...artworks.flatMap((item) => item.tags ?? []),
-        ]),
-      ).slice(0, 40),
-    [artworks, payload?.relative_tags],
+    // neko.maid.tw 不列出正在搜尋的 tag
+    () => relatedTags(payload, isNekomaidSite() ? tag : ""),
+    [payload, tag],
   );
 
   useTitle("難以名狀的抓圖器", { path: nekomaidPath() });
@@ -342,70 +334,45 @@ function ListPage({
   // 查詢條件寫成字串：faryne.dev/nekomaid 沒有主題，用函式取斷點會拿到 null
   const wide = useMediaQuery("(min-width:1200px)", { noSsr: true });
   const compact = isNekomaidSite() && !wide;
-  const searchValue = {
-    site: routeSite ? "" : site,
-    tag,
-    rating,
-    type,
-    wallpaper,
-    minWidth,
-  };
+  // 搜尋框、App 與捐款在 header（見 HeaderSearch、HeaderTools），左側只放相關 tag
+  const integrated = isNekomaidSite() && wide;
+  // 只換 tag，其他條件保留
+  const tagPath = (next: string) => listPath({ ...searchValue, tag: next });
 
-  const applySearch = (next: NekomaidSearchFormValue) => {
-    const params = new URLSearchParams();
-    if (next.tag) params.set("tag", next.tag);
-    if (next.site) params.set("site", next.site);
-    if (next.rating) params.set("rating", next.rating);
-    if (next.type) params.set("type", next.type);
-    if (next.wallpaper) params.set("wallpaper", next.wallpaper);
-    if (next.minWidth) params.set("min_width", next.minWidth);
-    setCursorHistory([]);
-    navigate(toListPath(params));
-  };
-
-  const toListPath = (params: URLSearchParams) => {
-    const base = [routeSite, routeAuthorId].filter(Boolean).join("/");
-    const queryString = params.toString();
-    if (base) {
-      return nekomaidPath(`${base}${queryString ? `?${queryString}` : ""}`);
-    }
-    return queryString ? `${nekomaidPath()}?${queryString}` : nekomaidPath();
-  };
-
-  const toSearchParams = (nextCursor?: string) => {
-    const params = new URLSearchParams();
-    if (tag) params.set("tag", tag);
-    if (!routeSite && site) params.set("site", site);
-    if (rating) params.set("rating", rating);
-    if (type) params.set("type", type);
-    if (wallpaper) params.set("wallpaper", wallpaper);
-    if (minWidth) params.set("min_width", minWidth);
-    if (nextCursor) params.set("cursor", nextCursor);
-    return params;
-  };
+  useEffect(() => {
+    // 從 header 或相關 tag 換條件會回到第一頁，之前的翻頁紀錄就不能用了
+    if (!cursor) setCursorHistory([]);
+  }, [cursor]);
 
   return (
     <Box
       sx={{
         display: "grid",
         gap: 3,
-        gridTemplateColumns: { xs: "1fr", lg: "320px minmax(0, 1fr)" },
+        gridTemplateColumns: {
+          xs: "1fr",
+          lg: `${integrated ? 232 : 320}px minmax(0, 1fr)`,
+        },
       }}
     >
       <Box sx={{ order: { xs: 2, lg: 1 } }}>
         <Box sx={{ position: { md: "sticky" }, top: 24 }}>
-          <Stack spacing={2}>
-            {!compact && (
-              <SearchPanel onSearch={applySearch} value={searchValue} />
-            )}
-            {!isNekomaidSite() ? (
-              <ToolsPromotionCard />
-            ) : (
-              !isMobileUserAgent() &&
-              !isAndroidUserAgent() && <AppPromotionCard />
-            )}
-            <PaypalDonateCard />
-          </Stack>
+          {integrated ? (
+            <RelatedTagList tagPath={tagPath} tags={tags} />
+          ) : (
+            <Stack spacing={2}>
+              {!compact && (
+                <SearchPanel onSearch={applySearch} value={searchValue} />
+              )}
+              {!isNekomaidSite() ? (
+                <ToolsPromotionCard />
+              ) : (
+                !isMobileUserAgent() &&
+                !isAndroidUserAgent() && <AppPromotionCard />
+              )}
+              <PaypalDonateCard />
+            </Stack>
+          )}
         </Box>
       </Box>
       <Box sx={{ minWidth: 0, order: { xs: 1, lg: 2 } }}>
@@ -425,55 +392,77 @@ function ListPage({
             />
           )}
 
-          <Stack
-            direction={compact ? "row" : { xs: "column", sm: "row" }}
-            alignItems={compact ? "center" : undefined}
-            flexWrap={compact ? "wrap" : undefined}
-            useFlexGap={compact}
-            justifyContent="space-between"
-            spacing={1.5}
-          >
-            <Box>
-              <Typography fontWeight={900} variant={compact ? "h6" : "h5"}>
-                搜尋結果
-              </Typography>
-              <Typography color="text.secondary" variant="body2">
-                {author?.nickname
-                  ? `${author.nickname} 的作品`
-                  : typeof total === "number"
-                    ? `共 ${total.toLocaleString()} 筆資料`
-                    : "讀取中"}
-                {compact &&
-                  activeFilterLabels(searchValue).map((label) => ` · ${label}`)}
-              </Typography>
-            </Box>
+          {integrated ? (
+            <ListHeading
+              authorName={author?.nickname}
+              follow={
+                <>
+                  {routeSite && routeAuthorId && (
+                    <FollowAuthorButton
+                      authorId={routeAuthorId}
+                      site={routeSite}
+                    />
+                  )}
+                  {tag && <FollowTagButton tag={tag} />}
+                </>
+              }
+              onSearch={applySearch}
+              total={total}
+              value={searchValue}
+            />
+          ) : (
             <Stack
-              direction="row"
-              spacing={1}
-              alignItems={compact ? "center" : "flex-start"}
+              direction={compact ? "row" : { xs: "column", sm: "row" }}
+              alignItems={compact ? "center" : undefined}
               flexWrap={compact ? "wrap" : undefined}
               useFlexGap={compact}
+              justifyContent="space-between"
+              spacing={1.5}
             >
-              {routeSite && routeAuthorId && (
-                <FollowAuthorButton authorId={routeAuthorId} site={routeSite} />
-              )}
-              {tag && <FollowTagButton tag={tag} />}
-              <Button
-                component={RouterLink}
-                sx={compact ? { px: 1 } : undefined}
-                to={nekomaidPath()}
-                variant={compact ? "text" : "outlined"}
+              <Box>
+                <Typography fontWeight={900} variant={compact ? "h6" : "h5"}>
+                  搜尋結果
+                </Typography>
+                <Typography color="text.secondary" variant="body2">
+                  {author?.nickname
+                    ? `${author.nickname} 的作品`
+                    : typeof total === "number"
+                      ? `共 ${total.toLocaleString()} 筆資料`
+                      : "讀取中"}
+                  {compact &&
+                    activeFilterLabels(searchValue).map(
+                      (label) => ` · ${label}`,
+                    )}
+                </Typography>
+              </Box>
+              <Stack
+                direction="row"
+                spacing={1}
+                alignItems={compact ? "center" : "flex-start"}
+                flexWrap={compact ? "wrap" : undefined}
+                useFlexGap={compact}
               >
-                清除條件
-              </Button>
+                {routeSite && routeAuthorId && (
+                  <FollowAuthorButton
+                    authorId={routeAuthorId}
+                    site={routeSite}
+                  />
+                )}
+                {tag && <FollowTagButton tag={tag} />}
+                <Button
+                  component={RouterLink}
+                  sx={compact ? { px: 1 } : undefined}
+                  to={nekomaidPath()}
+                  variant={compact ? "text" : "outlined"}
+                >
+                  清除條件
+                </Button>
+              </Stack>
             </Stack>
-          </Stack>
-
-          {compact ? (
-            <RelatedTagRow tags={tags} />
-          ) : (
-            <CollapsibleRelatedTags tags={tags} />
           )}
+
+          {compact && <RelatedTagRow tagPath={tagPath} tags={tags} />}
+          {!isNekomaidSite() && <CollapsibleRelatedTags tags={tags} />}
 
           {search.isError && (
             <Alert severity="error">搜尋發生錯誤，請稍後再試。</Alert>
@@ -522,12 +511,12 @@ function ListPage({
                 const nextHistory = [...cursorHistory];
                 const previousCursor = nextHistory.pop() ?? "";
                 setCursorHistory(nextHistory);
-                navigate(toListPath(toSearchParams(previousCursor)));
+                navigate(listPath(searchValue, previousCursor));
               }}
               onNext={() => {
                 if (!search.data?.next_cursor) return;
                 setCursorHistory([...cursorHistory, cursor]);
-                navigate(toListPath(toSearchParams(search.data.next_cursor)));
+                navigate(listPath(searchValue, search.data.next_cursor));
               }}
             />
           )}

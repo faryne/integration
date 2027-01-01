@@ -6,6 +6,7 @@ import {
   Stack,
   ThemeProvider,
   Typography,
+  useMediaQuery,
 } from "@mui/material";
 import { Link as RouterLink, Outlet } from "react-router-dom";
 import "@/styles/common.css";
@@ -20,6 +21,8 @@ import {
 } from "@/components/nekomaid/nekomaidTheme.ts";
 import { copyrightClaimNewPath } from "@/helpers/nekomaidForbidden.ts";
 import { MASCOT_ASSET_CDN_BASE } from "@/helpers/mascotAssets.ts";
+import { HeaderSearch } from "@/components/nekomaid/HeaderSearch.tsx";
+import { HeaderTools } from "@/components/nekomaid/HeaderTools.tsx";
 import IndependentFooter from "@/components/common/IndependentFooter.tsx";
 import {
   AccountMenu,
@@ -65,6 +68,9 @@ export function NekomaidLayout() {
 }
 
 function NekomaidFrame({ themed = false }: { themed?: boolean }) {
+  // 寬畫面把搜尋、App、捐款都放在 header；窄畫面放不下，留在搜尋頁
+  const wide = useMediaQuery("(min-width:1200px)", { noSsr: true });
+  const integrated = themed && wide;
   return (
     <Box
       sx={{
@@ -86,7 +92,7 @@ function NekomaidFrame({ themed = false }: { themed?: boolean }) {
         sx={{
           ...(themed ? siteHeaderSx : plainHeaderSx),
           px: { xs: 2, md: 4 },
-          py: { xs: 2, md: 2.5 },
+          py: { xs: 2, md: integrated ? 2 : 2.5 },
         }}
       >
         <Stack
@@ -128,6 +134,8 @@ function NekomaidFrame({ themed = false }: { themed?: boolean }) {
             </Box>
           </Stack>
 
+          {integrated && <HeaderSearch />}
+
           <Stack
             direction="row"
             spacing={1}
@@ -135,16 +143,20 @@ function NekomaidFrame({ themed = false }: { themed?: boolean }) {
             flexWrap="wrap"
             useFlexGap
           >
-            <Link
-              component={RouterLink}
-              to={nekomaidToolsPath()}
-              color="inherit"
-              fontSize={14}
-              fontWeight={700}
-              underline="hover"
-            >
-              抓圖工具
-            </Link>
+            {integrated ? (
+              <HeaderTools />
+            ) : (
+              <Link
+                component={RouterLink}
+                to={nekomaidToolsPath()}
+                color="inherit"
+                fontSize={14}
+                fontWeight={700}
+                underline="hover"
+              >
+                抓圖工具
+              </Link>
+            )}
             <AccountMenu />
           </Stack>
         </Stack>

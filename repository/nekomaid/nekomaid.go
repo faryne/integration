@@ -51,6 +51,19 @@ func (r *NekomaidRepository) GetAuthor(site enum.NekomaidSite, authorId string) 
 	return &author, err
 }
 
+// ListAuthors 一次查多位畫師；ids 是來源站對應的畫師 ID，查不到的不會出現在結果裡
+func (r *NekomaidRepository) ListAuthors(ids map[enum.NekomaidSite][]string) ([]nekomaid.ArtworkAuthor, error) {
+	var authors []nekomaid.ArtworkAuthor
+	if len(ids) == 0 {
+		return authors, nil
+	}
+	query := r.GetDB().Model(&nekomaid.ArtworkAuthor{})
+	for site, authorIds := range ids {
+		query = query.Or("site = ? AND author_id IN ?", site, authorIds)
+	}
+	return authors, query.Find(&authors).Error
+}
+
 func (r *NekomaidRepository) SaveArtwork(artwork *nekomaid.ArtworkMain) error {
 	return r.GetDB().Create(artwork).Error
 }

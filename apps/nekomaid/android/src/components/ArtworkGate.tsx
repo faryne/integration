@@ -12,14 +12,17 @@ import { stageColor } from "@app/theme.ts";
 /** 作品載入中、找不到、R18 未確認時的畫面；都通過才顯示內容 */
 export function ArtworkGate({
   state,
+  loading,
   children,
 }: {
   state: ReturnType<typeof useArtwork>;
+  /** 淺色的等待畫面，蓋在內容上面；內容在底下先載入圖片。不傳就只在讀取作品時轉圈 */
+  loading?: ReactNode;
   children: (artwork: NekomaidArtwork) => ReactNode;
 }) {
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
-  useDarkSystemBars();
+  useDarkSystemBars(!loading);
   const { detail, artwork, blocked } = state;
 
   const content = () => {
@@ -63,6 +66,7 @@ export function ArtworkGate({
       ) : (
         children(artwork!)
       )}
+      {loading}
       <AgeDialog onClose={() => setConfirming(false)} open={confirming} />
     </Box>
   );
