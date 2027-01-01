@@ -8,12 +8,14 @@ import { ArtworkActions } from "@app/components/ArtworkActions.tsx";
 import { ArtworkFooter } from "@app/components/ArtworkFooter.tsx";
 import { ArtworkGate } from "@app/components/ArtworkGate.tsx";
 import { ArtworkHeader, ArtworkMore } from "@app/components/ArtworkInfo.tsx";
+import { ArtworkLoading } from "@app/components/ArtworkLoading.tsx";
 import { FavoriteButton } from "@app/components/FavoriteButton.tsx";
 import { InfoDrawer } from "@app/components/InfoDrawer.tsx";
 import { PageOverview } from "@app/components/PageOverview.tsx";
 import { PhotoImage } from "@app/components/PhotoImage.tsx";
 import { PhotoPager } from "@app/components/PhotoPager.tsx";
 import { PlayerBar } from "@app/components/PlayerBar.tsx";
+import { useFirstPhoto } from "@app/lib/firstPhoto.ts";
 import { useCollectionSheet } from "@app/lib/library/favoriteAction.ts";
 import { useLoopVideo } from "@app/lib/loopVideo.ts";
 import { getPagePosition, setPagePosition } from "@app/lib/pagePosition.ts";
@@ -24,9 +26,12 @@ import { useArtwork } from "@app/lib/useArtwork.ts";
 function ArtworkContent({
   artwork,
   state,
+  onFirstPhoto,
 }: {
   artwork: NekomaidArtwork;
   state: ReturnType<typeof useArtwork>;
+  /** 第一張圖載入完成或失敗 */
+  onFirstPhoto: () => void;
 }) {
   const navigate = useNavigate();
   const { authorName, recommendations, pageKey, handleImageError, refetch } =
@@ -51,6 +56,10 @@ function ArtworkContent({
     photos.length > 1 && `${index + 1} / ${photos.length}`,
     dimensions,
   ].filter(Boolean);
+  const handleFirstError = () => {
+    handleImageError();
+    onFirstPhoto();
+  };
   const openReader = () => navigate("read");
 
   const stage = () => {
@@ -58,7 +67,8 @@ function ArtworkContent({
       return (
         <AnimatedVideo
           control={loopVideo}
-          onError={handleImageError}
+          onError={handleFirstError}
+          onLoad={onFirstPhoto}
           photo={video}
           poster={artworkThumb(artwork)}
           title={title}
@@ -83,7 +93,8 @@ function ArtworkContent({
             <PhotoImage
               alt={`${title} 第 ${page + 1} 張`}
               near={Math.abs(page - index) <= 1}
-              onError={handleImageError}
+              onError={page === index ? handleFirstError : handleImageError}
+              onLoad={page === index ? onFirstPhoto : undefined}
               photo={photo}
               placeholder={page === 0 ? artworkThumb(artwork) : undefined}
             />
@@ -183,11 +194,23 @@ function ArtworkContent({
 /** 作品頁：圖片為主，資訊在底部抽屜 */
 export function ArtworkPage() {
   const state = useArtwork();
+  const { artwork, blocked, detail, pageKey } = state;
+  const { waiting, markReady } = useFirstPhoto(pageKey, artwork);
+  const loading = detail.isLoading || (waiting && !blocked);
   return (
-    <ArtworkGate state={state}>
+    <ArtworkGate
+      // 資料與圖片共用同一個等待畫面，中間不會重來
+      loading={loading && <ArtworkLoading key={pageKey} />}
+      state={state}
+    >
       {(artwork) => (
         // 從相關作品連到另一件時重建，抽屜與張數不沿用上一件
-        <ArtworkContent artwork={artwork} key={state.pageKey} state={state} />
+        <ArtworkContent
+          artwork={artwork}
+          key={pageKey}
+          onFirstPhoto={markReady}
+          state={state}
+        />
       )}
     </ArtworkGate>
   );

@@ -10,12 +10,15 @@ export function AnimatedVideo({
   title,
   poster,
   control,
+  onLoad,
   onError,
 }: {
   photo: NekomaidPhoto;
   title: string;
   poster?: string;
   control: LoopVideo;
+  /** 第一個畫面可以顯示時 */
+  onLoad?: () => void;
   onError: () => void;
 }) {
   const { loopAnimation } = useSettings();
@@ -27,6 +30,7 @@ export function AnimatedVideo({
       loop={loopAnimation}
       muted
       onError={onError}
+      onLoadedData={onLoad}
       playsInline
       poster={poster}
       ref={control.setVideo}

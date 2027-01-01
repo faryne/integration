@@ -32,6 +32,7 @@ type ArtworkSearchResult struct {
 type ArtworkSearchClearRow struct {
 	ArtworkId    string               `json:"artwork_id"`
 	AuthorId     string               `json:"author_id"`
+	AuthorName   string               `json:"author_name,omitempty"` // 畫師名；ES 沒有存，從 MySQL 補上，查不到時沒有這個欄位
 	From         string               `json:"from"`
 	Gif          bool                 `json:"gif"`
 	IsAnimated   bool                 `json:"is_animated"`

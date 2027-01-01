@@ -1,9 +1,14 @@
 import { Box, Chip, Typography } from "@mui/material";
 import { Link as RouterLink } from "react-router-dom";
-import { nekomaidPath } from "@/helpers/nekomaid.ts";
 
 /** 手機版的相關 tag：排成一列左右滑，不佔高度 */
-export function RelatedTagRow({ tags }: { tags: string[] }) {
+export function RelatedTagRow({
+  tags,
+  tagPath,
+}: {
+  tags: string[];
+  tagPath: (tag: string) => string;
+}) {
   if (tags.length === 0) {
     return null;
   }
@@ -36,7 +41,7 @@ export function RelatedTagRow({ tags }: { tags: string[] }) {
           key={tag}
           label={tag}
           sx={{ flexShrink: 0 }}
-          to={nekomaidPath(`?tag=${encodeURIComponent(tag)}`)}
+          to={tagPath(tag)}
           variant="outlined"
         />
       ))}

@@ -5,13 +5,12 @@ import { Box, Stack, Typography } from "@mui/material";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+import { ArtworkByline } from "@/components/nekomaid/ArtworkByline.tsx";
 import {
   artworkPath,
   artworkPhotoCount,
   isAnimatedArtwork,
   isR18Artwork,
-  itemSite,
-  siteLabels,
 } from "@/helpers/nekomaid.ts";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
 import { vibrateLongPress } from "@app/lib/haptics.ts";
@@ -20,13 +19,20 @@ import { useIsFavorite } from "@app/lib/library/useLibrary.ts";
 import { tileRatio } from "@app/lib/masonry.ts";
 import { artworkThumb } from "@app/lib/photo.ts";
 
-function Badges({ item }: { item: NekomaidArtwork }) {
+/** 圖片左下角的標籤；卡片有文字時，張數與動圖改在標題下面顯示 */
+function Badges({
+  item,
+  r18Only,
+}: {
+  item: NekomaidArtwork;
+  r18Only: boolean;
+}) {
   const count = artworkPhotoCount(item);
   const animated = isAnimatedArtwork(item);
   const labels = [
     isR18Artwork(item) && "R18",
-    animated && "動圖",
-    !animated && count > 1 && `${count} 張`,
+    !r18Only && animated && "動圖",
+    !r18Only && !animated && count > 1 && `${count} 張`,
   ].filter(Boolean);
   return (
     <Stack
@@ -72,7 +78,6 @@ export function ArtworkTile({
   const favorite = useIsFavorite(item);
   const thumb = artworkThumb(item);
   const title = item.title || "未命名作品";
-  const site = itemSite(item);
   return (
     <Box
       aria-label={favorite ? `${title}，已收藏` : title}
@@ -124,7 +129,7 @@ export function ArtworkTile({
             }}
           />
         )}
-        <Badges item={item} />
+        <Badges item={item} r18Only={!square} />
         {favorite && (
           <Box
             sx={{
@@ -149,9 +154,7 @@ export function ArtworkTile({
           <Typography fontSize={14} fontWeight={700} noWrap>
             {title}
           </Typography>
-          <Typography color="text.secondary" fontSize={12} noWrap>
-            {siteLabels[site] ?? site}
-          </Typography>
+          <ArtworkByline fontSize={13} item={item} />
         </Box>
       )}
     </Box>

@@ -101,6 +101,7 @@ func ListFavoriteArtworks(userID uint64, input nekomaid.FavoriteListRequest) ([]
 	if err != nil {
 		return nil, 0, fmt.Errorf("get favorite nekomaid artworks: %w", err)
 	}
+	fillAuthorNames(found)
 	// ES 回來的順序不固定，照收藏順序排回去
 	byID := make(map[string]nekomaid.ArtworkSearchClearRow, len(found))
 	for _, row := range found {
@@ -207,5 +208,6 @@ func newArtworks(filters []any, keep func(nekomaid.ArtworkSearchClearRow) bool, 
 			out = append(out, row)
 		}
 	}
+	fillAuthorNames(out)
 	return out
 }
