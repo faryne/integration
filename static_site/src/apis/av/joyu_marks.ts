@@ -39,7 +39,8 @@ export interface MarkedVideosParams {
 
 // 片單相關的 query key 都以 "joyu/marks" 開頭：登出、刪帳號時一次清掉
 export const MARKS_KEY_PREFIX = "joyu/marks";
-const marksKey = (uid?: string) => [MARKS_KEY_PREFIX, uid];
+/** 全部片單（輕量）的狀態；App 下拉更新時要跟片單頁一起重抓 */
+export const marksKey = (uid?: string) => [MARKS_KEY_PREFIX, uid];
 const markedVideosKey = (uid?: string) => [MARKS_KEY_PREFIX, "videos", uid];
 /** 片單頁與自己建的片單（joyu_lists.ts）；想看、看過也列在裡面，所以改標記時要一起重抓 */
 export const listsKey = (uid?: string) => [MARKS_KEY_PREFIX, "lists", uid];

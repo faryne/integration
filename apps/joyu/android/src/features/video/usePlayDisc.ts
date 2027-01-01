@@ -7,13 +7,16 @@ export type PlayStep = "idle" | "opening" | "spinning";
 const OPEN_MS = 640;
 const SPIN_MS = 650;
 
-/** 盒子還關著就從打開開始演，已經打開的直接轉光碟；演完才播放，中途關掉抽屜就不播 */
+/** 盒子還關著就從打開開始演，已經打開的直接轉光碟；演完才播放，中途關掉抽屜或打開別的就不播 */
 export function usePlayDisc({
+  active,
   box,
   full,
   setFull,
   onPlay,
 }: {
+  /** 抽屜正在看的是不是這一部；蓋在底下時元件還留著，不會自己停 */
+  active: boolean;
   box: RefObject<HTMLElement | null>;
   full: boolean;
   setFull: (full: boolean) => void;
@@ -29,13 +32,17 @@ export function usePlayDisc({
   });
   useEffect(() => {
     if (step === "idle") return;
+    if (!active) {
+      setStep("idle");
+      return;
+    }
     if (step === "opening") open();
     const timer = setTimeout(
       () => (step === "opening" ? setStep("spinning") : finish()),
       step === "opening" ? OPEN_MS : SPIN_MS,
     );
     return () => clearTimeout(timer);
-  }, [step]);
+  }, [active, step]);
 
   return {
     step,

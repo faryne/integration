@@ -1,6 +1,7 @@
 package av
 
 import (
+	"slices"
 	"time"
 
 	"faryne.dev/model/entity/opendata/av"
@@ -8,6 +9,7 @@ import (
 	"faryne.dev/repository"
 	"faryne.dev/service/client"
 
+	"gorm.io/gorm"
 	"gorm.io/plugin/dbresolver"
 )
 
@@ -47,4 +49,17 @@ func (r *RepositoryJoyuUser) MarkDeleted(uid string) error {
 	now := time.Now()
 	return r.GetDB().Exec(`INSERT INTO joyu_users (firebase_uid, nickname, is_deleted, deleted_at, created_at, updated_at) VALUES (?, '', 1, ?, ?, ?)
 		ON DUPLICATE KEY UPDATE nickname = '', is_deleted = 1, deleted_at = VALUES(deleted_at), updated_at = VALUES(updated_at)`, uid, now, now, now).Error
+}
+
+// lockJoyuAccounts 鎖住帳號到 transaction 結束，給「每人最多幾個」這類要先數再寫的動作排隊用；
+// 沒有資料的會先建立（沒有暱稱，跟沒有資料顯示起來一樣）。依 uid 排序再鎖，兩個帳號互相合併也不會死結
+func lockJoyuAccounts(tx *gorm.DB, uids ...string) error {
+	now := time.Now()
+	for _, uid := range slices.Sorted(slices.Values(uids)) {
+		if err := tx.Exec(`INSERT INTO joyu_users (firebase_uid, nickname, created_at, updated_at) VALUES (?, '', ?, ?)
+			ON DUPLICATE KEY UPDATE firebase_uid = VALUES(firebase_uid)`, uid, now, now).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -21,7 +21,7 @@ function Sheet() {
   const stack = useSheetStack();
   const top = stack.at(-1)!;
   const scroller = useRef<HTMLDivElement | null>(null);
-  const { root, full, setFull, close, drag } = useSheetDrag(scroller);
+  const { root, full, setFull, closing, close, drag } = useSheetDrag(scroller);
   // 捲到最上面時往下拉是收抽屜，其他時候是捲內容；touch-action 要在碰到螢幕前就決定好
   const [atTop, setAtTop] = useState(true);
   useEffect(() => setAtTop((scroller.current?.scrollTop ?? 0) <= 0), [top.id]);
@@ -88,7 +88,12 @@ function Sheet() {
             }
           >
             {entry.kind === "video" ? (
-              <VideoSheet full={full} initial={entry.video} setFull={setFull} />
+              <VideoSheet
+                active={entry === top && !closing}
+                full={full}
+                initial={entry.video}
+                setFull={setFull}
+              />
             ) : (
               <ActressSheet initial={entry.actress} name={entry.name} />
             )}

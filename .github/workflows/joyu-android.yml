@@ -133,7 +133,7 @@ jobs:
         with:
           name: joyu-release-unsigned
 
-      # 金鑰由 scripts/create-signing-key.sh 產生並存進 repo secrets
+      # 金鑰由 scripts/sync-signing-key.sh 存進 repo secrets；跟已發佈的不是同一把就不發佈，不然使用者裝不上更新
       - name: Sign APK
         env:
           KEYSTORE_BASE64: ${{ secrets.JOYU_KEYSTORE_BASE64 }}
@@ -146,7 +146,10 @@ jobs:
           "$build_tools/zipalign" -c 4 app-release-unsigned.apk
           "$build_tools/apksigner" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD --out "$apk" app-release-unsigned.apk
           rm "$keystore"
-          "$build_tools/apksigner" verify --print-certs "$apk"
+          "$build_tools/apksigner" verify --print-certs "$apk" | tee certs.txt
+          digests="$(sed -n 's/.*certificate SHA-256 digest: //p' certs.txt | sort -u)"
+          test "$digests" = "$(cat "$APP_DIR/scripts/signing-cert.sha256")" ||
+            { echo "::error::簽章金鑰跟已發佈的 App 不同"; exit 1; }
 
       # 說明會顯示在 App 的更新提示與 joyu.fyi/app 的版本紀錄
       - name: Create release

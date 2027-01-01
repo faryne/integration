@@ -16,7 +16,7 @@ applyTheme();
 void listenBackButton();
 void startAccount();
 void flushOnPause();
-listenUpdate();
+void listenUpdate();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

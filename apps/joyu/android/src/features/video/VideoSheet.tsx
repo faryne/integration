@@ -28,10 +28,13 @@ import { VideoMeta } from "./VideoMeta.tsx";
 
 /** 抽屜裡的作品頁 */
 export function VideoSheet({
+  active,
   initial,
   full,
   setFull,
 }: {
+  /** 正在看這一部；被蓋在底下或抽屜正在收起來時是 false */
+  active: boolean;
   initial: Video;
   full: boolean;
   setFull: (full: boolean) => void;
@@ -43,6 +46,7 @@ export function VideoSheet({
   const stills = video.images ?? [];
   const box = useRef<HTMLDivElement>(null);
   const disc = usePlayDisc({
+    active,
     box,
     full,
     setFull,

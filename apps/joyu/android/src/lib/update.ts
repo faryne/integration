@@ -1,3 +1,4 @@
+import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 
 import { fetchJoyuAppReleases } from "@/apis/av/joyu_app.ts";
@@ -5,7 +6,7 @@ import { isNewerVersion, releaseNoteItems } from "@/helpers/appRelease.ts";
 import type { AppRelease } from "@/types/appRelease.ts";
 import { openBrowser } from "@app/lib/browser.ts";
 import { showSnack } from "@app/lib/snack.ts";
-import { createSavedStore } from "@app/lib/store.ts";
+import { createSavedStore, createStore } from "@app/lib/store.ts";
 
 interface UpdateState {
   /** 上次查到、比當時安裝的版本新的正式版，由新到舊；存下來，沒有網路時設定頁也能顯示 */
@@ -16,6 +17,8 @@ interface UpdateState {
 }
 
 const RELEASES_PAGE = "https://joyu.fyi/app";
+/** 正式版的 applicationId；測試版多了 .debug（android/app/build.gradle），是另一個 App，裝正式版不會覆蓋它 */
+const OFFICIAL_ID = "fyi.joyu.app";
 const CHECK_INTERVAL = 24 * 60 * 60 * 1000;
 
 // 使用者沒有主動要求檢查，存不進去就下次再查，不用提示
@@ -46,12 +49,20 @@ export function findUpdate(
   };
 }
 
-/** prompt 是要不要主動提示 */
+// 裝著的是哪一種；還沒問到手機之前是 undefined，先不提示
+const build = createStore<"official" | "test" | undefined>(undefined);
+
+/** prompt 是要不要主動提示；測試版不會有更新 */
 export function useUpdate() {
   const { releases, dismissedVersion } = store.use();
-  const update = findUpdate(releases, __APP_VERSION__);
+  const installed = build.use();
+  const update =
+    installed === "official"
+      ? findUpdate(releases, __APP_VERSION__)
+      : undefined;
   return {
     update,
+    isTest: installed === "test",
     prompt: Boolean(update) && update?.version !== dismissedVersion,
   };
 }
@@ -85,9 +96,12 @@ async function checkUpdate() {
 }
 
 /** 打開 App 或從背景切回來時檢查，一天最多一次 */
-export function listenUpdate() {
+export async function listenUpdate() {
   // 在瀏覽器開發時不檢查
   if (!Capacitor.isNativePlatform()) return;
+  const { id } = await App.getInfo();
+  build.set(id === OFFICIAL_ID ? "official" : "test");
+  if (id !== OFFICIAL_ID) return;
   void checkUpdate();
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") void checkUpdate();
