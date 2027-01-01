@@ -12,6 +12,7 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import ShareIcon from "@mui/icons-material/Share";
 import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
+import { ArtworkIcons } from "@/components/nekomaid/ArtworkByline.tsx";
 import { CompactRecommendations } from "@/components/nekomaid/CompactRecommendations.tsx";
 import { RelatedArtworkGrid } from "@/components/nekomaid/RelatedArtworkGrid.tsx";
 import {
@@ -80,25 +81,21 @@ export function ArtworkInfoPanel({
     }
   };
 
-  const size = side ? "small" : "medium";
+  // faryne.dev/nekomaid 用文字標籤；neko.maid.tw 改成畫師名前面的 icon
   const badges = (
     <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-      <Chip
-        size={size}
-        label={siteLabels[itemSite(artwork)] ?? itemSite(artwork)}
-      />
+      <Chip label={siteLabels[itemSite(artwork)] ?? itemSite(artwork)} />
       {isR18Artwork(artwork) && (
-        <Chip color="error" label="R18" size={size} variant="outlined" />
+        <Chip color="error" label="R18" variant="outlined" />
       )}
       {artworkPhotoCount(artwork) > 1 && (
         <Chip
           label={`漫畫（共${artworkPhotoCount(artwork)}張）`}
-          size={size}
           variant="outlined"
         />
       )}
       {isAnimatedArtwork(artwork) && (
-        <Chip color="secondary" label="動圖" size={size} variant="outlined" />
+        <Chip color="secondary" label="動圖" variant="outlined" />
       )}
     </Stack>
   );
@@ -122,8 +119,21 @@ export function ArtworkInfoPanel({
       >
         {title}
       </Typography>
-      <Typography color="text.secondary" sx={{ mt: 1 }} variant="subtitle1">
-        by{" "}
+      <Typography
+        color="text.secondary"
+        component="div"
+        sx={{
+          mt: 1,
+          ...(side && {
+            alignItems: "center",
+            columnGap: 0.875,
+            display: "flex",
+            flexWrap: "wrap",
+          }),
+        }}
+        variant="subtitle1"
+      >
+        {side ? <ArtworkIcons item={artwork} /> : "by "}
         <Link
           component={RouterLink}
           to={nekomaidPath(`${itemSite(artwork)}/${artwork.author_id}`)}
@@ -132,7 +142,7 @@ export function ArtworkInfoPanel({
         >
           {authorName}
         </Link>
-        <Box component="span" sx={{ mx: 0.75 }}>
+        <Box component="span" sx={{ mx: side ? 0 : 0.75 }}>
           /
         </Box>
         <Box component="span">作者 ID：{artwork.author_id}</Box>
@@ -147,8 +157,8 @@ export function ArtworkInfoPanel({
       sx={side ? { bgcolor: "transparent", border: 0 } : overlaySx}
     >
       <Stack spacing={2}>
-        {side ? heading : badges}
-        {side ? badges : heading}
+        {!side && badges}
+        {heading}
 
         <Stack
           direction="row"
