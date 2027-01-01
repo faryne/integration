@@ -45,19 +45,23 @@ export function refreshMessage(
 
 /**
  * 重抓第一頁並換掉整份列表；抓到之前保留原本的內容，失敗時也不會變成空白。
- * canApply 回傳 false 時放棄結果，回傳 null。
+ * canApply 回傳 false，或等待期間列表已經重新載入過時，放棄結果並回傳 null。
  */
 export async function refreshList(
   request: NekomaidListRequest,
   canApply: () => boolean,
 ) {
   const queryKey = nekomaidListKey(request);
+  const startedAt = Date.now();
   const page = await fetchNekomaidListPage(request);
   if (!canApply()) return null;
   // 同時在載入下一頁的話先取消，否則它完成時會把舊列表寫回來
   await queryClient.cancelQueries({ exact: true, queryKey });
   const previous =
     queryClient.getQueryData<InfiniteData<NekomaidListPage>>(queryKey);
+  // 取消時也有等待，要再確認一次；開始更新之後才載入的列表比這次的結果新，不能蓋掉
+  const reloaded = (previous?.pages[0]?.loaded_at ?? 0) > startedAt;
+  if (reloaded || !canApply()) return null;
   queryClient.setQueryData<InfiniteData<NekomaidListPage>>(queryKey, {
     pages: [page],
     pageParams: [""],

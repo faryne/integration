@@ -60,18 +60,6 @@ func (r *Thumb480Repository) ExhaustedKeys(maxAttempts int) ([]nekomaid.ArtworkK
 	return keys, err
 }
 
-// RawContent 讀出 full_content 的原始 JSON，不經過 struct，寫回時才不會弄丟舊資料多出來的欄位
-func (r *Thumb480Repository) RawContent(key nekomaid.ArtworkKey) (string, error) {
-	var raw string
-	err := r.artwork(key).Select("full_content").Row().Scan(&raw)
-	return raw, err
-}
-
-// SaveRawContent 寫回 full_content。created_on 是列表的排序依據，明確設成原值，避免欄位帶有 ON UPDATE 時被改成現在
-func (r *Thumb480Repository) SaveRawContent(key nekomaid.ArtworkKey, raw string) error {
-	return r.artwork(key).UpdateColumns(map[string]any{"full_content": raw, "created_on": gorm.Expr("created_on")}).Error
-}
-
 func (r *Thumb480Repository) artwork(key nekomaid.ArtworkKey) *gorm.DB {
 	return r.GetDB().Table("artwork_main").Where("site = ? AND author_id = ? AND artwork_id = ?", key.Site, key.AuthorId, key.ArtworkId)
 }
