@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 產生 Google「Android 開發人員驗證」要的驗證用 APK，證明 fyi.joyu.app 的簽章金鑰是自己的：
-# 把 Play Console 給的代碼放進最新正式版 APK 的 assets/adi-registration.properties，再用正式金鑰重新簽章。
+# 把 Android Developer Console 給的代碼放進最新正式版 APK 的 assets/adi-registration.properties，再用正式金鑰重新簽章。
 # 代碼從標準輸入讀，例如複製代碼後執行：pbpaste | scripts/create-ownership-apk.sh
 # 在放金鑰的電腦執行；repo 是公開的，代碼和產生的 APK 不要放進 Actions 或 Release。
 set -euo pipefail
@@ -23,7 +23,7 @@ for file in "$keystore" "$password_file"; do
   [ -s "$file" ] || fail "找不到 $file，請從備份還原，或用 JOYU_SIGNING_DIR 指定位置"
 done
 
-[ ! -t 0 ] || echo "貼上 Play Console 的代碼，再按 Enter 與 Ctrl-D：" >&2
+[ ! -t 0 ] || echo "貼上 Android Developer Console 的代碼，再按 Enter 與 Ctrl-D：" >&2
 snippet="$(cat)"
 [ -n "$snippet" ] || fail "沒有收到代碼"
 
@@ -54,4 +54,4 @@ KEYSTORE_PASSWORD="$(cat "$password_file")" "$apksigner" sign \
 mv "$work/signed.apk" "$output"
 
 echo "完成（$tag）：$output"
-echo "上傳到 Play Console 後就可以刪掉，不要發佈。"
+echo "上傳到 Android Developer Console 後就可以刪掉，不要發佈。"
