@@ -41,7 +41,7 @@ jobs:
           build_tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
           keystore="$RUNNER_TEMP/release.keystore"
           apk=joyu-ownership.apk
-          "$build_tools/zipalign" -P 16 4 released.apk aligned.apk
+          "$build_tools/zipalign" 4 released.apk aligned.apk
           base64 -d <<< "$KEYSTORE_BASE64" > "$keystore"
           "$build_tools/apksigner" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD --out "$apk" aligned.apk
           rm "$keystore"
