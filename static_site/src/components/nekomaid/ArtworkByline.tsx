@@ -5,6 +5,7 @@ import { Box, Stack, Typography } from "@mui/material";
 import {
   artworkPhotoCount,
   isAnimatedArtwork,
+  isR18Artwork,
   itemSite,
   siteLabels,
 } from "@/helpers/nekomaid.ts";
@@ -60,6 +61,7 @@ function TypeIcon({ item }: { item: NekomaidArtwork }) {
       role="img"
       sx={{
         alignItems: "center",
+        color: "text.secondary",
         display: "inline-flex",
         flexShrink: 0,
         fontSize: 12,
@@ -77,6 +79,41 @@ function TypeIcon({ item }: { item: NekomaidArtwork }) {
         </>
       )}
     </Box>
+  );
+}
+
+function R18Icon() {
+  return (
+    <Box
+      aria-label="R18 作品"
+      component="span"
+      role="img"
+      sx={{
+        bgcolor: "#C62828",
+        borderRadius: "5px",
+        color: "#fff",
+        flexShrink: 0,
+        fontSize: 12,
+        fontWeight: 900,
+        height: 18,
+        lineHeight: "18px",
+        px: "5px",
+      }}
+      title="R18 作品"
+    >
+      R18
+    </Box>
+  );
+}
+
+/** 作品頁畫師名前面的 icon：來源、R18、漫畫／動圖。列表的 R18 標在圖片上，所以不放在 ArtworkByline */
+export function ArtworkIcons({ item }: { item: NekomaidArtwork }) {
+  return (
+    <>
+      <SiteIcon site={itemSite(item)} />
+      {isR18Artwork(item) && <R18Icon />}
+      <TypeIcon item={item} />
+    </>
   );
 }
 
