@@ -144,8 +144,8 @@ var pathCollection = []pathMeta{
 
 // RenderHTML 回傳 HTML 與 HTTP 狀態碼（看不到的內容是 404，禁抓的作品是 410）
 func RenderHTML(req modelSNS.RenderRequest) (string, int, error) {
-	if html, gone, err := RenderNekomaidGone(req.Path); gone {
-		return html, http.StatusGone, err
+	if html, status, err := RenderNekomaidMissing(req.Path); status != http.StatusOK {
+		return html, status, err
 	}
 	meta := BuildMeta(req)
 	html, err := executeTemplate(meta)

@@ -22,7 +22,7 @@ type Meta struct {
 	ImageHeight int
 	Robots      string
 	Type        string
-	// RedirectURL 空字串時不轉址（禁抓的頁面）
+	// RedirectURL 空字串時不轉址（禁抓或不存在的頁面）
 	RedirectURL string
 	// SiteURL 是 JSON-LD isPartOf 的網站網址，跟著網域走（SteamLoom 指 steamloom.works）
 	SiteURL string

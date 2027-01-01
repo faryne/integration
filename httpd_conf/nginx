@@ -52,8 +52,8 @@ map $http_user_agent $is_search_bot {
     ~*(Googlebot|Google-InspectionTool|GoogleOther|bingbot|Applebot|YandexBot|DuckDuckBot|Baiduspider|Yeti|SeznamBot|PetalBot|Slurp) 1;
 }
 
-# 搜尋引擎爬 nekomaid 的作品頁、畫師頁時先問後端：禁抓的回 410（已移除），其他照常顯示前端。
-# 前端是 SPA，不管有沒有作品都回 200，搜尋引擎不會把禁抓的頁面移除
+# 搜尋引擎爬 nekomaid 的作品頁、畫師頁時先問後端：禁抓的回 410（已移除）、不存在的回 404，其他照常顯示前端。
+# 前端是 SPA，不管有沒有作品都回 200，搜尋引擎不會把這些頁面移除
 map "$is_search_bot:$uri" $nekomaid_page_check {
     default 0;
     "~^1:(?:/nekomaid)?/(?:pixiv|nico|tinami)/[^/]" 1;
@@ -140,7 +140,7 @@ server {
         }
     }
 
-    # 後端確認不是禁抓後用 X-Accel-Redirect 轉到 @spa；後端沒有回應時也照常顯示前端。
+    # 後端確認頁面正常後用 X-Accel-Redirect 轉到 @spa；後端沒有回應時也照常顯示前端。
     # proxy_pass 帶變數時網址原樣送出，$uri 不會被改掉，轉到 @spa 時仍是原本的路徑
     location @nekomaid_page {
         error_page 502 503 504 = @spa;
@@ -230,7 +230,7 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
 
-    # 後端確認不是禁抓後用 X-Accel-Redirect 轉到 @spa；後端沒有回應時也照常顯示前端。
+    # 後端確認頁面正常後用 X-Accel-Redirect 轉到 @spa；後端沒有回應時也照常顯示前端。
     # proxy_pass 帶變數時網址原樣送出，$uri 不會被改掉，轉到 @spa 時仍是原本的路徑
     location @nekomaid_page {
         error_page 502 503 504 = @spa;

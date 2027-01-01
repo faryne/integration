@@ -14,7 +14,7 @@ func SNS(app *fiber.App) {
 	// steamloom.works 的 robots.txt／sitemap.xml（主站的放在前端 public/）
 	app.Get("/sns-seo/steamloom/robots.txt", sns.SteamLoomRobots)
 	app.Get("/sns-seo/steamloom/sitemap.xml", sns.SteamLoomSitemap)
-	// 搜尋引擎爬 nekomaid 的作品頁、畫師頁：禁抓的回 410
+	// 搜尋引擎爬 nekomaid 的作品頁、畫師頁：禁抓的回 410、不存在的回 404
 	app.Get("/sns-seo/nekomaid/page/*", sns.NekomaidPage)
 	// joyu.fyi 的 robots.txt（AV 女優資料站，跟主站共用前端 build）
 	app.Get("/sns-seo/joyu/robots.txt", sns.JoyuRobots)
