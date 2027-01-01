@@ -167,12 +167,14 @@ export function ExplorePage() {
         />
       </Stack>
 
-      <PullToRefresh
-        loadedAt={loadedAt}
-        onRefresh={refresh}
-        refreshing={refreshing}
-        targetRef={pageRef}
-      />
+      {!limit && (
+        <PullToRefresh
+          loadedAt={loadedAt}
+          onRefresh={refresh}
+          refreshing={refreshing}
+          targetRef={pageRef}
+        />
+      )}
       <Box component="main">
         {isAuthorPage && (
           <Box sx={{ pb: 1.5, px: 2 }}>
