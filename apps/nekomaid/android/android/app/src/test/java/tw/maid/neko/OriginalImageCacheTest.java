@@ -117,6 +117,44 @@ public class OriginalImageCacheTest {
         assertEquals(0, restarted.size());
     }
 
+    /** 清除前開始的下載，清除後不能再存進來 */
+    @Test
+    public void clearDropsDownloadsInProgress() throws IOException {
+        byte[] image = bytes(100);
+        try (InputStream stream = cache.store("a", new ByteArrayInputStream(image), 100)) {
+            stream.read(new byte[50]);
+            cache.clear();
+            assertEquals(50, stream.read(new byte[50]));
+        }
+        assertNull(cache.find("a"));
+        assertEquals(0, directory.listFiles().length);
+        store("a", 100, 100);
+        assertNotNull(cache.find("a"));
+    }
+
+    /** 下載中的也算在上限內；放不下的照樣讀得到，只是不存 */
+    @Test
+    public void downloadsInProgressCountTowardLimit() throws IOException {
+        storeAt("old", 1_000);
+        InputStream first = cache.store("a", new ByteArrayInputStream(bytes(200)), 200);
+        InputStream second = cache.store("b", new ByteArrayInputStream(bytes(100)), 100);
+        assertNull(cache.find("old"));
+        InputStream third = cache.store("c", new ByteArrayInputStream(bytes(100)), 100);
+        InputStream unknown = cache.store("d", new ByteArrayInputStream(bytes(100)), -1);
+        assertEquals(2, directory.listFiles().length);
+        assertEquals(100, third.read(new byte[100]));
+        assertEquals(100, unknown.read(new byte[100]));
+        second.close();
+        // 改小到放不下時放棄下載中的
+        first.read(new byte[50]);
+        cache.setLimit(150);
+        assertEquals(150, first.read(new byte[150]));
+        assertEquals(0, directory.listFiles().length);
+        // 釋放的額度可以再用
+        store("e", 150, 150);
+        assertEquals(150, cache.size());
+    }
+
     @Test
     public void keyDependsOnHostAndPath() {
         assertEquals(OriginalImageCache.keyOf("a.tw", "/1.jpg"), OriginalImageCache.keyOf("a.tw", "/1.jpg"));

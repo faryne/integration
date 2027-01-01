@@ -20,6 +20,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * 原圖的快取與容量設定。原圖的簽名網址會一直換，WebView 會當成不同的圖重新下載，所以由 App 自己存。
@@ -31,6 +34,11 @@ public class ImageCachePlugin extends Plugin {
     private static final String LIMIT = "limit";
     private static final long DEFAULT_LIMIT = 1024L * 1024 * 1024;
     private static final int TIMEOUT_MS = 30_000;
+
+    /** 本站的圖片網域，跟後端 service/nekomaid/nekomaid.go 的 domains、legacyDomains 一致 */
+    private static final Set<String> IMAGE_HOSTS = new HashSet<>(
+        Arrays.asList("pcdn1.ha2.tw", "pcdn2.ha2.tw", "cdn-pixiv.maid.tw", "cdn-pixiv.maid.im", "cdn-pixiv.lolita.tw")
+    );
 
     private OriginalImageCache cache;
 
@@ -81,13 +89,15 @@ public class ImageCachePlugin extends Plugin {
         return getContext().getSharedPreferences("image_cache", Context.MODE_PRIVATE);
     }
 
-    /** 只有原圖的網址帶 CloudFront 簽名 */
+    /** 本站圖片網域上，只有原圖的網址帶 CloudFront 簽名 */
     private static boolean isOriginalImage(WebResourceRequest request) {
         Uri url = request.getUrl();
         String mimeType = mimeTypeOf(url);
         return (
             "GET".equals(request.getMethod()) &&
             "https".equals(url.getScheme()) &&
+            url.getHost() != null &&
+            IMAGE_HOSTS.contains(url.getHost()) &&
             url.getQueryParameter("Key-Pair-Id") != null &&
             mimeType != null &&
             mimeType.startsWith("image/")
@@ -117,6 +127,8 @@ public class ImageCachePlugin extends Plugin {
         HttpURLConnection connection = (HttpURLConnection) new URL(url.toString()).openConnection();
         connection.setConnectTimeout(TIMEOUT_MS);
         connection.setReadTimeout(TIMEOUT_MS);
+        // 不跟著轉址離開本站的圖片網域；轉址時讓 WebView 自己載入
+        connection.setInstanceFollowRedirects(false);
         // 預設會自動解壓縮，就拿不到檔案長度
         connection.setRequestProperty("Accept-Encoding", "identity");
         try {

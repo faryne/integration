@@ -22,6 +22,10 @@ class OriginalImageCache {
 
     private final File directory;
     private long limit;
+    /** 下載中的檔案全部存完會佔的量，跟已存好的一起算在上限內 */
+    private long reserved;
+    /** 清除，或上限改小到放不下下載中的檔案時加一；之前開始的下載就不再存 */
+    private int generation;
 
     OriginalImageCache(File directory, long limit) {
         this.directory = directory;
@@ -52,9 +56,10 @@ class OriginalImageCache {
 
     /**
      * 邊讀邊存：回傳的串流讀完 length 個位元組才會存進快取，中途關閉就丟掉。
-     * 存檔失敗（例如空間不足）只是不存，不影響讀取。
+     * 不知道長度、放不進上限，或存檔失敗（例如空間不足）時只是不存，不影響讀取。
      */
-    InputStream store(String key, InputStream source, long length) {
+    synchronized InputStream store(String key, InputStream source, long length) {
+        if (length <= 0 || reserved + length > limit) return source;
         File partial;
         OutputStream output;
         try {
@@ -64,6 +69,8 @@ class OriginalImageCache {
         } catch (IOException error) {
             return source;
         }
+        reserved += length;
+        trim();
         return new StoringStream(source, length, partial, output, key);
     }
 
@@ -80,22 +87,32 @@ class OriginalImageCache {
     /** 改小時馬上刪到剩下的量 */
     synchronized void setLimit(long limit) {
         this.limit = limit;
+        if (reserved > limit) generation++;
         trim();
     }
 
-    /** 下載中的不刪，讓它們自己結束 */
+    /** 下載中的不存了，檔案由各自的串流刪掉 */
     synchronized void clear() {
+        generation++;
         for (File file : files()) if (!isPartial(file)) file.delete();
     }
 
-    private synchronized void commit(File partial, String key) {
-        partial.setLastModified(System.currentTimeMillis());
-        if (partial.renameTo(new File(directory, key))) trim();
-        else partial.delete();
+    private synchronized boolean isCurrent(int started) {
+        return started == generation;
+    }
+
+    /** 下載結束：沒有讀完，或開始之後清除過，就丟掉 */
+    private synchronized void finish(File partial, String key, long length, int started, boolean complete) {
+        reserved -= length;
+        if (complete && started == generation) {
+            partial.setLastModified(System.currentTimeMillis());
+            if (partial.renameTo(new File(directory, key))) return;
+        }
+        partial.delete();
     }
 
     private void trim() {
-        long bytes = size();
+        long bytes = size() + reserved;
         if (bytes <= limit) return;
         File[] files = files();
         // 先記下時間再排序，排序途中時間變了會出錯
@@ -128,6 +145,7 @@ class OriginalImageCache {
         private final long length;
         private final File partial;
         private final String key;
+        private final int started = generation;
         /** 存完或放棄之後是 null */
         private OutputStream output;
         private long stored;
@@ -173,6 +191,10 @@ class OriginalImageCache {
 
         private void write(byte[] buffer, int offset, int count) {
             if (output == null) return;
+            if (stored + count > length || !isCurrent(started)) {
+                finish(false);
+                return;
+            }
             try {
                 output.write(buffer, offset, count);
                 stored += count;
@@ -191,8 +213,7 @@ class OriginalImageCache {
                 complete = false;
             }
             output = null;
-            if (complete) commit(partial, key);
-            else partial.delete();
+            OriginalImageCache.this.finish(partial, key, length, started, complete);
         }
     }
 }
