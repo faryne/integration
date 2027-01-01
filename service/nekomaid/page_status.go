@@ -47,18 +47,33 @@ func PageStatus(ctx context.Context, path string) (int, error) {
 	if forbidden {
 		return http.StatusGone, nil
 	}
-	var result struct {
-		Hits struct {
-			Hits []struct{} `json:"hits"`
-		} `json:"hits"`
-	}
+	var result pageExistsResult
 	if err := search.Raw(ctx, "nekomaid", pageExistsQuery(site, authorID, artworkID), &result); err != nil {
 		return 0, fmt.Errorf("find nekomaid page: %w", err)
 	}
-	if len(result.Hits.Hits) == 0 {
-		return http.StatusNotFound, nil
+	return result.status()
+}
+
+type pageExistsResult struct {
+	TimedOut bool `json:"timed_out"`
+	Shards   struct {
+		Failed int `json:"failed"`
+	} `json:"_shards"`
+	Hits struct {
+		Hits []struct{} `json:"hits"`
+	} `json:"hits"`
+}
+
+// status 有找到就是 200。ES 逾時或部分 shard 失敗時仍會回 HTTP 200，只是結果不完整；
+// 這時沒找到不代表不存在，要當成查詢失敗，不能回 404
+func (r pageExistsResult) status() (int, error) {
+	if len(r.Hits.Hits) > 0 {
+		return http.StatusOK, nil
 	}
-	return http.StatusOK, nil
+	if r.TimedOut || r.Shards.Failed > 0 {
+		return 0, fmt.Errorf("find nekomaid page: incomplete result (timed_out=%t, failed shards=%d)", r.TimedOut, r.Shards.Failed)
+	}
+	return http.StatusNotFound, nil
 }
 
 // pageExistsQuery 作品頁看這件作品在不在，畫師頁看有沒有任何作品；條件跟作品 API、畫師列表一致
