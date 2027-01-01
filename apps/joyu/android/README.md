@@ -54,7 +54,11 @@ scripts/sync-signing-key.sh
 `scripts/signing-cert.sha256` 是已發佈 APK 的憑證指紋。腳本找不到金鑰或指紋不同時會停下來，不會產生新金鑰，也不會動 secrets；發佈的 workflow 簽完章也會再比對一次。
 真的要更換金鑰時，已安裝的使用者都要移除重裝，所以沒有做成腳本：要手動產生金鑰，並在 PR 裡改掉這個指紋。
 同一個指紋要在 [Play Console](https://play.google.com/console) 的「管理帳戶 → Android 開發人員驗證」登記套件名稱 `fyi.joyu.app`。
-Google 要求證明金鑰所有權時，把頁面上的代碼貼進 `joyu-android-ownership.yml`（Actions 手動執行），再把產生的 `joyu-ownership.apk` 上傳回 Play Console；這個 APK 不要發佈。
+Google 要求證明金鑰所有權時，複製頁面上的代碼，在放金鑰的電腦執行（需要登入過的 `gh` 與 Android SDK Build-Tools），再把產生的 `joyu-ownership.apk` 上傳回 Play Console：
+
+```sh
+pbpaste | scripts/create-ownership-apk.sh
+```
 
 每次發佈：
 
