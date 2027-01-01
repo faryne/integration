@@ -2,6 +2,7 @@ package nekomaid
 
 import (
 	"errors"
+	"strings"
 
 	"faryne.dev/model/entity/nekomaid"
 	"faryne.dev/model/enum"
@@ -63,6 +64,21 @@ func (r *NekomaidRepository) ListAuthors(ids map[enum.NekomaidSite][]string) ([]
 	}
 	return authors, query.Find(&authors).Error
 }
+
+// FindAuthorsByName 名字包含 keyword 的畫師，名字短的（最接近的）在前，最多 limit 位；整位禁抓的不列
+func (r *NekomaidRepository) FindAuthorsByName(keyword string, limit int) ([]nekomaid.ArtworkAuthor, error) {
+	authors := make([]nekomaid.ArtworkAuthor, 0)
+	err := r.GetDB().
+		Where("nickname LIKE ?", "%"+likeEscaper.Replace(keyword)+"%").
+		Where(`NOT EXISTS (SELECT 1 FROM artwork_forbidden f WHERE f.is_deleted = 0
+			AND f.site = artwork_authors.site AND f.author_id = artwork_authors.author_id AND f.artwork_id = '')`).
+		Order("CHAR_LENGTH(nickname), author_id").
+		Limit(limit).Find(&authors).Error
+	return authors, err
+}
+
+// likeEscaper 關鍵字裡的 % _ \ 當成一般字元，不是 LIKE 的萬用字元
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 func (r *NekomaidRepository) SaveArtwork(artwork *nekomaid.ArtworkMain) error {
 	return r.GetDB().Create(artwork).Error

@@ -60,7 +60,13 @@ type SearchRequest struct {
 	Page      int
 	AuthorId  string
 	ArtworkId string
-	Tag       string
+	// Tag 舊參數：只比對一個標籤，要分大小寫。RSS、MCP 與舊版 App 還在用，行為不能變
+	Tag string
+	// Tags 每個都要有；ExcludeTags 一個都不能有
+	Tags        []string
+	ExcludeTags []string
+	// Keyword 比對標題、標籤與畫師名，用空白分開的每個詞都要符合
+	Keyword   string
 	Rating    string
 	Type      string
 	Wallpaper string
@@ -70,17 +76,20 @@ type SearchRequest struct {
 
 func Search(ctx fiber.Ctx) (*nekomaid.ArtworkSearchResponse, error) {
 	req := SearchRequest{
-		Site:      ctx.Params("site", ""),
-		Sites:     ctx.Query("sites", ""),
-		Page:      searchPage(ctx),
-		AuthorId:  ctx.Params("authorId", ""),
-		ArtworkId: ctx.Params("artworkId", ""),
-		Tag:       ctx.Query("tag", ""),
-		Rating:    ctx.Query("rating", ""),
-		Type:      ctx.Query("type", ""),
-		Wallpaper: ctx.Query("wallpaper", ""),
-		MinWidth:  ctx.Query("min_width", ""),
-		Cursor:    ctx.Query("cursor", ""),
+		Site:        ctx.Params("site", ""),
+		Sites:       ctx.Query("sites", ""),
+		Page:        searchPage(ctx),
+		AuthorId:    ctx.Params("authorId", ""),
+		ArtworkId:   ctx.Params("artworkId", ""),
+		Tag:         ctx.Query("tag", ""),
+		Tags:        queryValues(ctx, "tags"),
+		ExcludeTags: queryValues(ctx, "exclude_tags"),
+		Keyword:     ctx.Query("q", ""),
+		Rating:      ctx.Query("rating", ""),
+		Type:        ctx.Query("type", ""),
+		Wallpaper:   ctx.Query("wallpaper", ""),
+		MinWidth:    ctx.Query("min_width", ""),
+		Cursor:      ctx.Query("cursor", ""),
 	}
 	return searchByRequest(req, ctx.Scheme()+"://"+ctx.Hostname()+ctx.Path())
 }
@@ -142,6 +151,8 @@ func searchByRequest(req SearchRequest, path string) (*nekomaid.ArtworkSearchRes
 		search.SetQuery(map[string]any{"match": map[string]any{"tags.keyword": tag}}, true, q)
 		search.SetQuery(map[string]any{"match": map[string]any{"title.keyword": tag}}, false, q)
 	}
+	setTagConditions(q, req.Tags, req.ExcludeTags)
+	setKeywordConditions(q, req.Keyword, findAuthorsByName)
 	if rating != "" {
 		switch rating {
 		case "2":

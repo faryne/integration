@@ -34,8 +34,9 @@ func normalizeRecommendationSize(size int) int {
 	return min(size, maxRecommendationSize)
 }
 
-// GetArtworkDetail 取得單一作品、畫師與相關作品；recommendationSize 傳 0 時用預設件數
-func GetArtworkDetail(site, authorID, artworkID string, recommendationSize int) (*nekomaid.ArtworkDetailResponse, error) {
+// GetArtworkDetail 取得單一作品、畫師與相關作品；recommendationSize 傳 0 時用預設件數，
+// recommendationRating 是相關作品的分級（跟搜尋相同），空字串不限
+func GetArtworkDetail(site, authorID, artworkID string, recommendationSize int, recommendationRating string) (*nekomaid.ArtworkDetailResponse, error) {
 	site = strings.ToLower(strings.TrimSpace(site))
 	authorID = strings.TrimSpace(authorID)
 	artworkID = strings.TrimSpace(artworkID)
@@ -56,7 +57,10 @@ func GetArtworkDetail(site, authorID, artworkID string, recommendationSize int) 
 	}
 
 	recommendationSize = normalizeRecommendationSize(recommendationSize)
-	cacheKey := artworkDetailCacheKey(site, authorID, artworkID, recommendationSize)
+	if _, ok := ratingR18[recommendationRating]; !ok {
+		recommendationRating = ""
+	}
+	cacheKey := artworkDetailCacheKey(site, authorID, artworkID, recommendationSize, recommendationRating)
 	if cached := getCachedArtworkDetail(cacheKey); cached != nil {
 		return cached, nil
 	}
@@ -83,7 +87,7 @@ func GetArtworkDetail(site, authorID, artworkID string, recommendationSize int) 
 	if err != nil {
 		return nil, err
 	}
-	recommendations, err := getArtworkRecommendations(documentID, recommendationSize)
+	recommendations, err := getArtworkRecommendations(documentID, recommendationSize, recommendationRating)
 	if err != nil {
 		return nil, err
 	}
@@ -100,9 +104,9 @@ func GetArtworkDetail(site, authorID, artworkID string, recommendationSize int) 
 	return response, nil
 }
 
-// artworkDetailCacheKey 相關作品件數也算在內，不同件數的回應不能共用快取
-func artworkDetailCacheKey(site, authorID, artworkID string, recommendationSize int) string {
-	return strings.Join([]string{"nekomaid", "artwork", site, authorID, artworkID, strconv.Itoa(recommendationSize)}, ":")
+// artworkDetailCacheKey 相關作品的件數與分級也算在內，條件不同的回應不能共用快取
+func artworkDetailCacheKey(site, authorID, artworkID string, recommendationSize int, recommendationRating string) string {
+	return strings.Join([]string{"nekomaid", "artwork", site, authorID, artworkID, strconv.Itoa(recommendationSize), recommendationRating}, ":")
 }
 
 func getCachedArtworkDetail(cacheKey string) *nekomaid.ArtworkDetailResponse {
@@ -133,18 +137,24 @@ func cacheArtworkDetail(cacheKey string, response *nekomaid.ArtworkDetailRespons
 	_ = redisClient.Set(cacheKey, string(raw), artworkDetailCacheTTL).Err()
 }
 
-func getArtworkRecommendations(documentID string, size int) ([]nekomaid.ArtworkSearchClearRow, error) {
-	query := map[string]any{
-		"size": size,
-		"query": map[string]any{
-			"more_like_this": map[string]any{
-				"fields":        []string{"tags.keyword", "title.keyword", "author_id", "from"},
-				"like":          []map[string]any{{"_index": "nekomaid", "_id": documentID}},
-				"min_term_freq": 1,
-			},
+// recommendationQuery 找相似的作品；有指定分級時由 ES 過濾，件數才補得滿
+func recommendationQuery(documentID string, size int, rating string) map[string]any {
+	query := map[string]any{"size": size}
+	search.SetQuery(map[string]any{
+		"more_like_this": map[string]any{
+			"fields":        []string{"tags.keyword", "title.keyword", "author_id", "from"},
+			"like":          []map[string]any{{"_index": "nekomaid", "_id": documentID}},
+			"min_term_freq": 1,
 		},
+	}, true, query)
+	if r18, ok := ratingR18[rating]; ok {
+		search.SetQuery(map[string]any{"term": map[string]any{"r18": r18}}, true, query)
 	}
-	_, rows, err := search.Search[nekomaid.ArtworkSearchResult, nekomaid.ArtworkSearchClearRow]("nekomaid", query, f)
+	return query
+}
+
+func getArtworkRecommendations(documentID string, size int, rating string) ([]nekomaid.ArtworkSearchClearRow, error) {
+	_, rows, err := search.Search[nekomaid.ArtworkSearchResult, nekomaid.ArtworkSearchClearRow]("nekomaid", recommendationQuery(documentID, size, rating), f)
 	if err != nil {
 		return nil, fmt.Errorf("get nekomaid recommendations: %w", err)
 	}

@@ -20,6 +20,7 @@ import (
 // @Param authorId path string true "Author ID"
 // @Param artworkId path string true "Artwork ID"
 // @Param recommendation_size query int false "Number of related artworks (default 12, max 48)"
+// @Param recommendation_rating query string false "Rating of related artworks: 2 = general, 3 = R18"
 // @Success 200 {object} output.CommonOutput
 // @Failure 404 {object} output.CommonOutput
 // @Failure 500 {object} output.CommonOutput
@@ -30,6 +31,7 @@ func Artwork(ctx fiber.Ctx) error {
 		ctx.Params("authorId"),
 		ctx.Params("artworkId"),
 		fiber.Query[int](ctx, "recommendation_size"),
+		ctx.Query("recommendation_rating"),
 	)
 	if errors.Is(err, nekomaidService.ErrArtworkNotFound) {
 		return output.NotFound(err)
@@ -47,6 +49,10 @@ func Artwork(ctx fiber.Ctx) error {
 // @Param site path string false "Site"
 // @Param authorId path string false "Author ID"
 // @Param artworkId path string false "Artwork ID"
+// @Param q query string false "Keyword in title, tags or author name; every space-separated word must match"
+// @Param tags query []string false "Tags that must all be present (exact, case-insensitive)" collectionFormat(multi)
+// @Param exclude_tags query []string false "Tags that must not be present" collectionFormat(multi)
+// @Param tag query string false "Single exact tag (legacy)"
 // @Success 200 {object} output.CommonOutput
 // @Failure 500 {object} output.CommonOutput
 // @Router /nekomaid/{site}/{authorId}/{artworkId} [get]
@@ -96,4 +102,20 @@ func SuggestTags(ctx fiber.Ctx) error {
 		return output.ESError(err)
 	}
 	return output.Success(options)
+}
+
+// SuggestAuthors 搜尋畫師的 autocomplete
+// @Summary Suggest nekomaid authors
+// @Tags Nekomaid
+// @Produce json
+// @Param q query string true "Author name (contains)"
+// @Success 200 {object} output.CommonOutput
+// @Failure 400 {object} output.CommonOutput
+// @Router /nekomaid/authors/suggest [get]
+func SuggestAuthors(ctx fiber.Ctx) error {
+	authors, err := nekomaidService.SuggestAuthors(ctx.Query("q"))
+	if err != nil {
+		return output.FromError(err)
+	}
+	return output.Success(authors)
 }

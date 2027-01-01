@@ -69,7 +69,7 @@ func tagSuggestQuery(q, rating string) map[string]any {
 	const field = "tags.keyword"
 	pattern := containsPattern(q)
 	filter := []map[string]any{{"regexp": map[string]any{field: map[string]any{"value": pattern}}}}
-	if r18, ok := map[string]bool{"2": false, "3": true}[rating]; ok {
+	if r18, ok := ratingR18[rating]; ok {
 		filter = append(filter, map[string]any{"term": map[string]any{"r18": r18}})
 	}
 	return map[string]any{
@@ -81,10 +81,14 @@ func tagSuggestQuery(q, rating string) map[string]any {
 	}
 }
 
-// containsPattern 包含 q 的 ES regexp。terms 的 include 沒有不分大小寫的選項，所以字母展開成 [aA]
+// containsPattern 包含 q 的 ES regexp，不分大小寫
 func containsPattern(q string) string {
+	return ".*" + caseInsensitivePattern(q) + ".*"
+}
+
+// caseInsensitivePattern 跟 q 相等的 ES regexp。terms 的 include 沒有不分大小寫的選項，所以字母展開成 [aA]
+func caseInsensitivePattern(q string) string {
 	var b strings.Builder
-	b.WriteString(".*")
 	for _, c := range q {
 		if lower, upper := unicode.ToLower(c), unicode.ToUpper(c); lower != upper {
 			fmt.Fprintf(&b, "[%c%c]", lower, upper)
@@ -92,6 +96,5 @@ func containsPattern(q string) string {
 			b.WriteString(search.RegexpEscaper.Replace(string(c)))
 		}
 	}
-	b.WriteString(".*")
 	return b.String()
 }

@@ -51,8 +51,9 @@ func Nekomaid(app *fiber.App) {
 	g.Get("/forbidden-submissions", nekomaid.PublicForbiddenSubmissions)
 	g.Get("/forbidden-submissions/:hash", nekomaid.ForbiddenSubmissionsByHash)
 
-	// 標籤 autocomplete：同樣要在 /:site/:authorId 之前
+	// 標籤與畫師的 autocomplete：同樣要在 /:site/:authorId 之前
 	g.Get("/tags/suggest", nekomaid.SuggestTags)
+	g.Get("/authors/suggest", nekomaid.SuggestAuthors)
 
 	// Android 版的最新版本（App 檢查更新、網站下載頁）：同樣要在 /:site/:authorId 之前
 	g.Get("/app/latest", nekomaid.LatestAppRelease)
