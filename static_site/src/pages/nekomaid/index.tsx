@@ -8,7 +8,7 @@ import {
   Typography,
   useMediaQuery,
 } from "@mui/material";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link as RouterLink,
   useNavigate,
@@ -34,10 +34,9 @@ import {
 } from "@/components/nekomaid/AppPromotion.tsx";
 import { ArtworkInfoPanel } from "@/components/nekomaid/ArtworkInfoPanel.tsx";
 import { ArtworkViewerLayout } from "@/components/nekomaid/ArtworkViewerLayout.tsx";
-import { CollapsibleSearchPanel } from "@/components/nekomaid/CollapsibleSearchPanel.tsx";
+import { CompactSearch } from "@/components/nekomaid/CompactSearch.tsx";
 import { ListHeading } from "@/components/nekomaid/ListHeading.tsx";
 import { RelatedTagList } from "@/components/nekomaid/RelatedTagList.tsx";
-import { RelatedTagRow } from "@/components/nekomaid/RelatedTagRow.tsx";
 import { nekomaidViewerTone } from "@/components/nekomaid/nekomaidTheme.ts";
 import {
   FollowAuthorButton,
@@ -45,7 +44,16 @@ import {
 } from "@/components/nekomaid/account/FavoriteButtons.tsx";
 import { NekomaidBreadcrumb } from "@/components/nekomaid/NekomaidBreadcrumb.tsx";
 import { SearchPanel } from "@/components/nekomaid/SearchPanel.tsx";
-import { activeFilterLabels } from "@/components/nekomaid/searchForm.ts";
+import {
+  conditionsToRequest,
+  conditionSummary,
+  hasConditions,
+  withTag,
+} from "@/components/nekomaid/search/searchConditions.ts";
+import {
+  activeFilters,
+  emptySearch,
+} from "@/components/nekomaid/searchForm.ts";
 import { useListSearch } from "@/components/nekomaid/useListSearch.ts";
 import {
   PaypalDonateCard,
@@ -185,7 +193,11 @@ function DetailPage({
   authorId: string;
   artworkId: string;
 }) {
-  const detail = useNekomaidArtworkDetail(site, authorId, artworkId);
+  const r18Confirmed = useR18Confirmed();
+  // 還沒確認年齡時只推薦全年齡的作品，才不會一整排都是模糊的圖
+  const detail = useNekomaidArtworkDetail(site, authorId, artworkId, {
+    recommendationRating: r18Confirmed ? "" : "2",
+  });
   const [searchParams, setSearchParams] = useSearchParams();
   const pageParam = Number.parseInt(searchParams.get("p") ?? "", 10);
   const initialPhotoIndex =
@@ -202,7 +214,6 @@ function DetailPage({
   const artwork = detail.data?.artwork;
   const author = detail.data?.author;
   const recommendations = detail.data?.recommendations ?? [];
-  const r18Confirmed = useR18Confirmed();
   const requiresAgeConfirmation = artwork ? isR18Artwork(artwork) : false;
   const canShowArtworkImages = !requiresAgeConfirmation || r18Confirmed;
   const authorLabel =
@@ -304,13 +315,14 @@ function ListPage({
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const { value: searchValue, listPath, search: applySearch } = useListSearch();
-  const { tag, site, rating, type, wallpaper, minWidth } = searchValue;
+  const { site, rating, type, wallpaper, minWidth } = searchValue;
+  const conditions = conditionsToRequest(searchValue);
   const cursor = query.get("cursor") ?? "";
   const [cursorHistory, setCursorHistory] = useState<string[]>([]);
   const search = useNekomaidSearch({
     site: routeSite,
     authorId: routeAuthorId,
-    tag,
+    ...conditions,
     sites: site,
     rating,
     type,
@@ -322,10 +334,24 @@ function ListPage({
   const artworks = payload?.artworks ?? payload?.items ?? [];
   const total = search.data?.total;
   const author = payload?.author;
-  const tags = useMemo(
-    // neko.maid.tw 不列出正在搜尋的 tag
-    () => relatedTags(payload, isNekomaidSite() ? tag : ""),
-    [payload, tag],
+  // neko.maid.tw 不列出已經在條件裡的 tag
+  const tags = relatedTags(
+    payload,
+    isNekomaidSite() ? [...conditions.tags, ...conditions.exclude_tags] : [],
+  );
+  // 只搜尋一個 tag 時可以收藏它
+  const followableTag =
+    conditions.tags.length === 1 && !conditions.exclude_tags.length
+      ? conditions.tags[0]
+      : "";
+  const summary = conditionSummary(searchValue);
+  const followButtons = (
+    <>
+      {routeSite && routeAuthorId && (
+        <FollowAuthorButton authorId={routeAuthorId} site={routeSite} />
+      )}
+      {followableTag && <FollowTagButton tag={followableTag} />}
+    </>
   );
 
   useTitle("難以名狀的抓圖器", { path: nekomaidPath() });
@@ -336,8 +362,9 @@ function ListPage({
   const compact = isNekomaidSite() && !wide;
   // 搜尋框、App 與捐款在 header（見 HeaderSearch、HeaderTools），左側只放相關 tag
   const integrated = isNekomaidSite() && wide;
-  // 只換 tag，其他條件保留
-  const tagPath = (next: string) => listPath({ ...searchValue, tag: next });
+  // 在目前的條件上再加一個
+  const tagPath = (tag: string, state: "include" | "exclude") =>
+    listPath(withTag(searchValue, tag, state));
 
   useEffect(() => {
     // 從 header 或相關 tag 換條件會回到第一頁，之前的翻頁紀錄就不能用了
@@ -379,8 +406,10 @@ function ListPage({
         <Stack spacing={compact ? 1.5 : 2.5}>
           {isNekomaidSite() && isAndroidUserAgent() && <AppBanner />}
           {compact && (
-            <CollapsibleSearchPanel
+            <CompactSearch
+              fixedSite={Boolean(routeSite)}
               onSearch={applySearch}
+              relatedTags={tags}
               value={searchValue}
             />
           )}
@@ -395,32 +424,57 @@ function ListPage({
           {integrated ? (
             <ListHeading
               authorName={author?.nickname}
-              follow={
-                <>
-                  {routeSite && routeAuthorId && (
-                    <FollowAuthorButton
-                      authorId={routeAuthorId}
-                      site={routeSite}
-                    />
-                  )}
-                  {tag && <FollowTagButton tag={tag} />}
-                </>
-              }
+              follow={followButtons}
               onSearch={applySearch}
               total={total}
               value={searchValue}
             />
+          ) : compact ? (
+            <Stack
+              alignItems="center"
+              direction="row"
+              flexWrap="wrap"
+              justifyContent="space-between"
+              spacing={1}
+              useFlexGap
+            >
+              {/* 分級、來源、型態看上面的選單，這裡只寫關鍵字與 tag */}
+              <Typography
+                color="text.secondary"
+                sx={{ minWidth: 0, overflowWrap: "anywhere" }}
+                variant="body2"
+              >
+                {[
+                  author?.nickname && `${author.nickname} 的作品`,
+                  summary,
+                  typeof total === "number"
+                    ? `共 ${total.toLocaleString()} 件`
+                    : "讀取中",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Typography>
+              <Stack alignItems="center" direction="row" spacing={1}>
+                {followButtons}
+                {(hasConditions(searchValue) ||
+                  activeFilters(searchValue).length > 0) && (
+                  <Button
+                    onClick={() => applySearch(emptySearch)}
+                    sx={{ px: 1 }}
+                  >
+                    全部清除
+                  </Button>
+                )}
+              </Stack>
+            </Stack>
           ) : (
             <Stack
-              direction={compact ? "row" : { xs: "column", sm: "row" }}
-              alignItems={compact ? "center" : undefined}
-              flexWrap={compact ? "wrap" : undefined}
-              useFlexGap={compact}
+              direction={{ xs: "column", sm: "row" }}
               justifyContent="space-between"
               spacing={1.5}
             >
               <Box>
-                <Typography fontWeight={900} variant={compact ? "h6" : "h5"}>
+                <Typography fontWeight={900} variant="h5">
                   搜尋結果
                 </Typography>
                 <Typography color="text.secondary" variant="body2">
@@ -429,31 +483,14 @@ function ListPage({
                     : typeof total === "number"
                       ? `共 ${total.toLocaleString()} 筆資料`
                       : "讀取中"}
-                  {compact &&
-                    activeFilterLabels(searchValue).map(
-                      (label) => ` · ${label}`,
-                    )}
                 </Typography>
               </Box>
-              <Stack
-                direction="row"
-                spacing={1}
-                alignItems={compact ? "center" : "flex-start"}
-                flexWrap={compact ? "wrap" : undefined}
-                useFlexGap={compact}
-              >
-                {routeSite && routeAuthorId && (
-                  <FollowAuthorButton
-                    authorId={routeAuthorId}
-                    site={routeSite}
-                  />
-                )}
-                {tag && <FollowTagButton tag={tag} />}
+              <Stack alignItems="flex-start" direction="row" spacing={1}>
+                {followButtons}
                 <Button
                   component={RouterLink}
-                  sx={compact ? { px: 1 } : undefined}
                   to={nekomaidPath()}
-                  variant={compact ? "text" : "outlined"}
+                  variant="outlined"
                 >
                   清除條件
                 </Button>
@@ -461,7 +498,6 @@ function ListPage({
             </Stack>
           )}
 
-          {compact && <RelatedTagRow tagPath={tagPath} tags={tags} />}
           {!isNekomaidSite() && <CollapsibleRelatedTags tags={tags} />}
 
           {search.isError && (

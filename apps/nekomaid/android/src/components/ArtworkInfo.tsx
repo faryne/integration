@@ -97,7 +97,7 @@ export function ArtworkMore({
             onClick={() =>
               navigate({
                 pathname: "/",
-                search: filtersToSearch({ ...emptyFilters, tag }),
+                search: filtersToSearch({ ...emptyFilters, tags: [tag] }),
               })
             }
           />

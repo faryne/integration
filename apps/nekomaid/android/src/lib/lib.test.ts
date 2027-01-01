@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { isNewerVersion, releaseNoteItems } from "@/helpers/appRelease.ts";
 import { parseNekomaidTargetUrl } from "@/helpers/nekomaidForbidden.ts";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
+import { appLinkTarget } from "@app/lib/appLinks.ts";
 import { formatCacheSize } from "@app/lib/imageCache.ts";
 import { splitColumns } from "@app/lib/masonry.ts";
 import {
@@ -48,6 +49,24 @@ test("動圖不帶桌布條件，沒選桌布比例時不帶最小寬度", () =>
   expect(filtersToSearch({ ...phone, min_width: "1080" })).toBe(
     "?wallpaper=phone&min_width=1080",
   );
+});
+
+test("關鍵字與 tag 轉成網址再讀回來不變，並帶給 API", () => {
+  const filters = {
+    ...emptyFilters,
+    keyword: "夏",
+    tags: ["原神", "水着"],
+    excludeTags: ["C100"],
+    type: "manga",
+  };
+  const search = filtersToSearch(filters);
+  expect(filtersFromParams(new URLSearchParams(search))).toEqual(filters);
+  expect(toSearchRequest(filters, true, {})).toMatchObject({
+    q: "夏",
+    tags: ["原神", "水着"],
+    exclude_tags: ["C100"],
+    type: "manga",
+  });
 });
 
 test("在畫師頁用路徑指定來源站，不重複帶 sites", () => {
@@ -192,4 +211,18 @@ test("圖片資訊看得懂帶簽章的網址，沒有資料的欄位留空", ()
     format: "WebM",
   });
   expect(photoInfo({ url: "https://cdn/a" }).format).toBe("");
+});
+
+test("網站連結轉成 App 裡的頁面與第幾張", () => {
+  const site = "https://neko.maid.tw";
+  expect(appLinkTarget(`${site}/pixiv/12/345?p=3`)).toEqual({
+    pageKey: "pixiv/12/345",
+    index: 2,
+  });
+  expect(appLinkTarget(`${site}/tinami/9`)).toEqual({
+    pageKey: "tinami/9",
+    index: 0,
+  });
+  expect(appLinkTarget(`${site}/tools/app`)).toBeNull();
+  expect(appLinkTarget(`${site}.example/pixiv/12/345`)).toBeNull();
 });

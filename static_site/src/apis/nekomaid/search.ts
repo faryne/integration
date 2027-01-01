@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import type {
+  NekomaidAuthorOption,
   NekomaidArtworkDetailResponse,
   NekomaidSearchRequest,
   NekomaidSearchResponse,
@@ -26,7 +27,9 @@ async function fetchNekomaidSearch(input: NekomaidSearchRequest) {
     listUrl(input),
     {
       params: {
-        tag: input.tag || undefined,
+        q: input.q || undefined,
+        tags: input.tags,
+        exclude_tags: input.exclude_tags,
         sites: input.sites || undefined,
         rating: input.rating || undefined,
         type: input.type || undefined,
@@ -34,6 +37,8 @@ async function fetchNekomaidSearch(input: NekomaidSearchRequest) {
         min_width: input.min_width || undefined,
         cursor: input.cursor || undefined,
       },
+      // 多個 tag 重複帶同一個參數：tags=a&tags=b
+      paramsSerializer: { indexes: null },
     },
   );
   return response.data.data;
@@ -83,7 +88,10 @@ export function useNekomaidArtworkDetail(
   site?: string,
   authorId?: string,
   artworkId?: string,
-  recommendationSize = NEKOMAID_RECOMMENDATION_SIZE,
+  {
+    recommendationSize = NEKOMAID_RECOMMENDATION_SIZE,
+    recommendationRating = "",
+  } = {},
 ) {
   return useQuery({
     queryKey: [
@@ -93,14 +101,27 @@ export function useNekomaidArtworkDetail(
       authorId,
       artworkId,
       recommendationSize,
+      recommendationRating,
     ],
+    // 只有相關作品的分級變了時，先留著同一件作品的資料，畫面不會閃回載入中
+    placeholderData: (previous, previousQuery) =>
+      [site, authorId, artworkId].every(
+        (part, index) => previousQuery?.queryKey[index + 2] === part,
+      )
+        ? previous
+        : undefined,
     enabled: Boolean(site && authorId && artworkId),
     queryFn: async () => {
       const response = await axios.get<
         CommonResponse<NekomaidArtworkDetailResponse>
       >(
         `${nekomaidBaseUrl}/${encodeURIComponent(site!)}/${encodeURIComponent(authorId!)}/${encodeURIComponent(artworkId!)}`,
-        { params: { recommendation_size: recommendationSize } },
+        {
+          params: {
+            recommendation_size: recommendationSize,
+            recommendation_rating: recommendationRating || undefined,
+          },
+        },
       );
       return response.data.data;
     },
@@ -119,6 +140,24 @@ export function useNekomaidTagSuggest(q: string, rating: string) {
         { params: { q, rating: rating || undefined } },
       );
       return response.data.data;
+    },
+  });
+}
+
+/** 搜尋畫師的 autocomplete */
+export function useNekomaidAuthorSuggest(q: string) {
+  return useQuery({
+    queryKey: ["nekomaid", "author-suggest", q],
+    enabled: q !== "",
+    staleTime: 600_000,
+    queryFn: async () => {
+      const response = await axios.get<CommonResponse<NekomaidAuthorOption[]>>(
+        `${nekomaidBaseUrl}/authors/suggest`,
+        { params: { q } },
+      );
+      // 後端還沒更新時這個網址是作品列表，不是陣列
+      const { data } = response.data;
+      return Array.isArray(data) ? data : [];
     },
   });
 }

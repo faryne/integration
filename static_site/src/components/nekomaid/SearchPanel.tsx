@@ -24,8 +24,8 @@ export function SearchPanel({
         </Typography>
         <TextField
           label="Tag"
-          value={draft.tag}
-          onChange={(event) => update({ tag: event.target.value })}
+          value={draft.tags[0] ?? ""}
+          onChange={(event) => update({ tags: [event.target.value] })}
         />
         <SearchFilterFields draft={draft} onChange={update} />
         <Button

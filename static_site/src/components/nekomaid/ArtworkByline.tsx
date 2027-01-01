@@ -18,7 +18,8 @@ const siteIcons: Record<string, { color: string; letter: string }> = {
   tinami: { color: "#B4470F", letter: "T" },
 };
 
-function SiteIcon({ site }: { site: string }) {
+/** 來源站的字母 icon */
+export function SiteIcon({ site }: { site: string }) {
   const { color, letter } = siteIcons[site] ?? {
     color: "#75635A",
     letter: site.charAt(0).toUpperCase(),

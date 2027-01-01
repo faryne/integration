@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  activeFilterLabels,
+  activeFilters,
   emptySearch as empty,
+  type NekomaidSearchFormValue,
   normalizeSearch,
   removeFilter,
   searchParamsOf,
   searchValueFromParams,
 } from "./searchForm.ts";
 
-describe("activeFilterLabels", () => {
+const activeFilterLabels = (value: NekomaidSearchFormValue) =>
+  activeFilters(value).map(({ label }) => label);
+
+describe("activeFilters", () => {
   it("沒有條件時是空的，tag 不算在內", () => {
-    expect(activeFilterLabels({ ...empty, tag: "貓" })).toEqual([]);
+    expect(activeFilterLabels({ ...empty, tags: ["貓"] })).toEqual([]);
   });
 
   it("列出套用的條件名稱", () => {
@@ -34,8 +38,10 @@ describe("activeFilterLabels", () => {
 });
 
 describe("normalizeSearch", () => {
-  it("去掉 tag 前後空白", () => {
-    expect(normalizeSearch({ ...empty, tag: " 貓 " }).tag).toBe("貓");
+  it("去掉關鍵字與 tag 前後空白", () => {
+    expect(
+      normalizeSearch({ ...empty, keyword: " 海 ", tags: [" 貓 ", ""] }),
+    ).toEqual({ ...empty, keyword: "海", tags: ["貓"] });
   });
 
   it("動圖不帶桌布條件", () => {
@@ -51,12 +57,12 @@ describe("normalizeSearch", () => {
 });
 
 describe("網址參數", () => {
-  const value = { ...empty, tag: "貓", wallpaper: "16:9", minWidth: "1920" };
+  const value = { ...empty, tags: ["貓"], wallpaper: "16:9", minWidth: "1920" };
 
   it("轉成網址再讀回來不變，空的條件不帶", () => {
     const params = searchParamsOf(value, "next");
     expect([...params.keys()]).toEqual([
-      "tag",
+      "tags",
       "wallpaper",
       "min_width",
       "cursor",
@@ -65,10 +71,10 @@ describe("網址參數", () => {
   });
 
   it("來源站在路徑上時不看 site 參數", () => {
-    const params = new URLSearchParams("site=nico&tag=貓");
+    const params = new URLSearchParams("site=nico&tags=貓");
     expect(searchValueFromParams(params, "pixiv")).toEqual({
       ...empty,
-      tag: "貓",
+      tags: ["貓"],
     });
   });
 });

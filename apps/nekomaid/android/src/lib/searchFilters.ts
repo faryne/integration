@@ -1,8 +1,15 @@
 import type { NekomaidListRequest } from "@/apis/nekomaid/search.ts";
+import {
+  appendConditions,
+  conditionsFromParams,
+  conditionsToRequest,
+  emptyConditions,
+  normalizeConditions,
+  type TagConditions,
+} from "@/components/nekomaid/search/searchConditions.ts";
 
 /** 搜尋條件；欄位名稱與網址參數沿用網站，之後分享連結可以互通 */
-export interface SearchFilters {
-  tag: string;
+export interface SearchFilters extends TagConditions {
   site: string;
   rating: string;
   type: string;
@@ -11,13 +18,22 @@ export interface SearchFilters {
 }
 
 export const emptyFilters: SearchFilters = {
-  tag: "",
+  ...emptyConditions,
   site: "",
   rating: "",
   type: "",
   wallpaper: "",
   min_width: "",
 };
+
+/** 關鍵字與 tag 以外、只有一個值的條件 */
+const filterFields = [
+  "site",
+  "rating",
+  "type",
+  "wallpaper",
+  "min_width",
+] as const;
 
 const ratingGeneral = "2";
 const ratingR18 = "3";
@@ -30,7 +46,8 @@ export const siteOptions = [
   { label: "TINAMI", value: "tinami" },
 ];
 export const ratingOptions = [
-  { label: "全部", value: "" },
+  // 沒選分級時也會列出 R18，要讓人看得出來
+  { label: "全部（含 R18）", value: "" },
   { label: "全年齡向", value: ratingGeneral },
   { label: "R18", value: ratingR18 },
 ];
@@ -66,7 +83,7 @@ export function normalizeFilters(filters: SearchFilters): SearchFilters {
   );
   return {
     ...filters,
-    tag: filters.tag.trim(),
+    ...normalizeConditions(filters),
     wallpaper,
     min_width: wallpaper && hasWidth ? filters.min_width : "",
   };
@@ -76,18 +93,19 @@ export const supportsWallpaper = (filters: SearchFilters) =>
   filters.type !== animatedType;
 
 export function filtersFromParams(params: URLSearchParams): SearchFilters {
-  const filters = { ...emptyFilters };
-  for (const key of Object.keys(filters) as (keyof SearchFilters)[]) {
-    filters[key] = params.get(key) ?? "";
-  }
+  const filters = { ...emptyFilters, ...conditionsFromParams(params) };
+  for (const field of filterFields) filters[field] = params.get(field) ?? "";
   return normalizeFilters(filters);
 }
 
 export function filtersToSearch(filters: SearchFilters) {
-  const params = new URLSearchParams(
-    Object.entries(normalizeFilters(filters)).filter(([, value]) => value),
-  ).toString();
-  return params && `?${params}`;
+  const params = new URLSearchParams();
+  const normalized = normalizeFilters(filters);
+  appendConditions(params, normalized);
+  for (const field of filterFields)
+    if (normalized[field]) params.set(field, normalized[field]);
+  const search = params.toString();
+  return search && `?${search}`;
 }
 
 /** 設定沒開 R18 時一律只查全年齡，不管網址帶什麼 */
@@ -102,9 +120,13 @@ export function toSearchRequest(
   showR18: boolean,
   route: { site?: string; authorId?: string },
 ): NekomaidListRequest {
-  const { site, rating, ...rest } = normalizeFilters(filters);
+  const normalized = normalizeFilters(filters);
+  const { site, rating, type, wallpaper, min_width } = normalized;
   return {
-    ...rest,
+    ...conditionsToRequest(normalized),
+    type,
+    wallpaper,
+    min_width,
     ...route,
     sites: route.site ? "" : site,
     rating: effectiveRating({ rating }, showR18),

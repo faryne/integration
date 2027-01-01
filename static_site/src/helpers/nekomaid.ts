@@ -102,15 +102,20 @@ export function artworkPhotoCount(item: NekomaidArtwork) {
   return Number(item.photos_cnt ?? item.photos?.length ?? 0);
 }
 
-/** 列表的相關 tag：後端統計的排前面，再補上這一頁作品的 tag，最多 40 個；exclude 是正在搜尋的 tag */
-export function relatedTags(payload?: NekomaidSearchPayload, exclude = "") {
+/** 列表的相關 tag：後端統計的排前面，再補上這一頁作品的 tag，最多 40 個；exclude 是正在搜尋的 tag（不分大小寫） */
+export function relatedTags(
+  payload?: NekomaidSearchPayload,
+  exclude: string[] = [],
+) {
   const artworks = payload?.artworks ?? payload?.items ?? [];
   const tags = new Set([
     ...(payload?.relative_tags ?? []),
     ...artworks.flatMap((item) => item.tags ?? []),
   ]);
-  tags.delete(exclude);
-  return [...tags].slice(0, 40);
+  const excluded = new Set(exclude.map((tag) => tag.toLowerCase()));
+  return [...tags]
+    .filter((tag) => !excluded.has(tag.toLowerCase()))
+    .slice(0, 40);
 }
 
 export function setR18ConfirmedCookie() {

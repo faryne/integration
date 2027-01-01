@@ -28,7 +28,7 @@ function valueAt(url: string) {
 
 test("列表網址結尾有沒有斜線，讀到的條件都一樣", () => {
   const value = valueAt("/nekomaid?tag=cat&rating=2");
-  expect(value).toMatchObject({ rating: "2", tag: "cat" });
+  expect(value).toMatchObject({ rating: "2", tags: ["cat"] });
   expect(valueAt("/nekomaid/?tag=cat&rating=2")).toEqual(value);
 });
 

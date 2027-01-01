@@ -6,6 +6,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 
+import { listenAppLinks } from "@app/lib/appLinks.ts";
 import { listenBackButton } from "@app/lib/backButton.ts";
 import { queryClient } from "@app/lib/queryClient.ts";
 import { handleRetrieveText } from "@app/lib/retrieve.ts";
@@ -21,6 +22,7 @@ listenSharedText((text) => {
   void router.navigate("/retrieve");
   handleRetrieveText(text, router.navigate);
 });
+void listenAppLinks((path) => void router.navigate(path));
 void loadRecords();
 listenUpdate();
 

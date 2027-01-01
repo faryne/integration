@@ -1,8 +1,15 @@
 import { useEffect, useState } from "react";
 
-export interface NekomaidSearchFormValue {
+import {
+  appendConditions,
+  conditionsFromParams,
+  emptyConditions,
+  normalizeConditions,
+  type TagConditions,
+} from "./search/searchConditions.ts";
+
+export interface NekomaidSearchFormValue extends TagConditions {
   site: string;
-  tag: string;
   rating: string;
   type: string;
   wallpaper: string;
@@ -11,34 +18,33 @@ export interface NekomaidSearchFormValue {
 
 /** 沒有任何條件 */
 export const emptySearch: NekomaidSearchFormValue = {
+  ...emptyConditions,
   site: "",
-  tag: "",
   rating: "",
   type: "",
   wallpaper: "",
   minWidth: "",
 };
 
-// 網址參數的名稱
+/** 關鍵字與 tag 以外、只有一個值的條件 */
+type FilterField = Exclude<keyof NekomaidSearchFormValue, keyof TagConditions>;
+
+// 網址參數的名稱；關鍵字與 tag 見 searchConditions.ts
 const paramNames = {
-  tag: "tag",
   site: "site",
   rating: "rating",
   type: "type",
   wallpaper: "wallpaper",
   minWidth: "min_width",
 } as const;
-const paramEntries = Object.entries(paramNames) as [
-  keyof NekomaidSearchFormValue,
-  string,
-][];
+const paramEntries = Object.entries(paramNames) as [FilterField, string][];
 
 /** 從網址讀出條件；來源站已經在路徑上時，不看 site 參數 */
 export function searchValueFromParams(
   params: URLSearchParams,
   routeSite?: string,
 ): NekomaidSearchFormValue {
-  const value = { ...emptySearch };
+  const value = { ...emptySearch, ...conditionsFromParams(params) };
   for (const [field, name] of paramEntries)
     value[field] = params.get(name) ?? "";
   return routeSite ? { ...value, site: "" } : value;
@@ -47,6 +53,7 @@ export function searchValueFromParams(
 /** 條件轉成網址參數，空的不帶 */
 export function searchParamsOf(value: NekomaidSearchFormValue, cursor = "") {
   const params = new URLSearchParams();
+  appendConditions(params, value);
   for (const [field, name] of paramEntries)
     if (value[field]) params.set(name, value[field]);
   if (cursor) params.set("cursor", cursor);
@@ -81,11 +88,11 @@ export const searchOptions = {
   ],
 };
 
-/** 目前套用的篩選條件（不含 tag） */
+/** 目前套用的篩選條件（不含關鍵字與 tag） */
 export function activeFilters(value: NekomaidSearchFormValue) {
   const fields = ["site", "rating", "type", "wallpaper"] as const;
-  const filters: { field: keyof NekomaidSearchFormValue; label: string }[] =
-    fields.flatMap((field) =>
+  const filters: { field: FilterField; label: string }[] = fields.flatMap(
+    (field) =>
       value[field]
         ? [
             {
@@ -96,47 +103,44 @@ export function activeFilters(value: NekomaidSearchFormValue) {
             },
           ]
         : [],
-    );
+  );
   if (value.minWidth)
     filters.push({ field: "minWidth", label: `寬 ${value.minWidth} px 以上` });
   return filters;
 }
 
-/** 套用中的條件名稱；手機版收合時顯示 */
-export const activeFilterLabels = (value: NekomaidSearchFormValue) =>
-  activeFilters(value).map(({ label }) => label);
-
 /** 拿掉一個條件；最小寬度要搭配桌布比例，所以一起拿掉 */
 export const removeFilter = (
   value: NekomaidSearchFormValue,
-  field: keyof NekomaidSearchFormValue,
+  field: FilterField,
 ): NekomaidSearchFormValue => ({
   ...value,
   [field]: "",
   ...(field === "wallpaper" && { minWidth: "" }),
 });
 
-/** 送出前整理：去掉 tag 前後空白；動圖不支援桌布條件 */
+/** 送出前整理：去掉關鍵字與 tag 前後空白；動圖不支援桌布條件 */
 export function normalizeSearch(
   value: NekomaidSearchFormValue,
 ): NekomaidSearchFormValue {
   const animated = value.type === "ugoira";
   return {
     ...value,
+    ...normalizeConditions(value),
     minWidth: animated ? "" : value.minWidth,
-    tag: value.tag.trim(),
     wallpaper: animated ? "" : value.wallpaper,
   };
 }
 
 /** 搜尋表單的草稿：網址上的條件變了就同步，按搜尋才送出 */
 export function useSearchDraft(value: NekomaidSearchFormValue) {
-  const { site, tag, rating, type, wallpaper, minWidth } = value;
+  // tag 是陣列，每次讀網址都是新的，所以用網址參數判斷條件有沒有變
+  const key = searchParamsOf(value).toString();
   const [draft, setDraft] = useState(value);
 
   useEffect(() => {
-    setDraft({ site, tag, rating, type, wallpaper, minWidth });
-  }, [minWidth, rating, site, tag, type, wallpaper]);
+    setDraft(searchValueFromParams(new URLSearchParams(key)));
+  }, [key]);
 
   const update = (next: Partial<NekomaidSearchFormValue>) =>
     setDraft((prev) => ({ ...prev, ...next }));
