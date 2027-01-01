@@ -4,7 +4,7 @@ import { isNewerVersion, releaseNoteItems } from "@/helpers/appRelease.ts";
 import { parseNekomaidTargetUrl } from "@/helpers/nekomaidForbidden.ts";
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
 import { appLinkTarget } from "@app/lib/appLinks.ts";
-import { formatCacheSize } from "@app/lib/imageCache.ts";
+import { cacheLimits, formatCacheSize } from "@app/lib/imageCache.ts";
 import { splitColumns } from "@app/lib/masonry.ts";
 import { getPagePosition, setPagePosition } from "@app/lib/pagePosition.ts";
 import {
@@ -178,9 +178,15 @@ test("存檔的檔名與格式", () => {
 });
 
 test("快取用量", () => {
-  expect(formatCacheSize(4096)).toBe("目前沒有快取");
-  expect(formatCacheSize(2.54 * 1024 ** 2)).toBe("目前使用 2.5 MB");
-  expect(formatCacheSize(128.4 * 1024 ** 2)).toBe("目前使用 128 MB");
+  expect(formatCacheSize(0)).toBe("0 MB");
+  expect(formatCacheSize(2.54 * 1024 ** 2)).toBe("2.5 MB");
+  expect(formatCacheSize(128.4 * 1024 ** 2)).toBe("128 MB");
+  expect(cacheLimits.map(formatCacheSize)).toEqual([
+    "500 MB",
+    "1 GB",
+    "2 GB",
+    "5 GB",
+  ]);
 });
 
 test("版本用數字比較，只有較新的才算更新", () => {

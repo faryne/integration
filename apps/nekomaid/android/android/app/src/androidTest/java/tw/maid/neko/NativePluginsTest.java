@@ -90,26 +90,36 @@ public class NativePluginsTest {
         }
     }
 
+    /** 原圖由 App 自己存：簽名不同也認得是同一張，清除後就沒有了 */
     @Test
-    public void imageCacheSizeFollowsLoadedImages() throws Exception {
+    public void originalImagesAreCached() throws Exception {
+        String original = "[...document.images].find((e) => e.src.includes('Key-Pair-Id=') && e.complete && e.naturalWidth)";
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             waitFor(scenario, "Boolean(window.Capacitor && document.querySelector('nav'))", "true");
-            // 離開探索頁，清除後才不會又有縮圖進來
-            evaluate(scenario, "document.querySelector('nav a[href=\"/settings\"]').click()");
-            waitFor(scenario, "location.pathname", "\"/settings\"");
-            // 模擬器剛開機時網路可能還沒好：載入失敗就重試，先確定圖片載到了再量快取
-            evaluate(
-                scenario,
-                "window.loadImage = () => { const image = new Image();" +
-                " image.onload = () => { window.imageLoaded = true };" +
-                " image.onerror = () => setTimeout(loadImage, 1000);" +
-                " image.src = '" + IMAGE_URL + "?' + Date.now() }; loadImage()"
-            );
-            waitFor(scenario, "window.imageLoaded", "true");
-            // 快取在背景寫檔，等到量得到為止
-            waitForCacheSize(scenario, "> 50000");
-            evaluate(scenario, "Capacitor.nativePromise('ImageCache', 'clear', {})");
-            waitForCacheSize(scenario, "< 50000");
+            cacheCall(scenario, "clear", "{}");
+            // 只列插畫，第一件才不會是動圖
+            evaluate(scenario, "location.href = '/?type=illust'");
+            waitFor(scenario, "location.search === '?type=illust' && Boolean(document.querySelector('main a[draggable=false] img'))", "true");
+            evaluate(scenario, "document.querySelector('main a[draggable=false]').click()");
+            waitFor(scenario, "Boolean(" + original + ")", "true");
+            waitForCacheStatus(scenario, "bytes > 0");
+
+            // 簽名是錯的，CDN 會回 403；顯示得出來就是從快取讀的
+            String expired = ".src.replace(/Signature=[^&]*/, 'Signature=expired')";
+            evaluate(scenario, "window.expired = " + original + expired + "; window.load = () => { const image = new Image();" +
+                " window.loaded = null; image.onload = () => { loaded = image.naturalWidth > 0 };" +
+                " image.onerror = () => { loaded = false }; image.src = expired }; load()");
+            waitFor(scenario, "window.loaded", "true");
+
+            // 改小會刪到剩下的量；之後改回預設，不影響其他測試
+            cacheCall(scenario, "setLimit", "{ limit: 1 }");
+            waitForCacheStatus(scenario, "bytes === 0 && cacheStatus.limit === 1");
+            cacheCall(scenario, "setLimit", "{ limit: 5 * 1024 ** 3 }");
+            waitForCacheStatus(scenario, "limit === 5 * 1024 ** 3");
+            cacheCall(scenario, "setLimit", "{ limit: 1024 ** 3 }");
+            // 換掉網址最後面的部分，避開 WebView 記憶體裡的圖
+            evaluate(scenario, "expired += '&again'; load()");
+            waitFor(scenario, "window.loaded", "false");
         }
     }
 
@@ -191,10 +201,19 @@ public class NativePluginsTest {
         event.recycle();
     }
 
-    private static void waitForCacheSize(ActivityScenario<MainActivity> scenario, String condition) throws Exception {
+    private static void cacheCall(ActivityScenario<MainActivity> scenario, String method, String options) throws Exception {
+        evaluate(
+            scenario,
+            "window.called = false; Capacitor.nativePromise('ImageCache', '" + method + "', " + options + ").then(() => { called = true })"
+        );
+        waitFor(scenario, "window.called", "true");
+    }
+
+    private static void waitForCacheStatus(ActivityScenario<MainActivity> scenario, String condition) throws Exception {
         waitFor(
             scenario,
-            "Capacitor.nativePromise('ImageCache', 'size', {}).then(({ bytes }) => { window.cacheBytes = bytes }); window.cacheBytes " + condition,
+            "Capacitor.nativePromise('ImageCache', 'status', {}).then((status) => { window.cacheStatus = status });" +
+            " Boolean(window.cacheStatus) && cacheStatus." + condition,
             "true"
         );
     }

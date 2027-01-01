@@ -67,7 +67,7 @@ jobs:
       # 正式版在這裡只編譯、不簽章，讓簽章金鑰不會跟第三方套件的程式出現在同一個 job
       - name: Build APKs
         working-directory: ${{ env.APP_DIR }}/android
-        run: ./gradlew assembleDebug assembleDebugAndroidTest assembleRelease --no-daemon
+        run: ./gradlew testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleRelease --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:
