@@ -2,15 +2,23 @@ import { App } from "@capacitor/app";
 
 import { parseNekomaidTargetUrl } from "@/helpers/nekomaidForbidden.ts";
 import { setPagePosition } from "@app/lib/pagePosition.ts";
+import { filtersFromParams, filtersToSearch } from "@app/lib/searchFilters.ts";
 
-/** 網站的作品頁、畫師頁網址轉成 App 裡的頁面；p 是第幾張（從 1 開始）。其他網址回 null */
+/** 網站的作品頁、畫師頁網址轉成 App 裡的頁面：作品頁看 p（第幾張，從 1 開始），畫師頁保留搜尋條件。其他網址回 null */
 export function appLinkTarget(url: string) {
   if (!/^https:\/\/neko\.maid\.tw\//.test(url)) return null;
   const target = parseNekomaidTargetUrl(url);
   if (!target) return null;
   const pageKey = target.filter(Boolean).join("/");
-  const page = Number.parseInt(new URL(url).searchParams.get("p") ?? "", 10);
-  return { pageKey, index: page > 1 ? page - 1 : 0 };
+  const params = new URL(url).searchParams;
+  const isArtwork = Boolean(target[2]);
+  const page = Number.parseInt(params.get("p") ?? "", 10);
+  return {
+    pageKey,
+    // 來源站已經在路徑上，網站也不看 site 參數
+    path: `/${pageKey}${isArtwork ? "" : filtersToSearch({ ...filtersFromParams(params), site: "" })}`,
+    index: isArtwork && page > 1 ? page - 1 : 0,
+  };
 }
 
 /**
@@ -22,6 +30,6 @@ export function listenAppLinks(open: (path: string) => void) {
     const target = appLinkTarget(url);
     if (!target) return;
     setPagePosition(target.pageKey, target.index);
-    open(`/${target.pageKey}`);
+    open(target.path);
   });
 }

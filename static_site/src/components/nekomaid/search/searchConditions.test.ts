@@ -7,6 +7,7 @@ import {
   emptyConditions,
   maxTags,
   pickTag,
+  searchLimitMessage,
   tagStateOf,
   withTag,
 } from "./searchConditions.ts";
@@ -33,12 +34,12 @@ describe("網址參數", () => {
     });
   });
 
-  it("去掉空白與重複的 tag，超過上限的不要", () => {
+  it("去掉空白與重複的 tag，超過上限的留著讓畫面說明", () => {
     const params = new URLSearchParams("tags= Eula &tags=eula&tags=");
     for (let i = 0; i < 20; i++) params.append("exclude_tags", `t${i}`);
     const value = conditionsFromParams(params);
     expect(value.tags).toEqual(["Eula"]);
-    expect(value.excludeTags).toHaveLength(maxTags);
+    expect(value.excludeTags).toHaveLength(20);
   });
 });
 
@@ -57,6 +58,32 @@ describe("withTag", () => {
     expect(next).toEqual({ tags: [], excludeTags: ["C100"] });
     expect(tagStateOf(next, "原神")).toBe("none");
     expect(tagStateOf(next, "c100")).toBe("exclude");
+  });
+});
+
+describe("searchLimitMessage", () => {
+  const tags = Array.from({ length: maxTags }, (_, i) => `t${i}`);
+
+  it("剛好到上限可以搜尋，重複的不算", () => {
+    expect(
+      searchLimitMessage({
+        keyword: "a b c d e A",
+        tags: [...tags, "T0"],
+        excludeTags: tags,
+      }),
+    ).toBe("");
+  });
+
+  it.each([
+    [{ tags: [...tags, "x"] }, "包含的 tag 最多 10 個，目前有 11 個。"],
+    [
+      { excludeTags: [...tags, "x"] },
+      "不包含的 tag 最多 10 個，目前有 11 個。",
+    ],
+    [{ keyword: "a b c d　e f" }, "關鍵字最多 5 個，目前有 6 個。"],
+    [{ excludeTags: ["長".repeat(101)] }, "每個不包含的 tag 最多 100 個字。"],
+  ])("%j", (value, message) => {
+    expect(searchLimitMessage({ ...emptyConditions, ...value })).toBe(message);
   });
 });
 

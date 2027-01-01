@@ -16,6 +16,7 @@ import { useNekomaidTagSuggest } from "@/apis/nekomaid/search.ts";
 import { useDebouncedValue } from "@/helpers/useDebouncedValue.ts";
 import {
   maxTags,
+  searchLimitMessage,
   type TagConditions,
   tagStateOf,
   withTag,
@@ -68,6 +69,15 @@ function TagSheetForm({
     relatedTags.filter((tag) => tagStateOf(value, tag) === "none"),
   );
   const [input, setInput] = useState("");
+  const [inputError, setInputError] = useState("");
+  // 到上限時按鈕會停用，要說明原因
+  const full = [
+    draft.tags.length >= maxTags && "包含",
+    draft.excludeTags.length >= maxTags && "不包含",
+  ].filter(Boolean);
+  const notice =
+    inputError ||
+    (full.length > 0 && `${full.join("、")}的 tag 已達上限 ${maxTags} 個。`);
   const typed = input.trim();
   const query = useDebouncedValue(typed, 300);
   const suggest = useNekomaidTagSuggest(typed && query, rating);
@@ -116,6 +126,7 @@ function TagSheetForm({
           onChange={(next) => {
             if (typed) list(tag);
             setDraft((prev) => withTag(prev, tag, next));
+            setInputError("");
           }}
           state={state}
           tag={tag}
@@ -127,14 +138,18 @@ function TagSheetForm({
   /** 按鍵盤的完成：清單裡沒有的 tag 也能加 */
   const addTyped = (event: FormEvent) => {
     event.preventDefault();
-    if (!typed || draft.tags.length >= maxTags) return;
+    if (!typed) return;
     // 站上有這個 tag 時用站上的大小寫
     const same = suggestions.find(
       ({ value: tag }) => tag.toLowerCase() === typed.toLowerCase(),
     );
     const tag = same?.value ?? typed;
+    const next = withTag(draft, tag, "include");
+    const limit = searchLimitMessage({ ...next, keyword: "" });
+    setInputError(limit);
+    if (limit) return;
     list(tag);
-    setDraft((prev) => withTag(prev, tag, "include"));
+    setDraft(next);
     setInput("");
   };
 
@@ -184,7 +199,10 @@ function TagSheetForm({
             autoComplete: "off",
             enterKeyHint: "done",
           }}
-          onChange={(event) => setInput(event.target.value)}
+          onChange={(event) => {
+            setInput(event.target.value);
+            setInputError("");
+          }}
           placeholder="輸入其他 tag"
           // 小於 16 px 時 iOS 會自動放大畫面
           sx={{ flex: 1, fontSize: 16, minWidth: 0, pl: 1 }}
@@ -193,13 +211,26 @@ function TagSheetForm({
         {input && (
           <IconButton
             aria-label="清除輸入"
-            onClick={() => setInput("")}
+            onClick={() => {
+              setInput("");
+              setInputError("");
+            }}
             sx={{ height: 44, width: 44 }}
           >
             <CloseIcon fontSize="small" />
           </IconButton>
         )}
       </Box>
+      {notice && (
+        <Typography
+          color={inputError ? "error" : "text.secondary"}
+          role="status"
+          sx={{ px: 2.5, py: 0.5 }}
+          variant="body2"
+        >
+          {notice}
+        </Typography>
+      )}
       <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", pl: 2.5, pr: 2 }}>
         {typed ? (
           <>
@@ -248,7 +279,10 @@ function TagSheetForm({
         }}
       >
         <Button
-          onClick={() => setDraft({ tags: [], excludeTags: [] })}
+          onClick={() => {
+            setDraft({ tags: [], excludeTags: [] });
+            setInputError("");
+          }}
           sx={{ flex: "none" }}
           variant="outlined"
         >

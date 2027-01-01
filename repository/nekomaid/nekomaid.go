@@ -65,15 +65,28 @@ func (r *NekomaidRepository) ListAuthors(ids map[enum.NekomaidSite][]string) ([]
 	return authors, query.Find(&authors).Error
 }
 
-// FindAuthorsByName 名字包含 keyword 的畫師，名字短的（最接近的）在前，最多 limit 位；整位禁抓的不列
-func (r *NekomaidRepository) FindAuthorsByName(keyword string, limit int) ([]nekomaid.ArtworkAuthor, error) {
-	authors := make([]nekomaid.ArtworkAuthor, 0)
-	err := r.GetDB().
-		Where("nickname LIKE ?", "%"+likeEscaper.Replace(keyword)+"%").
+// AuthorNameQuery 用名字找畫師的條件；Sites、AuthorId 空的就不限
+type AuthorNameQuery struct {
+	Keyword  string
+	Sites    []string
+	AuthorId string
+	Limit    int
+}
+
+// FindAuthorsByName 名字包含關鍵字的畫師，名字短的（最接近的）在前；整位禁抓的不列
+func (r *NekomaidRepository) FindAuthorsByName(input AuthorNameQuery) ([]nekomaid.ArtworkAuthor, error) {
+	query := r.GetDB().
+		Where("nickname LIKE ?", "%"+likeEscaper.Replace(input.Keyword)+"%").
 		Where(`NOT EXISTS (SELECT 1 FROM artwork_forbidden f WHERE f.is_deleted = 0
-			AND f.site = artwork_authors.site AND f.author_id = artwork_authors.author_id AND f.artwork_id = '')`).
-		Order("CHAR_LENGTH(nickname), author_id").
-		Limit(limit).Find(&authors).Error
+			AND f.site = artwork_authors.site AND f.author_id = artwork_authors.author_id AND f.artwork_id = '')`)
+	if len(input.Sites) > 0 {
+		query = query.Where("site IN ?", input.Sites)
+	}
+	if input.AuthorId != "" {
+		query = query.Where("author_id = ?", input.AuthorId)
+	}
+	authors := make([]nekomaid.ArtworkAuthor, 0)
+	err := query.Order("CHAR_LENGTH(nickname), author_id").Limit(input.Limit).Find(&authors).Error
 	return authors, err
 }
 

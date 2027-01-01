@@ -22,7 +22,11 @@ listenSharedText((text) => {
   void router.navigate("/retrieve");
   handleRetrieveText(text, router.navigate);
 });
-void listenAppLinks((path) => void router.navigate(path));
+void listenAppLinks((path) => {
+  const { pathname, search } = router.state.location;
+  // 已經在這一頁時不多留一筆紀錄，返回鍵才不會回到同一頁
+  void router.navigate(path, { replace: path === `${pathname}${search}` });
+});
 void loadRecords();
 listenUpdate();
 

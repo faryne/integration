@@ -7,6 +7,7 @@ import { useNekomaidInfiniteSearch } from "@/apis/nekomaid/search.ts";
 import {
   conditionSummary,
   hasConditions,
+  searchLimitMessage,
 } from "@/components/nekomaid/search/searchConditions.ts";
 import { relatedTags, siteLabels } from "@/helpers/nekomaid.ts";
 import {
@@ -47,7 +48,8 @@ export function ExplorePage() {
     () => toSearchRequest(filters, showR18, { site, authorId }),
     [authorId, filters, showR18, site],
   );
-  const search = useNekomaidInfiniteSearch(request);
+  const limit = searchLimitMessage(filters);
+  const search = useNekomaidInfiniteSearch(request, { enabled: !limit });
   const pages = search.data?.pages;
   const loadedAt = pages?.[0]?.loaded_at;
   const { refreshing, refresh } = useListRefresh(request, loadedAt);
@@ -79,6 +81,15 @@ export function ExplorePage() {
   }, [fetchNextPage, isFetching]);
 
   const results = () => {
+    if (limit)
+      return (
+        <StatusMessage
+          actionLabel="清除條件"
+          description={`${limit}拿掉幾個再搜尋。`}
+          onAction={() => applyFilters(emptyFilters)}
+          title="搜尋條件太多"
+        />
+      );
     if (search.isPending) return <MasonrySkeleton />;
     if (search.isError && !items.length)
       return (

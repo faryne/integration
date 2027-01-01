@@ -36,7 +36,9 @@ function ReaderContent({
   const title = artwork.title || "未命名作品";
   const video = photos.find(isVideoPhoto);
   const loopVideo = useLoopVideo();
-  const [index, setIndex] = useState(() => getPagePosition(pageKey));
+  const [index, setIndex] = useState(() =>
+    getPagePosition(pageKey, photos.length),
+  );
   const [controlsVisible, setControlsVisible] = useState(true);
   const [overviewOpen, setOverviewOpen] = useState(false);
   const { progress, save } = useSaveArtwork(artwork, refetch);

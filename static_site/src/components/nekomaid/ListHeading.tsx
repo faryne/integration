@@ -3,7 +3,11 @@ import CloseIcon from "@mui/icons-material/Close";
 import { Box, Button, Chip, Stack, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 
-import { hasConditions, withTag } from "./search/searchConditions.ts";
+import {
+  hasConditions,
+  searchLimitMessage,
+  withTag,
+} from "./search/searchConditions.ts";
 import {
   activeFilters,
   emptySearch,
@@ -62,7 +66,7 @@ export function ListHeading({
         <Typography color="text.secondary" variant="body2">
           {typeof total === "number"
             ? `共 ${total.toLocaleString()} 筆資料`
-            : "讀取中"}
+            : !searchLimitMessage(value) && "讀取中"}
         </Typography>
       </Box>
       <Stack

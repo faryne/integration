@@ -48,6 +48,7 @@ import {
   conditionsToRequest,
   conditionSummary,
   hasConditions,
+  searchLimitMessage,
   withTag,
 } from "@/components/nekomaid/search/searchConditions.ts";
 import {
@@ -319,17 +320,21 @@ function ListPage({
   const conditions = conditionsToRequest(searchValue);
   const cursor = query.get("cursor") ?? "";
   const [cursorHistory, setCursorHistory] = useState<string[]>([]);
-  const search = useNekomaidSearch({
-    site: routeSite,
-    authorId: routeAuthorId,
-    ...conditions,
-    sites: site,
-    rating,
-    type,
-    wallpaper,
-    min_width: minWidth,
-    cursor,
-  });
+  const limit = searchLimitMessage(searchValue);
+  const search = useNekomaidSearch(
+    {
+      site: routeSite,
+      authorId: routeAuthorId,
+      ...conditions,
+      sites: site,
+      rating,
+      type,
+      wallpaper,
+      min_width: minWidth,
+      cursor,
+    },
+    { enabled: !limit },
+  );
   const payload = search.data?.data;
   const artworks = payload?.artworks ?? payload?.items ?? [];
   const total = search.data?.total;
@@ -449,7 +454,7 @@ function ListPage({
                   summary,
                   typeof total === "number"
                     ? `共 ${total.toLocaleString()} 件`
-                    : "讀取中",
+                    : !limit && "讀取中",
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -482,7 +487,7 @@ function ListPage({
                     ? `${author.nickname} 的作品`
                     : typeof total === "number"
                       ? `共 ${total.toLocaleString()} 筆資料`
-                      : "讀取中"}
+                      : !limit && "讀取中"}
                 </Typography>
               </Box>
               <Stack alignItems="flex-start" direction="row" spacing={1}>
@@ -500,6 +505,7 @@ function ListPage({
 
           {!isNekomaidSite() && <CollapsibleRelatedTags tags={tags} />}
 
+          {limit && <Alert severity="warning">{limit}拿掉幾個再搜尋。</Alert>}
           {search.isError && (
             <Alert severity="error">搜尋發生錯誤，請稍後再試。</Alert>
           )}
@@ -512,9 +518,12 @@ function ListPage({
               ))}
             </Grid>
           )}
-          {!search.isLoading && artworks.length === 0 && !search.isError && (
-            <Alert severity="info">沒有符合條件的作品。</Alert>
-          )}
+          {!limit &&
+            !search.isLoading &&
+            artworks.length === 0 &&
+            !search.isError && (
+              <Alert severity="info">沒有符合條件的作品。</Alert>
+            )}
 
           <Box
             sx={{

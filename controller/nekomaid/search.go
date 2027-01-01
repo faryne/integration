@@ -54,12 +54,13 @@ func Artwork(ctx fiber.Ctx) error {
 // @Param exclude_tags query []string false "Tags that must not be present" collectionFormat(multi)
 // @Param tag query string false "Single exact tag (legacy)"
 // @Success 200 {object} output.CommonOutput
+// @Failure 400 {object} output.CommonOutput
 // @Failure 500 {object} output.CommonOutput
 // @Router /nekomaid/{site}/{authorId}/{artworkId} [get]
 func Search(ctx fiber.Ctx) error {
 	response, err := nekomaidService.Search(ctx)
 	if err != nil {
-		return output.ESError(err)
+		return searchError(err)
 	}
 	return output.Success(response)
 }
@@ -77,7 +78,7 @@ func Search(ctx fiber.Ctx) error {
 func SearchRSS(ctx fiber.Ctx) error {
 	response, err := nekomaidService.SearchRSS(ctx)
 	if err != nil {
-		return output.ESError(err)
+		return searchError(err)
 	}
 	ctx.Set(fiber.HeaderContentType, rss.ContentType)
 	return ctx.SendString(response)
@@ -118,4 +119,12 @@ func SuggestAuthors(ctx fiber.Ctx) error {
 		return output.FromError(err)
 	}
 	return output.Success(authors)
+}
+
+// searchError 條件超過上限時回 400 並說明原因，其他是 ES 的錯誤
+func searchError(err error) error {
+	if errors.Is(err, nekomaidService.ErrSearchLimit) {
+		return output.BadRequest(err)
+	}
+	return output.ESError(err)
 }

@@ -14,8 +14,11 @@ export const emptyConditions: TagConditions = {
   excludeTags: [],
 };
 
-/** 包含、不包含各自的上限，跟 service/nekomaid/search_terms.go 的 searchMaxTags 一致 */
+// 上限跟 service/nekomaid/search_terms.go 一致，超過時 API 會回 400
+/** 包含、不包含各自最多幾個 */
 export const maxTags = 10;
+const maxWords = 5;
+const maxTermLength = 100;
 
 export type TagState = "include" | "exclude" | "none";
 
@@ -27,7 +30,7 @@ function cleanTags(tags: string[]) {
   const result: string[] = [];
   for (const tag of tags.map((item) => item.trim()))
     if (tag && !result.some(sameTag(tag))) result.push(tag);
-  return result.slice(0, maxTags);
+  return result;
 }
 
 export function normalizeConditions(value: TagConditions): TagConditions {
@@ -36,6 +39,23 @@ export function normalizeConditions(value: TagConditions): TagConditions {
     tags: cleanTags(value.tags),
     excludeTags: cleanTags(value.excludeTags),
   };
+}
+
+/** 條件超過上限時的說明，沒超過是空字串。不能只用一部分條件去查，否則會以為已經排除的作品還會出現 */
+export function searchLimitMessage(value: TagConditions) {
+  const { keyword, tags, excludeTags } = normalizeConditions(value);
+  const groups = [
+    { name: "包含的 tag ", terms: tags, limit: maxTags },
+    { name: "不包含的 tag ", terms: excludeTags, limit: maxTags },
+    { name: "關鍵字", terms: cleanTags(keyword.split(/\s+/)), limit: maxWords },
+  ];
+  for (const { name, terms, limit } of groups) {
+    if (terms.length > limit)
+      return `${name}最多 ${limit} 個，目前有 ${terms.length} 個。`;
+    if (terms.some((term) => [...term].length > maxTermLength))
+      return `每個${name}最多 ${maxTermLength} 個字。`;
+  }
+  return "";
 }
 
 /** 從網址讀出條件；tag 是舊網址與作品頁標籤連結用的，當成包含一個 tag */

@@ -99,6 +99,10 @@ func SearchByRequest(req SearchRequest) (*nekomaid.ArtworkSearchResponse, error)
 }
 
 func searchByRequest(req SearchRequest, path string) (*nekomaid.ArtworkSearchResponse, error) {
+	terms, err := parseSearchTerms(req)
+	if err != nil {
+		return nil, err
+	}
 	site := strings.TrimSpace(req.Site)
 	sites := strings.TrimSpace(req.Sites)
 	page := req.Page
@@ -151,8 +155,12 @@ func searchByRequest(req SearchRequest, path string) (*nekomaid.ArtworkSearchRes
 		search.SetQuery(map[string]any{"match": map[string]any{"tags.keyword": tag}}, true, q)
 		search.SetQuery(map[string]any{"match": map[string]any{"title.keyword": tag}}, false, q)
 	}
-	setTagConditions(q, req.Tags, req.ExcludeTags)
-	setKeywordConditions(q, req.Keyword, findAuthorsByName)
+	setTagConditions(q, terms.tags, terms.excludeTags)
+	scope := splitCSV(sites)
+	if site != "" {
+		scope = []string{site}
+	}
+	setKeywordConditions(q, terms.words, authorFinder(scope, authorId))
 	if rating != "" {
 		switch rating {
 		case "2":

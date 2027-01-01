@@ -6,6 +6,7 @@ import type { NekomaidArtwork } from "@/types/nekomaid.ts";
 import { appLinkTarget } from "@app/lib/appLinks.ts";
 import { formatCacheSize } from "@app/lib/imageCache.ts";
 import { splitColumns } from "@app/lib/masonry.ts";
+import { getPagePosition, setPagePosition } from "@app/lib/pagePosition.ts";
 import {
   artworkThumb,
   isVideoPhoto,
@@ -217,12 +218,40 @@ test("網站連結轉成 App 裡的頁面與第幾張", () => {
   const site = "https://neko.maid.tw";
   expect(appLinkTarget(`${site}/pixiv/12/345?p=3`)).toEqual({
     pageKey: "pixiv/12/345",
+    path: "/pixiv/12/345",
     index: 2,
   });
   expect(appLinkTarget(`${site}/tinami/9`)).toEqual({
     pageKey: "tinami/9",
+    path: "/tinami/9",
     index: 0,
   });
   expect(appLinkTarget(`${site}/tools/app`)).toBeNull();
   expect(appLinkTarget(`${site}.example/pixiv/12/345`)).toBeNull();
+});
+
+test("畫師頁連結保留搜尋條件，翻頁位置等其他參數不帶", () => {
+  const search =
+    "tag=cat&exclude_tags=dog&q=夏&rating=2&type=manga&wallpaper=phone&min_width=1080";
+  const path = appLinkTarget(
+    `https://neko.maid.tw/pixiv/12?${search}&site=nico&cursor=abc&utm=1`,
+  )!.path;
+  const [pathname, query] = path.split("?");
+  expect(pathname).toBe("/pixiv/12");
+  expect(Object.fromEntries(new URLSearchParams(query))).toEqual({
+    tags: "cat",
+    exclude_tags: "dog",
+    q: "夏",
+    rating: "2",
+    type: "manga",
+    wallpaper: "phone",
+    min_width: "1080",
+  });
+});
+
+test("連結的張數超過作品張數時停在最後一張", () => {
+  setPagePosition("pixiv/12/345", 998);
+  expect(getPagePosition("pixiv/12/345", 3)).toBe(2);
+  expect(getPagePosition("pixiv/12/345", 0)).toBe(0);
+  expect(getPagePosition("沒看過的", 3)).toBe(0);
 });

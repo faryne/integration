@@ -1,6 +1,8 @@
 package nekomaid
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"faryne.dev/model/entity/nekomaid"
@@ -15,13 +17,35 @@ func mustOf(query map[string]any) []map[string]any {
 	return query["query"].(map[string]any)["bool"].(map[string]any)["must"].([]map[string]any)
 }
 
-func TestCleanTerms(t *testing.T) {
-	require.Equal(t, []string{"Eula", "原神"}, cleanTerms([]string{" Eula ", "", "eula", "原神", "水着"}, 2))
+func TestParseSearchTerms(t *testing.T) {
+	terms, err := parseSearchTerms(SearchRequest{
+		Keyword:     " 原神　水着 原神 ",
+		Tags:        []string{" Eula ", "", "eula"},
+		ExcludeTags: []string{" "},
+	})
+	require.NoError(t, err)
+	require.Equal(t, searchTerms{tags: []string{"Eula"}, excludeTags: []string{}, words: []string{"原神", "水着"}}, terms)
 }
 
-func TestKeywordWords(t *testing.T) {
-	require.Equal(t, []string{"原神", "水着"}, keywordWords(" 原神　水着 原神 "))
-	require.Empty(t, keywordWords(" 　"))
+// 超過上限要說出來，不能只查前面幾個
+func TestParseSearchTermsLimit(t *testing.T) {
+	tags := make([]string, searchMaxTags+1)
+	for i := range tags {
+		tags[i] = fmt.Sprint("t", i)
+	}
+	long := strings.Repeat("長", searchMaxTermLen+1)
+	for name, req := range map[string]SearchRequest{
+		"包含太多":   {Tags: tags},
+		"不包含太多":  {ExcludeTags: tags},
+		"關鍵字太多":  {Keyword: "a b c d e f"},
+		"tag 太長": {ExcludeTags: []string{long}},
+		"關鍵字太長":  {Keyword: long},
+	} {
+		_, err := parseSearchTerms(req)
+		require.ErrorIs(t, err, ErrSearchLimit, name)
+	}
+	_, err := parseSearchTerms(SearchRequest{Tags: tags[1:], ExcludeTags: tags[1:], Keyword: "a b c d e"})
+	require.NoError(t, err)
 }
 
 func TestQueryValues(t *testing.T) {
@@ -44,13 +68,13 @@ func TestSetTagConditions(t *testing.T) {
 	}, mustOf(query))
 
 	empty := map[string]any{}
-	setTagConditions(empty, nil, []string{" "})
+	setTagConditions(empty, nil, nil)
 	require.Empty(t, empty)
 }
 
 func TestSetKeywordConditions(t *testing.T) {
 	query := map[string]any{}
-	setKeywordConditions(query, "原神 eula", func(word string) []nekomaid.ArtworkAuthor {
+	setKeywordConditions(query, []string{"原神", "eula"}, func(word string) []nekomaid.ArtworkAuthor {
 		if word != "eula" {
 			return nil
 		}

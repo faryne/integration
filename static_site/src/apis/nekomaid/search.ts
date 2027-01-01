@@ -44,8 +44,12 @@ async function fetchNekomaidSearch(input: NekomaidSearchRequest) {
   return response.data.data;
 }
 
-export function useNekomaidSearch(input: NekomaidSearchRequest) {
+export function useNekomaidSearch(
+  input: NekomaidSearchRequest,
+  { enabled = true } = {},
+) {
   return useQuery({
+    enabled,
     queryKey: ["nekomaid", "search", input],
     queryFn: () => fetchNekomaidSearch(input),
   });
@@ -71,8 +75,12 @@ export async function fetchNekomaidListPage(
 }
 
 /** 往下滑自動載入用的搜尋（Android 版）；下一頁的 cursor 由後端給 */
-export function useNekomaidInfiniteSearch(input: NekomaidListRequest) {
+export function useNekomaidInfiniteSearch(
+  input: NekomaidListRequest,
+  { enabled = true } = {},
+) {
   return useInfiniteQuery({
+    enabled,
     queryKey: nekomaidListKey(input),
     initialPageParam: "",
     queryFn: ({ pageParam }) => fetchNekomaidListPage(input, pageParam),

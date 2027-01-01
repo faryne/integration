@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import type { NekomaidArtwork } from "@/types/nekomaid.ts";
 import { AnimatedVideo } from "@app/components/AnimatedVideo.tsx";
@@ -43,7 +43,9 @@ function ArtworkContent({
   const title = artwork.title || "未命名作品";
   const video = photos.find(isVideoPhoto);
   const loopVideo = useLoopVideo();
-  const [index, setIndex] = useState(() => getPagePosition(pageKey));
+  const [index, setIndex] = useState(() =>
+    getPagePosition(pageKey, photos.length),
+  );
   const { readingMode, volumeKeys } = useSettings();
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -199,6 +201,7 @@ function ArtworkContent({
 /** 作品頁：圖片為主，資訊在底部抽屜 */
 export function ArtworkPage() {
   const state = useArtwork();
+  const location = useLocation();
   const { artwork, blocked, detail, pageKey } = state;
   const { waiting, markReady } = useFirstPhoto(pageKey, artwork);
   const loading = detail.isLoading || (waiting && !blocked);
@@ -209,10 +212,10 @@ export function ArtworkPage() {
       state={state}
     >
       {(artwork) => (
-        // 從相關作品連到另一件時重建，抽屜與張數不沿用上一件
+        // 每次換頁都重建，抽屜與張數不沿用上一頁；同一件作品的連結帶了別的張數時也是
         <ArtworkContent
           artwork={artwork}
-          key={pageKey}
+          key={location.key}
           onFirstPhoto={markReady}
           state={state}
           waiting={waiting}
