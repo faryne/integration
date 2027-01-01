@@ -26,10 +26,13 @@ import { useArtwork } from "@app/lib/useArtwork.ts";
 function ArtworkContent({
   artwork,
   state,
+  waiting,
   onFirstPhoto,
 }: {
   artwork: NekomaidArtwork;
   state: ReturnType<typeof useArtwork>;
+  /** 等待畫面還蓋在上面 */
+  waiting: boolean;
   /** 第一張圖載入完成或失敗 */
   onFirstPhoto: () => void;
 }) {
@@ -83,6 +86,8 @@ function ArtworkContent({
         photos={photos}
         volumeKeys={
           volumeKeys &&
+          // 等第一張圖時不能換頁，否則會等不到那張圖的載入結果
+          !waiting &&
           photos.length > 1 &&
           !overviewOpen &&
           !infoOpen &&
@@ -210,6 +215,7 @@ export function ArtworkPage() {
           key={pageKey}
           onFirstPhoto={markReady}
           state={state}
+          waiting={waiting}
         />
       )}
     </ArtworkGate>

@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useLocation,
+  useMatch,
   useNavigate,
   useParams,
   useSearchParams,
@@ -22,7 +23,9 @@ export function useListSearch() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   // 作品頁、抓圖工具等不是列表：搜尋框是空的，搜尋時回到全站列表
-  const onList = !artworkId && (Boolean(site) || pathname === nekomaidPath());
+  // 用路由比對，網址結尾多一個斜線也算列表
+  const atRoot = Boolean(useMatch(nekomaidPath()));
+  const onList = !artworkId && (Boolean(site) || atRoot);
   const routeSite = onList ? site : undefined;
   const routeAuthorId = onList ? authorId : undefined;
   const value = onList ? searchValueFromParams(params, routeSite) : emptySearch;
@@ -38,7 +41,8 @@ export function useListSearch() {
   const search = (next: NekomaidSearchFormValue) => {
     const path = listPath(next);
     // 條件沒變時網址一樣，不會自己重抓
-    if (path === `${pathname}${currentSearch}`) {
+    const currentPath = pathname.replace(/\/+$/, "") || "/";
+    if (path === `${currentPath}${currentSearch}`) {
       void queryClient.invalidateQueries({ queryKey: ["nekomaid", "search"] });
     }
     navigate(path);

@@ -396,14 +396,15 @@ function ListPage({
             <ListHeading
               authorName={author?.nickname}
               follow={
-                routeSite && routeAuthorId ? (
-                  <FollowAuthorButton
-                    authorId={routeAuthorId}
-                    site={routeSite}
-                  />
-                ) : (
-                  tag && <FollowTagButton tag={tag} />
-                )
+                <>
+                  {routeSite && routeAuthorId && (
+                    <FollowAuthorButton
+                      authorId={routeAuthorId}
+                      site={routeSite}
+                    />
+                  )}
+                  {tag && <FollowTagButton tag={tag} />}
+                </>
               }
               onSearch={applySearch}
               total={total}
