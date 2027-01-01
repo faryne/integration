@@ -75,3 +75,13 @@ func TestArtworkType(t *testing.T) {
 		})
 	}
 }
+
+// 舊資料的分級可能標錯，有限制級標籤就要索引成 R18
+func TestBuildArtworkIndexDocumentR18FromTags(t *testing.T) {
+	for tag, want := range map[string]bool{"R-18G": true, "風景": false} {
+		doc := buildArtworkIndexDocument(&nekomaid.ArtworkMain{FullContent: nekomaid.ArtworkMainFullContent{Tags: []string{tag}}})
+		if doc.R18 != want {
+			t.Fatalf("tag %s: r18 = %v, want %v", tag, doc.R18, want)
+		}
+	}
+}

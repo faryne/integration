@@ -104,6 +104,9 @@ func buildArtworkIndexDocument(artwork *nekomaid.ArtworkMain) artworkIndexDocume
 		publishedAt = time.Now()
 	}
 
+	// 禁抓中的作品不在 ES，分級修正（RunRatingFix）改不到；解除後重新索引時看標籤補上
+	isR18 := artwork.IsR18 || content.IsR18 == 1 || HasR18Tag(content.Tags)
+
 	return artworkIndexDocument{
 		ArtworkId:     content.ArtworkId,
 		AuthorId:      content.AuthorId,
@@ -112,7 +115,7 @@ func buildArtworkIndexDocument(artwork *nekomaid.ArtworkMain) artworkIndexDocume
 		Photos:        photos,
 		PhotosCnt:     len(photos),
 		PublishedDt:   publishedAt.Unix(),
-		R18:           artwork.IsR18 || content.IsR18 == 1,
+		R18:           isR18,
 		TagCompletion: tagCompletion,
 		Tags:          content.Tags,
 		Thumb:         content.Thumb,
