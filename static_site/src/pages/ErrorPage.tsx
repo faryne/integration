@@ -71,12 +71,7 @@ const steamloomFallbackErrorContent = {
 function getErrorPageSite(): ErrorPageSite {
   if (typeof window === "undefined") return "faryne";
   const { pathname } = window.location;
-  if (
-    isNekomaidSite() ||
-    pathname === "/nekomaid" ||
-    pathname.startsWith("/nekomaid/")
-  )
-    return "nekomaid";
+  if (isNekomaidSite()) return "nekomaid";
   if (
     isGalgameSite() ||
     pathname === "/galgame" ||

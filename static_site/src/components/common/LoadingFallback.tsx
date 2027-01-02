@@ -69,8 +69,7 @@ function getLoadingSite(): LoadingSite {
     path.startsWith("/storyteller/")
   )
     return "steamloom";
-  if (isNekomaidSite() || path === "/nekomaid" || path.startsWith("/nekomaid/"))
-    return "nekomaid";
+  if (isNekomaidSite()) return "nekomaid";
   if (isGalgameSite() || path === "/galgame" || path.startsWith("/galgame/"))
     return "galgame";
   return "faryne";

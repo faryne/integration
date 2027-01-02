@@ -2,6 +2,11 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 
+import { localNekomaidHosts } from "./src/data/nekomaidHosts.ts";
+import {
+  nekomaidDevPlugin,
+  nekomaidEntryPlugin,
+} from "./vite-plugins/nekomaidEntry.ts";
 import { siteBrandingPlugin } from "./vite-plugins/siteBranding.ts";
 
 function getPackageName(id: string) {
@@ -170,7 +175,7 @@ export default defineConfig(({ mode }) => {
         "localhost",
         "joyu.localhost",
         "galgame.localhost",
-        "neko.localhost",
+        ...localNekomaidHosts,
         "steamloom.localhost",
       ],
       // 固定在 5174：沒有這個設定時，port 被佔用會自動往上加（5175、5176...），
@@ -190,6 +195,9 @@ export default defineConfig(({ mode }) => {
       contactEncoderPlugin(env.VITE_SECRET_KEY),
       // 獨立站 build（VITE_SITE=steamloom／joyu／galgame／nekomaid）把 index.html 換成該站品牌
       siteBrandingPlugin(env.VITE_SITE),
+      // neko.maid.tw：只含 neko 頁面的進入點，並預先下載首頁要用的東西
+      nekomaidDevPlugin,
+      nekomaidEntryPlugin(env.VITE_SITE, env.VITE_API_BASE),
       react({
         babel: {
           plugins: [["babel-plugin-react-compiler"]],

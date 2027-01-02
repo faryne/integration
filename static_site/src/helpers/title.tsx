@@ -1,3 +1,5 @@
+import { localNekomaidHosts } from "@/data/nekomaidHosts.ts";
+import { isNekomaidSite } from "@/helpers/nekomaid.ts";
 import { createContext, useContext, useEffect } from "react";
 
 import { FARYNE_BRANDING, SITE_BRANDING } from "@/data/siteBranding.ts";
@@ -31,7 +33,9 @@ const canonicalOriginByHost: Record<string, string> = {
   // 本機的獨立站網域（見 helpers/localSiteHost.ts）也指回正式網域
   "joyu.localhost": joyuOrigin,
   "galgame.localhost": "https://galgame.tv",
-  "neko.localhost": "https://neko.maid.tw",
+  ...Object.fromEntries(
+    localNekomaidHosts.map((host) => [host, "https://neko.maid.tw"]),
+  ),
   "steamloom.localhost": steamloomOrigin,
 };
 
@@ -103,11 +107,7 @@ function getRouteBranding() {
   if (isJoyuSite()) {
     return joyuBrand;
   }
-  if (
-    typeof window !== "undefined" &&
-    (window.location.pathname.startsWith("/nekomaid") ||
-      window.location.hostname.indexOf("neko.maid.tw") >= 0)
-  ) {
+  if (isNekomaidSite()) {
     return nekomaid;
   }
   if (
@@ -153,21 +153,17 @@ function toAbsoluteUrl(value: string, origin = getCanonicalOrigin()) {
   return new URL(value, origin).toString();
 }
 
-// faryne.dev/storyteller/* 跟 steamloom.works、faryne.dev/nekomaid/* 跟 neko.maid.tw 是同一份內容，
+// faryne.dev/storyteller/* 跟 steamloom.works是同一份內容，
 // canonical 一律指回獨立網域並拿掉前綴，避免兩個網域重複收錄（後端 service/sns 的社群預覽也是同一套規則）
 function toCanonicalUrl(value: string) {
   const url = new URL(value, getCanonicalOrigin());
   const { pathname } = url;
-  for (const [prefix, origin] of [
-    [STEAMLOOM_PATH_PREFIX, steamloomOrigin],
-    ["/nekomaid", nekomaid.origin],
-  ]) {
-    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
-      return new URL(
-        `${pathname.slice(prefix.length) || "/"}${url.search}`,
-        origin,
-      ).toString();
-    }
+  const prefix = STEAMLOOM_PATH_PREFIX;
+  if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+    return new URL(
+      `${pathname.slice(prefix.length) || "/"}${url.search}`,
+      steamloomOrigin,
+    ).toString();
   }
   return url.toString();
 }

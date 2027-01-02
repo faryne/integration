@@ -2,19 +2,13 @@ import {
   Alert,
   Box,
   Button,
-  Grid,
   Skeleton,
   Stack,
   Typography,
   useMediaQuery,
 } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
-import {
-  Link as RouterLink,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   useNekomaidArtworkDetail,
   useNekomaidSearch,
@@ -27,7 +21,6 @@ import {
 import { ImageViewer } from "@/components/common/ImageViewer.tsx";
 import { EsCursorPagination } from "@/components/common/EsCursorPagination.tsx";
 import { isVideoMedia, VideoViewer } from "@/components/common/VideoViewer.tsx";
-import { CollapsibleRelatedTags } from "@/components/nekomaid/CollapsibleRelatedTags.tsx";
 import {
   AppBanner,
   AppPromotionCard,
@@ -43,7 +36,6 @@ import {
   FollowTagButton,
 } from "@/components/nekomaid/account/FavoriteButtons.tsx";
 import { NekomaidBreadcrumb } from "@/components/nekomaid/NekomaidBreadcrumb.tsx";
-import { SearchPanel } from "@/components/nekomaid/SearchPanel.tsx";
 import {
   conditionsToRequest,
   conditionSummary,
@@ -56,13 +48,9 @@ import {
   emptySearch,
 } from "@/components/nekomaid/searchForm.ts";
 import { useListSearch } from "@/components/nekomaid/useListSearch.ts";
-import {
-  PaypalDonateCard,
-  ToolsPromotionCard,
-} from "@/components/nekomaid/SidebarCards.tsx";
+import { PaypalDonateCard } from "@/components/nekomaid/SidebarCards.tsx";
 import {
   artworkPhotoCount,
-  isNekomaidSite,
   isR18Artwork,
   itemSite,
   nekomaidPath,
@@ -73,7 +61,6 @@ import {
   useR18Confirmed,
 } from "@/helpers/nekomaid.ts";
 import { isAndroidUserAgent, isMobileUserAgent } from "@/helpers/device.ts";
-import { imageMetadataLines } from "@/helpers/nekomaidPhoto.ts";
 import { useNekomaidImageRetry } from "@/helpers/nekomaidImageRetry.ts";
 import { useTitle } from "@/helpers/title.tsx";
 import { ErrorPage } from "@/pages/ErrorPage.tsx";
@@ -96,18 +83,9 @@ function DetailContent({
   initialPhotoIndex?: number;
   onPhotoIndexChange?: (index: number) => void;
 }) {
-  // neko.maid.tw：資訊直接放在圖片旁邊（窄畫面在下方），不用按鈕打開、也不蓋住圖
-  const side = isNekomaidSite();
   const viewerAnchorRef = useRef<HTMLDivElement | null>(null);
   const photos = artwork.photos ?? [];
   const hasVideo = photos.some(isVideoMedia);
-  const imagePhotos = hasVideo
-    ? photos
-    : photos.map((photo) => ({
-        ...photo,
-        description: photo.description,
-        metadataLines: side ? undefined : imageMetadataLines(photo),
-      }));
   const viewerTitle = artwork.title || "未命名作品";
   const infoPanel = (
     <ArtworkInfoPanel
@@ -115,7 +93,6 @@ function DetailContent({
       authorName={authorName}
       recommendations={recommendations}
       forceRecommendationBlur={forceRecommendationBlur}
-      placement={side ? "side" : "overlay"}
       photo={
         hasVideo
           ? undefined
@@ -123,28 +100,21 @@ function DetailContent({
       }
     />
   );
-  const overlayInfo = side ? undefined : (
-    <Box sx={{ maxWidth: { xs: "100%", md: 520, xl: 620 } }}>{infoPanel}</Box>
-  );
   const viewerProps = {
-    bare: side,
+    bare: true,
     title: viewerTitle,
-    tone: side ? nekomaidViewerTone : undefined,
+    tone: nekomaidViewerTone,
   };
   const viewer = hasVideo ? (
-    <VideoViewer {...viewerProps} videos={photos}>
-      {overlayInfo}
-    </VideoViewer>
+    <VideoViewer {...viewerProps} videos={photos} />
   ) : (
     <ImageViewer
       {...viewerProps}
       initialIndex={initialPhotoIndex}
       onImageError={onImageError}
       onIndexChange={onPhotoIndexChange}
-      photos={imagePhotos}
-    >
-      {overlayInfo}
-    </ImageViewer>
+      photos={photos}
+    />
   );
   const viewerKey = `${itemSite(artwork)}-${artwork.author_id}-${artwork.artwork_id}`;
 
@@ -153,7 +123,7 @@ function DetailContent({
       viewerAnchorRef.current?.scrollIntoView({
         behavior: "smooth",
         // 資訊接在圖片下面時整塊會比畫面高，置中會捲過圖片
-        block: side ? "start" : "center",
+        block: "start",
       });
     });
 
@@ -175,11 +145,8 @@ function DetailContent({
         ref={viewerAnchorRef}
         sx={{ scrollMarginBlock: "24px" }}
       >
-        {side ? (
-          <ArtworkViewerLayout info={infoPanel}>{viewer}</ArtworkViewerLayout>
-        ) : (
-          viewer
-        )}
+        {/* 資訊直接放在圖片旁邊（窄畫面在下方），不蓋住圖 */}
+        <ArtworkViewerLayout info={infoPanel}>{viewer}</ArtworkViewerLayout>
       </Box>
     </Stack>
   );
@@ -250,7 +217,11 @@ function DetailPage({
   });
 
   if (detail.isLoading) {
-    return <Skeleton height={420} variant="rounded" />;
+    return (
+      <Box sx={{ minHeight: "100vh" }}>
+        <Skeleton height={420} variant="rounded" />
+      </Box>
+    );
   }
 
   if (detail.isError || !artwork) {
@@ -290,6 +261,26 @@ function DetailPage({
         open={requiresAgeConfirmation && !r18Confirmed}
       />
     </Stack>
+  );
+}
+
+/** 一進頁面就看得到的卡片數：電腦版第一排最多 6 張左右 */
+const priorityCards = 6;
+const skeletonCards = 12;
+
+/** 載入中的卡片：大小跟 ArtworkCard 一樣 */
+function ArtworkCardSkeleton() {
+  return (
+    <Box>
+      <Skeleton
+        sx={{ aspectRatio: "3 / 4", height: "auto" }}
+        variant="rounded"
+      />
+      <Box sx={{ p: 1.5 }}>
+        <Skeleton variant="text" />
+        <Skeleton variant="text" width="60%" />
+      </Box>
+    </Box>
   );
 }
 
@@ -335,15 +326,20 @@ function ListPage({
     },
     { enabled: !limit },
   );
+  const loadingCards =
+    search.isLoading &&
+    Array.from({ length: skeletonCards }, (_, index) => (
+      <ArtworkCardSkeleton key={index} />
+    ));
   const payload = search.data?.data;
   const artworks = payload?.artworks ?? payload?.items ?? [];
   const total = search.data?.total;
   const author = payload?.author;
-  // neko.maid.tw 不列出已經在條件裡的 tag
-  const tags = relatedTags(
-    payload,
-    isNekomaidSite() ? [...conditions.tags, ...conditions.exclude_tags] : [],
-  );
+  // 不列出已經在條件裡的 tag
+  const tags = relatedTags(payload, [
+    ...conditions.tags,
+    ...conditions.exclude_tags,
+  ]);
   // 只搜尋一個 tag 時可以收藏它
   const followableTag =
     conditions.tags.length === 1 && !conditions.exclude_tags.length
@@ -366,11 +362,9 @@ function ListPage({
   });
 
   // 側邊欄排到結果下面的寬度：搜尋條件改放最上面、可以收合
-  // 查詢條件寫成字串：faryne.dev/nekomaid 沒有主題，用函式取斷點會拿到 null
-  const wide = useMediaQuery("(min-width:1200px)", { noSsr: true });
-  const compact = isNekomaidSite() && !wide;
-  // 搜尋框、App 與捐款在 header（見 HeaderSearch、HeaderTools），左側只放相關 tag
-  const integrated = isNekomaidSite() && wide;
+  // 寬畫面的搜尋框、App 與捐款在 header（見 HeaderSearch、HeaderTools），左側只放相關 tag
+  const integrated = useMediaQuery("(min-width:1200px)", { noSsr: true });
+  const compact = !integrated;
   // 在目前的條件上再加一個
   const tagPath = (tag: string, state: "include" | "exclude") =>
     listPath(withTag(searchValue, tag, state));
@@ -397,14 +391,8 @@ function ListPage({
             <RelatedTagList tagPath={tagPath} tags={tags} />
           ) : (
             <Stack spacing={2}>
-              {!compact && (
-                <SearchPanel onSearch={applySearch} value={searchValue} />
-              )}
-              {!isNekomaidSite() ? (
-                <ToolsPromotionCard />
-              ) : (
-                !isMobileUserAgent() &&
-                !isAndroidUserAgent() && <AppPromotionCard />
+              {!isMobileUserAgent() && !isAndroidUserAgent() && (
+                <AppPromotionCard />
               )}
               <PaypalDonateCard />
             </Stack>
@@ -413,7 +401,7 @@ function ListPage({
       </Box>
       <Box sx={{ minWidth: 0, order: { xs: 1, lg: 2 } }}>
         <Stack spacing={compact ? 1.5 : 2.5}>
-          {isNekomaidSite() && isAndroidUserAgent() && <AppBanner />}
+          {isAndroidUserAgent() && <AppBanner />}
           {compact && (
             <CompactSearch
               fixedSite={Boolean(routeSite)}
@@ -438,7 +426,7 @@ function ListPage({
               total={total}
               value={searchValue}
             />
-          ) : compact ? (
+          ) : (
             <Stack
               alignItems="center"
               direction="row"
@@ -476,51 +464,11 @@ function ListPage({
                 )}
               </Stack>
             </Stack>
-          ) : (
-            <Stack
-              direction={{ xs: "column", sm: "row" }}
-              justifyContent="space-between"
-              spacing={1.5}
-            >
-              <Box>
-                <Typography fontWeight={900} variant="h5">
-                  搜尋結果
-                </Typography>
-                <Typography color="text.secondary" variant="body2">
-                  {author?.nickname
-                    ? `${author.nickname} 的作品`
-                    : typeof total === "number"
-                      ? `共 ${total.toLocaleString()} 筆資料`
-                      : !limit && "讀取中"}
-                </Typography>
-              </Box>
-              <Stack alignItems="flex-start" direction="row" spacing={1}>
-                {followButtons}
-                <Button
-                  component={RouterLink}
-                  to={nekomaidPath()}
-                  variant="outlined"
-                >
-                  清除條件
-                </Button>
-              </Stack>
-            </Stack>
           )}
-
-          {!isNekomaidSite() && <CollapsibleRelatedTags tags={tags} />}
 
           {limit && <Alert severity="warning">{limit}拿掉幾個再搜尋。</Alert>}
           {search.isError && (
             <Alert severity="error">搜尋發生錯誤，請稍後再試。</Alert>
-          )}
-          {search.isLoading && (
-            <Grid container spacing={2}>
-              {Array.from({ length: 8 }).map((_, index) => (
-                <Grid key={index} size={{ xs: 6, sm: 4, md: 3 }}>
-                  <Skeleton height={280} variant="rounded" />
-                </Grid>
-              ))}
-            </Grid>
           )}
           {!limit &&
             !search.isLoading &&
@@ -531,6 +479,9 @@ function ListPage({
 
           <Box
             sx={{
+              // 載入中就把頁尾擋在畫面外，作品出來時才不會跳動
+              ...(loadingCards && { minHeight: "100vh" }),
+              alignContent: "start",
               display: "grid",
               gap: 2,
               gridTemplateColumns: {
@@ -539,12 +490,14 @@ function ListPage({
               },
             }}
           >
-            {artworks.map((item) => (
+            {artworks.map((item, index) => (
               <ArtworkCard
                 key={`${itemSite(item)}-${item.author_id}-${item.artwork_id}`}
                 item={item}
+                priority={index < priorityCards}
               />
             ))}
+            {loadingCards}
           </Box>
 
           {!!search.data && total !== undefined && total > 0 && (
