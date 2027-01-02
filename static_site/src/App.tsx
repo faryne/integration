@@ -8,14 +8,12 @@ import {
 } from "react-router-dom";
 import { LoadingFallback } from "@/components/common/LoadingFallback.tsx";
 import { DefaultLayout } from "./layouts/DefaultLayout.tsx";
-import { NekomaidLayout } from "./layouts/NekomaidLayout.tsx";
 import { GalgameLayout } from "./layouts/GalgameLayout.tsx";
 import { LabLayout } from "./layouts/LabLayout.tsx";
 import { StorytellerLayout } from "./layouts/StorytellerLayout.tsx";
 import { ErrorPage } from "@/pages/ErrorPage.tsx";
 import { isGalgameSite } from "@/helpers/galgame.ts";
 import { isJoyuSite } from "@/helpers/joyu.ts";
-import { isNekomaidSite } from "@/helpers/nekomaid.ts";
 import { STORYTELLER_AI_ASSISTANT_ENABLED } from "@/data/storyteller.ts";
 import { isSteamLoomSite, steamloomPath } from "@/helpers/steamloom.ts";
 import { useMaintenanceState } from "@/apis/maintenanceStore.ts";
@@ -25,7 +23,6 @@ import { LegacyGalgameAdminRedirect } from "@/components/backendAdmin/LegacyGalg
 import { AnalyticsTracker } from "@/components/common/AnalyticsTracker.tsx";
 import { MaintenancePage } from "@/components/common/MaintenancePage.tsx";
 import { joyuRoutes } from "@/routes/joyuRoutes.tsx";
-import { nekomaidPageRoutes } from "@/routes/nekomaidRoutes.tsx";
 
 // const Home = lazy(() => import("@/pages/Home.tsx"));
 const LabHome = lazy(() => import("@/pages/LabHome.tsx"));
@@ -511,7 +508,6 @@ const storytellerRoutes = (
 
 function App() {
   const standaloneGalgame = isGalgameSite();
-  const standaloneNekomaid = isNekomaidSite();
   const standaloneSteamLoom = isSteamLoomSite();
   // joyu.fyi（AV 女優資料站）只有獨立站模式，faryne.dev 不再掛 /av 路由
   const standaloneJoyu = isJoyuSite();
@@ -541,12 +537,6 @@ function App() {
 
           {standaloneJoyu && joyuRoutes}
 
-          {standaloneNekomaid && (
-            <Route path={""} element={<NekomaidLayout />}>
-              {nekomaidPageRoutes}
-            </Route>
-          )}
-
           {standaloneGalgame && (
             <Route path={""} element={<GalgameLayout />}>
               <Route path={"/"} element={<GalgameHome />} />
@@ -564,144 +554,128 @@ function App() {
             </Route>
           )}
 
-          {!standaloneGalgame &&
-            !standaloneNekomaid &&
-            !standaloneSteamLoom &&
-            !standaloneJoyu && (
-              <>
-                <Route path={"storyteller"} element={<StorytellerLayout />}>
-                  {storytellerRoutes}
-                </Route>
+          {!standaloneGalgame && !standaloneSteamLoom && !standaloneJoyu && (
+            <>
+              <Route path={"storyteller"} element={<StorytellerLayout />}>
+                {storytellerRoutes}
+              </Route>
 
-                {backendAdminRoutes}
+              {backendAdminRoutes}
 
-                <Route path={"galgame"} element={<GalgameLayout />}>
-                  <Route path={""} element={<GalgameHome />} />
-                  <Route path={"brands"} element={<GalgameBrands />} />
-                  <Route path={"favorites"} element={<GalgameFavorites />} />
-                  <Route path={"submit"} element={<GalgameSubmitBrand />} />
-                  <Route
-                    path={"submit-video"}
-                    element={<GalgameSubmitVideo />}
-                  />
-                  <Route
-                    path={"admin"}
-                    element={<LegacyGalgameAdminRedirect />}
-                  />
-                  <Route path={":brandSlug"} element={<GalgameBrand />} />
-                  <Route
-                    path={":brandSlug/video/:videoId"}
-                    element={<GalgameVideo />}
-                  />
-                </Route>
+              <Route path={"galgame"} element={<GalgameLayout />}>
+                <Route path={""} element={<GalgameHome />} />
+                <Route path={"brands"} element={<GalgameBrands />} />
+                <Route path={"favorites"} element={<GalgameFavorites />} />
+                <Route path={"submit"} element={<GalgameSubmitBrand />} />
+                <Route path={"submit-video"} element={<GalgameSubmitVideo />} />
+                <Route
+                  path={"admin"}
+                  element={<LegacyGalgameAdminRedirect />}
+                />
+                <Route path={":brandSlug"} element={<GalgameBrand />} />
+                <Route
+                  path={":brandSlug/video/:videoId"}
+                  element={<GalgameVideo />}
+                />
+              </Route>
 
-                <Route path={"/nekomaid"} element={<NekomaidLayout />}>
-                  {nekomaidPageRoutes}
-                </Route>
+              <Route path={"/"} element={<LabLayout />}>
+                <Route path={""} element={<LabHome />} />
+              </Route>
+              <Route path={""} element={<DefaultLayout />}>
+                <Route
+                  path={"/data/tw-stats/area/:code"}
+                  element={<TwStatsArea />}
+                />
+                <Route
+                  path={"/data/tw-stats/trends"}
+                  element={<TwStatsTrends />}
+                />
+                <Route
+                  path={"/data/tw-stats/:name"}
+                  element={<TwStatsByName />}
+                />
+                <Route path={"/data/tw-stats"} element={<TwStatsIndex />} />
 
-                <Route path={"/"} element={<LabLayout />}>
-                  <Route path={""} element={<LabHome />} />
-                </Route>
-                <Route path={""} element={<DefaultLayout />}>
-                  <Route
-                    path={"/data/tw-stats/area/:code"}
-                    element={<TwStatsArea />}
-                  />
-                  <Route
-                    path={"/data/tw-stats/trends"}
-                    element={<TwStatsTrends />}
-                  />
-                  <Route
-                    path={"/data/tw-stats/:name"}
-                    element={<TwStatsByName />}
-                  />
-                  <Route path={"/data/tw-stats"} element={<TwStatsIndex />} />
+                <Route path={"/data/rates"} element={<RatesIndex />} />
+                {/* 總覽、藝人頁、影片網址都在 VtuberSection 裡分派，影片 modal 才能疊在原頁面上 */}
+                <Route path={"/data/vtubers/*"} element={<VtuberSection />} />
+                <Route path={"/data/nccc"} element={<NCCC />} />
+                <Route path={"/data/nccc/:token"} element={<NCCC />} />
 
-                  <Route path={"/data/rates"} element={<RatesIndex />} />
-                  {/* 總覽、藝人頁、影片網址都在 VtuberSection 裡分派，影片 modal 才能疊在原頁面上 */}
-                  <Route path={"/data/vtubers/*"} element={<VtuberSection />} />
-                  <Route path={"/data/nccc"} element={<NCCC />} />
-                  <Route path={"/data/nccc/:token"} element={<NCCC />} />
+                <Route
+                  path={"/data/fire/realtime"}
+                  element={<FireDepartmentRealtime />}
+                />
+                <Route
+                  path={"/data/fire/realtime/:city"}
+                  element={<FireDepartmentRealtime />}
+                />
+                <Route
+                  path={"/data/taipower/neighbor"}
+                  element={<TaipowerNeighbor />}
+                />
+                <Route
+                  path={"/data/taipower/neighbor/cityarea"}
+                  element={<TaipowerNeighborStatistics />}
+                />
+                <Route
+                  path={"/data/taipower/neighbor/unit"}
+                  element={<TaipowerNeighborStatistics />}
+                />
+                <Route
+                  path={"/data/taipower/neighbor/purpose"}
+                  element={<TaipowerNeighborPurpose />}
+                />
+                <Route
+                  path={"/data/taipower/neighbor/cityarea/:cityarea"}
+                  element={<TaipowerNeighbor />}
+                />
+                <Route
+                  path={"/data/taipower/neighbor/unit/:unit"}
+                  element={<TaipowerNeighbor />}
+                />
+                <Route
+                  path={"/data/taipower/neighbor/map"}
+                  element={<TaipowerNeighborMap />}
+                />
 
-                  <Route
-                    path={"/data/fire/realtime"}
-                    element={<FireDepartmentRealtime />}
-                  />
-                  <Route
-                    path={"/data/fire/realtime/:city"}
-                    element={<FireDepartmentRealtime />}
-                  />
-                  <Route
-                    path={"/data/taipower/neighbor"}
-                    element={<TaipowerNeighbor />}
-                  />
-                  <Route
-                    path={"/data/taipower/neighbor/cityarea"}
-                    element={<TaipowerNeighborStatistics />}
-                  />
-                  <Route
-                    path={"/data/taipower/neighbor/unit"}
-                    element={<TaipowerNeighborStatistics />}
-                  />
-                  <Route
-                    path={"/data/taipower/neighbor/purpose"}
-                    element={<TaipowerNeighborPurpose />}
-                  />
-                  <Route
-                    path={"/data/taipower/neighbor/cityarea/:cityarea"}
-                    element={<TaipowerNeighbor />}
-                  />
-                  <Route
-                    path={"/data/taipower/neighbor/unit/:unit"}
-                    element={<TaipowerNeighbor />}
-                  />
-                  <Route
-                    path={"/data/taipower/neighbor/map"}
-                    element={<TaipowerNeighborMap />}
-                  />
+                <Route path={"/tools/crawler"} element={<CrawlerIndex />} />
 
-                  <Route path={"/tools/crawler"} element={<CrawlerIndex />} />
+                <Route
+                  path={"/tools/thread/capture"}
+                  element={<CaptureThread />}
+                />
+                <Route path={"/tools/webshot"} element={<Webshot />} />
+                <Route path={"/tools/webshot/:hash"} element={<Webshot />} />
+                <Route path={"/tools/userscripts"} element={<Userscripts />} />
+                <Route path={"/tools/mcp"} element={<McpTools />} />
 
-                  <Route
-                    path={"/tools/thread/capture"}
-                    element={<CaptureThread />}
-                  />
-                  <Route path={"/tools/webshot"} element={<Webshot />} />
-                  <Route path={"/tools/webshot/:hash"} element={<Webshot />} />
-                  <Route
-                    path={"/tools/userscripts"}
-                    element={<Userscripts />}
-                  />
-                  <Route path={"/tools/mcp"} element={<McpTools />} />
+                <Route path={"/data/etf/yieldmax"} element={<YieldMaxEtfs />} />
+                <Route
+                  path={"/data/etf/yieldmax/:etfCode"}
+                  element={<YieldMaxEtfs />}
+                />
+                <Route path={"/data/etf/twse"} element={<TwseEtf />} />
+                <Route
+                  path={"/data/etf/twse/favorites"}
+                  element={<TwseEtfFavorites />}
+                />
+                <Route path={"/data/etf/twse/:code"} element={<TwseEtf />} />
 
-                  <Route
-                    path={"/data/etf/yieldmax"}
-                    element={<YieldMaxEtfs />}
-                  />
-                  <Route
-                    path={"/data/etf/yieldmax/:etfCode"}
-                    element={<YieldMaxEtfs />}
-                  />
-                  <Route path={"/data/etf/twse"} element={<TwseEtf />} />
-                  <Route
-                    path={"/data/etf/twse/favorites"}
-                    element={<TwseEtfFavorites />}
-                  />
-                  <Route path={"/data/etf/twse/:code"} element={<TwseEtf />} />
+                <Route path="/a" element={<h1>Hello</h1>} />
 
-                  <Route path="/a" element={<h1>Hello</h1>} />
-
-                  <Route path={"/about"} element={<About />} />
-                  <Route path={"/cv"} element={<Cv />} />
-                  <Route path={"/login"} element={<Login />} />
-                  <Route
-                    path={"/auth/encrypted-demo"}
-                    element={<EncryptedDemo />}
-                  />
-                  <Route path={"*"} element={<ErrorPage code={404} />} />
-                </Route>
-              </>
-            )}
+                <Route path={"/about"} element={<About />} />
+                <Route path={"/cv"} element={<Cv />} />
+                <Route path={"/login"} element={<Login />} />
+                <Route
+                  path={"/auth/encrypted-demo"}
+                  element={<EncryptedDemo />}
+                />
+                <Route path={"*"} element={<ErrorPage code={404} />} />
+              </Route>
+            </>
+          )}
         </Routes>
       </Suspense>
     </BrowserRouter>

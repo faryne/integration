@@ -3,7 +3,7 @@ import { isNekomaidSite, nekomaidPath } from "@/helpers/nekomaid.ts";
 // neko 帳號相關的路徑與開關
 
 /**
- * 帳號與追蹤只在 neko.maid.tw 開（faryne.dev/nekomaid 是主站 brand，不顯示登入與愛心），
+ * 帳號與追蹤只在 neko.maid.tw 開，
  * 而且要用 VITE_NEKOMAID_ACCOUNT_ENABLED=true 建置才會打開（後端對應 NEKOMAID_ACCOUNT_ENABLED）；
  * Firebase 動作網址設定好之前先關著。本機開發（dev build）一律打開方便測試
  */

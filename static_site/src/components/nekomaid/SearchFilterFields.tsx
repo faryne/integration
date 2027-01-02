@@ -2,7 +2,7 @@ import { ChipRadioGroup } from "./ChipRadioGroup.tsx";
 import { type NekomaidSearchFormValue, searchOptions } from "./searchForm.ts";
 import { WallpaperFields } from "./WallpaperFields.tsx";
 
-/** 關鍵字與 tag 以外的搜尋條件；電腦版 header 的篩選面板與 faryne.dev/nekomaid 的側邊欄共用 */
+/** 關鍵字與 tag 以外的搜尋條件；用在電腦版 header 的篩選面板 */
 export function SearchFilterFields({
   draft,
   onChange,

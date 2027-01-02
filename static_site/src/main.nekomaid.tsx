@@ -7,7 +7,7 @@ import { retryUnlessClientError } from "@/helpers/queryRetry.ts";
 import { NekomaidApp } from "@/NekomaidApp.tsx";
 import "@/i18n/nekomaid.ts";
 
-// neko.maid.tw 的進入點（VITE_SITE=nekomaid 建置時由 vite-plugins/nekomaidEntry.ts 換上）。
+// neko.maid.tw 的進入點（建置時由 vite-plugins/nekomaidEntry.ts 換上；本機用 nekomaid.localhost 開也是這個，見 main.dev.ts）。
 // 不載入主站的登入（Firebase）：neko 帳號有自己的 session，見 apis/nekomaid/accountSession.ts。
 installMaintenanceInterceptors();
 

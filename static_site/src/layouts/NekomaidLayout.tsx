@@ -10,11 +10,7 @@ import {
 } from "@mui/material";
 import { Link as RouterLink, Outlet } from "react-router-dom";
 import "@/styles/common.css";
-import {
-  isNekomaidSite,
-  nekomaidPath,
-  nekomaidToolsPath,
-} from "@/helpers/nekomaid.ts";
+import { nekomaidPath, nekomaidToolsPath } from "@/helpers/nekomaid.ts";
 import { nekomaidTheme } from "@/components/nekomaid/nekomaidTheme.ts";
 import { nekomaidFontUrls } from "@/data/nekomaidFonts.ts";
 import { copyrightClaimNewPath } from "@/helpers/nekomaidForbidden.ts";
@@ -27,24 +23,14 @@ import {
   VerifyEmailBar,
 } from "@/components/nekomaid/account/AccountMenu.tsx";
 
-// faryne.dev/nekomaid 維持原本的深色頁首；neko.maid.tw 用跟 App 一致的白色頁首
-const plainHeaderSx = {
-  background:
-    "radial-gradient(circle at 10% 0%, rgba(245, 158, 11, 0.26), transparent 32%), radial-gradient(circle at 88% 0%, rgba(14, 165, 233, 0.18), transparent 28%), linear-gradient(110deg, #33251d 0%, #111827 48%, #0f2941 100%)",
-  borderBottom: "1px solid rgba(15, 23, 42, 0.16)",
-  color: "#f8fafc",
-};
 const siteHeaderSx = {
   bgcolor: "background.paper",
   borderBottom: 1,
   borderColor: "divider",
 };
 
-/** neko.maid.tw 套用自己的主題；faryne.dev/nekomaid 是主站的一頁，維持預設外觀 */
+/** neko.maid.tw 的外框：主題、字體、頁首與頁尾 */
 export function NekomaidLayout() {
-  if (!isNekomaidSite()) {
-    return <NekomaidFrame />;
-  }
   return (
     <ThemeProvider theme={nekomaidTheme}>
       {/* 不加 precedence：加了 React 會等字體樣式載完才顯示整頁 */}
@@ -62,15 +48,14 @@ export function NekomaidLayout() {
           },
         })}
       />
-      <NekomaidFrame themed />
+      <NekomaidFrame />
     </ThemeProvider>
   );
 }
 
-function NekomaidFrame({ themed = false }: { themed?: boolean }) {
+function NekomaidFrame() {
   // 寬畫面把搜尋、App、捐款都放在 header；窄畫面放不下，留在搜尋頁
-  const wide = useMediaQuery("(min-width:1200px)", { noSsr: true });
-  const integrated = themed && wide;
+  const integrated = useMediaQuery("(min-width:1200px)", { noSsr: true });
   return (
     <Box
       sx={{
@@ -82,15 +67,14 @@ function NekomaidFrame({ themed = false }: { themed?: boolean }) {
         position: "relative",
         right: "50%",
         width: "100vw",
-        ...(themed
-          ? { bgcolor: "background.default", color: "text.primary" }
-          : { background: "#fff" }),
+        bgcolor: "background.default",
+        color: "text.primary",
       }}
     >
       <Box
         component="header"
         sx={{
-          ...(themed ? siteHeaderSx : plainHeaderSx),
+          ...siteHeaderSx,
           px: { xs: 2, md: 4 },
           py: { xs: 2, md: integrated ? 2 : 2.5 },
         }}
@@ -122,7 +106,7 @@ function NekomaidFrame({ themed = false }: { themed?: boolean }) {
               alt=""
               width={42}
               height={42}
-              sx={{ borderRadius: themed ? "14px" : 2, flexShrink: 0 }}
+              sx={{ borderRadius: "14px", flexShrink: 0 }}
             />
             <Box sx={{ minWidth: 0 }}>
               <Typography
@@ -166,12 +150,8 @@ function NekomaidFrame({ themed = false }: { themed?: boolean }) {
       <Box
         component="main"
         sx={{
-          ...(!themed && {
-            background: "#fff",
-            borderTop: "1px solid rgba(15, 23, 42, 0.08)",
-          }),
           px: { xs: 2, md: 4 },
-          py: { xs: themed ? 2 : 3, md: 4 },
+          py: { xs: 2, md: 4 },
         }}
       >
         <Outlet />

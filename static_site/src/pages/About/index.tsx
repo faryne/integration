@@ -181,7 +181,7 @@ const dataZh: ResumeData = {
     {
       name: "難以名狀的抓圖器 (NekoMaid)",
       category: "Vue, Golang, S3, ES",
-      link: "/nekomaid",
+      link: "https://neko.maid.tw/",
       description: [
         "高效能圖片爬蟲，整合 AWS S3 儲存與 CloudFront 分發。",
         "整合 Elasticsearch 提供快速的作品搜尋功能。",
@@ -298,7 +298,7 @@ const dataEn: ResumeData = {
     {
       name: "NekoMaid Crawler",
       category: "Vue, Golang, S3, ES",
-      link: "/nekomaid",
+      link: "https://neko.maid.tw/",
       description: [
         "High-performance image crawler with AWS S3 storage and CloudFront delivery.",
         "Elasticsearch integration for fast full-text search.",

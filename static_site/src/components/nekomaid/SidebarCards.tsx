@@ -9,42 +9,6 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { Link as RouterLink } from "react-router-dom";
-import { nekomaidToolsPath } from "@/helpers/nekomaid.ts";
-
-export function ToolsPromotionCard() {
-  return (
-    <Paper
-      variant="outlined"
-      sx={{
-        borderRadius: 2,
-        overflow: "hidden",
-        p: 2.5,
-        background:
-          "linear-gradient(145deg, rgba(254, 243, 199, 0.92), rgba(255,255,255,0.98))",
-      }}
-    >
-      <Stack spacing={1.5}>
-        <Box>
-          <Typography fontWeight={900} variant="h6">
-            安裝抓圖工具
-          </Typography>
-          <Typography color="text.secondary" variant="body2">
-            手機用 Android App，電腦用瀏覽器 userscript，在 Pixiv、Niconico
-            靜畫與 TINAMI 看到喜歡的作品就能直接抓圖。
-          </Typography>
-        </Box>
-        <Button
-          component={RouterLink}
-          to={nekomaidToolsPath()}
-          variant="contained"
-        >
-          查看抓圖工具
-        </Button>
-      </Stack>
-    </Paper>
-  );
-}
 
 export function PaypalDonateCard() {
   return (

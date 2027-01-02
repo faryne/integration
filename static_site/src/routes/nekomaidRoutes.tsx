@@ -25,10 +25,7 @@ const NekomaidAuthAction = lazy(
 );
 const NekomaidMe = lazy(() => import("@/pages/nekomaid/account/Me.tsx"));
 
-/**
- * neko 的頁面，掛在 NekomaidLayout 底下。neko.maid.tw（NekomaidApp）與 faryne.dev/nekomaid（App）共用，
- * 所以路徑都寫相對的。靜態路徑優先於 :site、:site/:authorId，不會被當成搜尋頁。
- */
+/** neko 的頁面，掛在 NekomaidLayout 底下。靜態路徑優先於 :site、:site/:authorId，不會被當成搜尋頁 */
 export const nekomaidPageRoutes = (
   <>
     <Route path={""} element={<Nekomaid />} />

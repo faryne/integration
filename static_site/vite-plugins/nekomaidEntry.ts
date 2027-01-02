@@ -7,6 +7,16 @@ const nekomaidEntry = "/src/main.nekomaid.tsx";
 /** 列表與作品頁，進站幾乎都會用到 */
 const pageModule = "/src/pages/nekomaid/index.tsx";
 
+/** 本機開發的 dev server 不分站，改用 main.dev.ts 依網域選進入點 */
+export const nekomaidDevPlugin: Plugin = {
+  name: "nekomaid-dev",
+  apply: "serve",
+  transformIndexHtml: {
+    order: "pre",
+    handler: (html) => html.replace(mainEntry, "/src/main.dev.ts"),
+  },
+};
+
 /**
  * neko.maid.tw 的 build（VITE_SITE=nekomaid）：換成只含 neko 頁面的進入點，
  * 並在 HTML 先把頁面程式、字體、首頁的作品資料排進下載，不用等主程式跑完才開始。

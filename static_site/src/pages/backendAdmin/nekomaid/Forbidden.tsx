@@ -32,7 +32,7 @@ import { useTabParam } from "@/components/backendAdmin/useTabParam.ts";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog.tsx";
 import { CustomSnackbar } from "@/components/common/CustomSnackbar.tsx";
 import { formatSubmissionTime } from "@/helpers/avActressSubmission.ts";
-import { nekomaidTargetPath, siteLabels } from "@/helpers/nekomaid.ts";
+import { nekomaidSiteUrl, nekomaidTargetPath, siteLabels } from "@/helpers/nekomaid.ts";
 import { FORBIDDEN_SOURCE_LABEL } from "@/helpers/nekomaidForbidden.ts";
 import type { NekomaidForbidden } from "@/types/nekomaidForbidden.ts";
 
@@ -218,7 +218,7 @@ function ForbiddenRow({
           </Typography>
         )}
         <Link
-          href={nekomaidTargetPath(row.site, row.author_id)}
+          href={nekomaidSiteUrl(nekomaidTargetPath(row.site, row.author_id))}
           rel="noopener"
           sx={{ display: "block", fontSize: 12 }}
           target="_blank"
@@ -231,7 +231,7 @@ function ForbiddenRow({
           <>
             作品{" "}
             <Link
-              href={nekomaidTargetPath(row.site, row.author_id, row.artwork_id)}
+              href={nekomaidSiteUrl(nekomaidTargetPath(row.site, row.author_id, row.artwork_id))}
               rel="noopener"
               target="_blank"
             >

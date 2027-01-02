@@ -2,8 +2,10 @@ import type {
   NekomaidArtwork,
   NekomaidSearchPayload,
 } from "@/types/nekomaid.ts";
+import { localNekomaidHosts } from "@/data/nekomaidHosts.ts";
 import { userscripts } from "@/data/userscript.ts";
 import { setAgeConfirmed, useAgeConfirmed } from "@/helpers/ageConfirmation.ts";
+import { isLocalHost } from "@/helpers/localSiteHost.ts";
 
 export const siteLabels: Record<string, string> = {
   pixiv: "Pixiv",
@@ -31,15 +33,20 @@ export function isNekomaidSite() {
     "nekomaid.web.app",
     "nekomaid.firebaseapp.com",
     "neko.maid.tw",
-    // 本機用 http://neko.localhost:5174 測獨立站（見 helpers/localSiteHost.ts）
-    "neko.localhost",
+    ...localNekomaidHosts,
   ].includes(window.location.hostname);
 }
 
-export function nekomaidPath(path = "") {
-  const normalizedPath = path ? `/${path.replace(/^\/+/, "")}` : "";
-  return `${isNekomaidSite() ? "" : "/nekomaid"}${normalizedPath}` || "/";
-}
+/** neko.maid.tw 站內路徑；從 faryne.dev（後台）連過去要用 nekomaidSiteUrl */
+export const nekomaidPath = (path = "") => `/${path.replace(/^\/+/, "")}`;
+
+/** 從 faryne.dev 連到 neko.maid.tw 的完整網址；本機連到本機的 neko 站 */
+export const nekomaidSiteUrl = (path: string) =>
+  `${
+    isLocalHost()
+      ? `http://${localNekomaidHosts[0]}:${window.location.port}`
+      : "https://neko.maid.tw"
+  }${path}`;
 
 export type NekomaidTool = "app" | "userscript";
 

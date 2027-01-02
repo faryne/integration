@@ -18,7 +18,6 @@ const background = "#FBF6F5";
 
 /**
  * neko.maid.tw 獨立站的主題，顏色跟 App（apps/nekomaid/android/src/theme.ts）一致。
- * faryne.dev/nekomaid 不套用，維持 MUI 預設外觀。
  * shape.borderRadius 是 10，所以既有的 borderRadius: 2 在這裡是 20px。
  */
 export const nekomaidTheme = createTheme({

@@ -28,7 +28,7 @@ const pinkSx = {
 
 /**
  * 收藏／追蹤的共用邏輯：沒登入就帶去登入頁（登入後回到這頁），有登入就切換。
- * faryne.dev/nekomaid 不開帳號功能，回傳 null 讓按鈕不顯示
+ * 沒開帳號功能時回傳 null 讓按鈕不顯示
  */
 function useFavoriteToggle(kind: FavoriteKind, key: string) {
   const session = useNekomaidSession();
@@ -159,7 +159,7 @@ export function FollowTagButton({ tag }: { tag: string }) {
 
 /**
  * 作品頁的標籤 chip：點標籤連到標籤搜尋，右邊的小愛心收藏／取消收藏這個標籤；
- * 沒開帳號功能時（faryne.dev/nekomaid）就是一般的標籤 chip
+ * 沒開帳號功能時就是一般的標籤 chip
  */
 export function FavoriteTagChip({
   tag,

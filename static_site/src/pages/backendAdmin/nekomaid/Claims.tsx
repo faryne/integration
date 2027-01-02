@@ -30,6 +30,7 @@ import { useTabParam } from "@/components/backendAdmin/useTabParam.ts";
 import { CustomSnackbar } from "@/components/common/CustomSnackbar.tsx";
 import { formatSubmissionTime } from "@/helpers/avActressSubmission.ts";
 import {
+  nekomaidSiteUrl,
   nekomaidTargetPath,
   siteAuthorUrl,
   siteLabels,
@@ -215,11 +216,11 @@ function ClaimRow({
       </TableCell>
       <TableCell sx={{ whiteSpace: "nowrap" }}>
         <Link
-          href={nekomaidTargetPath(
+          href={nekomaidSiteUrl(nekomaidTargetPath(
             claim.site,
             claim.author_id,
             claim.artwork_id,
-          )}
+          ))}
           rel="noopener"
           target="_blank"
         >

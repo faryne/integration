@@ -140,6 +140,16 @@ server {
         }
     }
 
+    # faryne.dev/nekomaid 已移除，舊連結轉到 neko.maid.tw，拿掉 /nekomaid 前綴；做法同上面的 /av
+    location = /nekomaid {
+        return 301 https://neko.maid.tw/$is_args$args;
+    }
+    location ^~ /nekomaid/ {
+        if ($request_uri ~ "^/nekomaid/(.*)$") {
+            return 301 https://neko.maid.tw/$1;
+        }
+    }
+
     # 後端讀不到作品資料時用 X-Accel-Redirect 轉到 @spa；後端沒有回應時也照常顯示前端。
     # proxy_pass 帶變數時網址原樣送出，$uri 不會被改掉，轉到 @spa 時仍是原本的路徑
     location @nekomaid_page {

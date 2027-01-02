@@ -38,9 +38,11 @@ const siteFeeds: Partial<Record<BrandedSite, JoyuFeed[]>> = {
   joyu: JOYU_SITE_FEEDS,
 };
 
-// 成人站：加上成人內容標記（Google SafeSearch 靠它分辨，不用等 JS），並拔掉 AdSense
-// （AdSense 不能出現在成人站上，違反政策會連累帳號；publisher ID 也會把兩站連在一起）
+// 成人站：加上成人內容標記（Google SafeSearch 靠它分辨，不用等 JS）
 const adultSites: BrandedSite[] = ["joyu"];
+// 不放 AdSense 的站：成人內容違反 AdSense 政策，會連累帳號（joyu 還會被 publisher ID 跟主站連在一起；
+// neko 有 R18 作品）
+const noAdsSites: BrandedSite[] = ["joyu", "nekomaid"];
 
 const isBrandedSite = (site?: string): site is BrandedSite =>
   Boolean(site && site in SITE_BRANDING);
@@ -83,12 +85,13 @@ export function siteBrandingPlugin(site?: string): Plugin {
         out = out.replace(/(<link rel="canonical"[^>]*>)/, `$1\n    ${links}`);
       }
       if (adultSites.includes(site)) {
-        out = out
-          .replace(
-            '<meta name="robots"',
-            '<meta name="rating" content="adult" />\n    <meta name="robots"',
-          )
-          .replace(/<script[^>]*adsbygoogle[^>]*>\s*<\/script>/, "");
+        out = out.replace(
+          '<meta name="robots"',
+          '<meta name="rating" content="adult" />\n    <meta name="robots"',
+        );
+      }
+      if (noAdsSites.includes(site)) {
+        out = out.replace(/<script[^>]*adsbygoogle[^>]*>\s*<\/script>/, "");
       }
       return out;
     },
