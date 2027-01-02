@@ -147,7 +147,7 @@ func TestBuildMetaNekomaidPrefixRoute(t *testing.T) {
 	if meta.Title != "難以名狀的抓圖器" {
 		t.Fatalf("unexpected title: %s", meta.Title)
 	}
-	if meta.Canonical != "https://faryne.dev/nekomaid/pixiv/123/456" {
+	if meta.Canonical != "https://neko.maid.tw/pixiv/123/456" {
 		t.Fatalf("unexpected canonical: %s", meta.Canonical)
 	}
 }
@@ -158,7 +158,7 @@ func TestBuildMetaLegacyNekomaidSiteRoute(t *testing.T) {
 	if meta.Title != "難以名狀的抓圖器" {
 		t.Fatalf("unexpected title: %s", meta.Title)
 	}
-	if meta.Canonical != "https://faryne.dev/nekomaid/pixiv" {
+	if meta.Canonical != "https://neko.maid.tw/pixiv" {
 		t.Fatalf("unexpected canonical: %s", meta.Canonical)
 	}
 	if meta.RedirectURL != meta.Canonical {
@@ -169,7 +169,7 @@ func TestBuildMetaLegacyNekomaidSiteRoute(t *testing.T) {
 func TestBuildMetaLegacyNekomaidAuthorRoute(t *testing.T) {
 	meta := BuildMeta(modelSNS.RenderRequest{Path: "pixiv/123"})
 
-	if meta.Canonical != "https://faryne.dev/nekomaid/pixiv/123" {
+	if meta.Canonical != "https://neko.maid.tw/pixiv/123" {
 		t.Fatalf("unexpected canonical: %s", meta.Canonical)
 	}
 }
@@ -177,7 +177,7 @@ func TestBuildMetaLegacyNekomaidAuthorRoute(t *testing.T) {
 func TestBuildMetaLegacyNekomaidArtworkRoute(t *testing.T) {
 	meta := BuildMeta(modelSNS.RenderRequest{Path: "pixiv/123/456"})
 
-	if meta.Canonical != "https://faryne.dev/nekomaid/pixiv/123/456" {
+	if meta.Canonical != "https://neko.maid.tw/pixiv/123/456" {
 		t.Fatalf("unexpected canonical: %s", meta.Canonical)
 	}
 }
@@ -231,7 +231,7 @@ func TestBuildMetaLegacyNekomaidArtworkRouteUsesFetchedContent(t *testing.T) {
 	if meta.Title != "Legacy Title | 難以名狀的抓圖器" {
 		t.Fatalf("unexpected title: %s", meta.Title)
 	}
-	if meta.Canonical != "https://faryne.dev/nekomaid/pixiv/123/456" {
+	if meta.Canonical != "https://neko.maid.tw/pixiv/123/456" {
 		t.Fatalf("unexpected canonical: %s", meta.Canonical)
 	}
 }
@@ -251,7 +251,7 @@ func TestBuildMetaNekomaidR18ArtworkKeepsDefaultImage(t *testing.T) {
 
 	meta := BuildMeta(modelSNS.RenderRequest{Path: "nekomaid/pixiv/123/456"})
 
-	if meta.Image != "https://faryne.dev/faryne-icon-1024.jpg" {
+	if meta.Image != "https://neko.maid.tw/faryne-icon-1024.jpg" {
 		t.Fatalf("unexpected image for r18 artwork: %s", meta.Image)
 	}
 }
@@ -340,7 +340,7 @@ func TestBuildMetaTinamiArtworkDropsPrefix(t *testing.T) {
 	}
 	t.Cleanup(func() { fetchNekomaidArtworkMeta = originalFetch })
 
-	const want = "https://faryne.dev/nekomaid/tinami/8790/1197932"
+	const want = "https://neko.maid.tw/tinami/8790/1197932"
 	for _, path := range []string{"tinami/8790/ti1197932", "nekomaid/tinami/8790/ti1197932", "nekomaid/tinami/8790/1197932"} {
 		meta := BuildMeta(modelSNS.RenderRequest{Path: path})
 		if meta.Canonical != want || meta.RedirectURL != want {

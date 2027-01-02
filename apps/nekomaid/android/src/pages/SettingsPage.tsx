@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { AgeDialog } from "@app/components/AgeDialog.tsx";
 import { DataSection } from "@app/components/DataSection.tsx";
+import { ImageCacheSection } from "@app/components/ImageCacheSection.tsx";
 import { PillChip } from "@app/components/PillChip.tsx";
 import { SettingRow, SettingSection } from "@app/components/SettingRow.tsx";
 import { TabBar } from "@app/components/TabBar.tsx";
@@ -132,6 +133,7 @@ export function SettingsPage() {
           title="用音量鍵翻頁"
         />
       </SettingSection>
+      <ImageCacheSection />
       <DataSection />
       <AgeDialog onClose={() => setConfirmingAge(false)} open={confirmingAge} />
       <TabBar />

@@ -79,6 +79,9 @@ var nekomaidAPIBase = "https://faryne.dev/api/nekomaid"
 
 var fetchNekomaidArtworkMeta = fetchNekomaidArtworkMetaFromAPI
 
+// nekomaidSitePattern 來源站、畫師、作品頁；舊的分享連結沒有 /nekomaid 前綴
+var nekomaidSitePattern = regexp.MustCompile(`^(?:/nekomaid)?/(pixiv|nico|tinami)(?:/([^/]+))?(?:/([^/]+))?$`)
+
 var pathCollection = []pathMeta{
 	// SteamLoom：分享連結要排在 work/:project 前面，不然 share 會被當成專案路徑
 	{Pattern: storytellerSharePattern, Title: steamloomSiteName, Description: steamloomDescription, Apply: applyStorytellerWorkMeta},
@@ -88,20 +91,7 @@ var pathCollection = []pathMeta{
 	{Pattern: storytellerBackstagePattern, Title: steamloomSiteName, Description: steamloomDescription, Apply: applyStorytellerBackstageMeta},
 	// MCP、搜尋是公開頁面但不收錄：通用卡＋noindex。兩組合起來對應 robots.txt 的 Disallow 清單（sitemap.go）
 	{Pattern: storytellerNoindexPattern, Title: steamloomSiteName, Description: steamloomDescription, Apply: applyStorytellerNoindexMeta},
-	{
-		Pattern:     regexp.MustCompile(`^/(pixiv|nico|tinami)(?:/([^/]+))?(?:/([^/]+))?$`),
-		Title:       nekomaidSiteName,
-		SiteName:    nekomaidSiteName,
-		Description: nekomaidDescription,
-		Apply:       applyLegacyNekomaidMeta,
-	},
-	{
-		Pattern:     regexp.MustCompile(`^/nekomaid/(pixiv|nico|tinami)/([^/]+)/([^/]+)$`),
-		Title:       nekomaidSiteName,
-		SiteName:    nekomaidSiteName,
-		Description: nekomaidDescription,
-		Apply:       applyNekomaidArtworkMetaFromMatches,
-	},
+	{Pattern: nekomaidSitePattern, Title: nekomaidSiteName, SiteName: nekomaidSiteName, Description: nekomaidDescription, Apply: applyNekomaidSiteMeta},
 	{
 		Pattern:     regexp.MustCompile(`^/data/etf/twse/([0-9A-Za-z_-]+)$`),
 		Title:       "ETF 投資導航",
@@ -195,6 +185,10 @@ func BuildMeta(req modelSNS.RenderRequest) modelSNS.Meta {
 		currentDescription = joyuDescription
 		imagePath = joyuDefaultImagePath
 		publicPath = joyuPublicPath(frontendPath)
+	} else if isNekomaidPath(frontendPath) {
+		// faryne.dev/nekomaid/* 跟 neko.maid.tw 是同一份內容，canonical 一律以 neko.maid.tw 為準
+		frontendOrigin = nekomaidOrigin
+		publicPath = nekomaidPublicPath(frontendPath)
 	}
 
 	cleanQuery := stripTrackingQuery(req.Query)
@@ -232,28 +226,10 @@ func BuildMeta(req modelSNS.RenderRequest) modelSNS.Meta {
 	return meta
 }
 
-func applyLegacyNekomaidMeta(meta *modelSNS.Meta, matches []string) {
-	site := matches[1]
-	segments := []string{"", "nekomaid", site}
-	if len(matches) > 2 && matches[2] != "" {
-		segments = append(segments, matches[2])
+func applyNekomaidSiteMeta(meta *modelSNS.Meta, matches []string) {
+	if matches[2] != "" && matches[3] != "" {
+		applyNekomaidArtworkMeta(meta, matches[1], matches[2], matches[3])
 	}
-	if len(matches) > 3 && matches[3] != "" {
-		segments = append(segments, matches[3])
-	}
-
-	targetPath := strings.Join(segments, "/")
-	frontendOrigin := frontendOrigin()
-	meta.Canonical = absoluteURL(frontendOrigin, targetPath)
-	meta.RedirectURL = meta.Canonical
-
-	if len(matches) > 3 && matches[2] != "" && matches[3] != "" {
-		applyNekomaidArtworkMeta(meta, site, matches[2], matches[3])
-	}
-}
-
-func applyNekomaidArtworkMetaFromMatches(meta *modelSNS.Meta, matches []string) {
-	applyNekomaidArtworkMeta(meta, matches[1], matches[2], matches[3])
 }
 
 func applyNekomaidArtworkMeta(meta *modelSNS.Meta, site string, authorID string, artworkID string) {
@@ -268,24 +244,27 @@ func applyNekomaidArtworkMeta(meta *modelSNS.Meta, site string, authorID string,
 	}
 	meta.Title = fullTitleForSite(title, meta.SiteName)
 
-	parts := []string{fmt.Sprintf("「%s」", title)}
-	if authorName != "" {
-		parts = append(parts, "作者："+authorName)
-	}
-	if siteLabel := nekomaidSiteLabel(site); siteLabel != "" {
-		parts = append(parts, "來源："+siteLabel)
-	}
-	if len(artwork.Tags) > 0 {
-		parts = append(parts, "標籤："+strings.Join(limitStrings(artwork.Tags, 8), "、"))
-	}
-	if len(artwork.Photos) > 1 {
-		parts = append(parts, fmt.Sprintf("共 %d 張圖片", len(artwork.Photos)))
-	}
-	meta.Description = strings.Join(parts, "，") + "。"
+	meta.Description = nekomaidArtworkDescription(title, authorName, site, artwork.Tags, len(artwork.Photos))
 
 	if image := nekomaidArtworkImage(artwork); image != "" && !nekomaidArtworkIsR18(artwork) {
 		meta.Image = image
 	}
+}
+
+// nekomaidArtworkDescription 作品頁的描述；社群預覽與搜尋引擎共用
+func nekomaidArtworkDescription(title, authorName, site string, tags []string, photoCount int) string {
+	parts := []string{fmt.Sprintf("「%s」", title)}
+	if authorName != "" {
+		parts = append(parts, "作者："+authorName)
+	}
+	parts = append(parts, "來源："+nekomaidSiteLabel(site))
+	if len(tags) > 0 {
+		parts = append(parts, "標籤："+strings.Join(limitStrings(tags, 8), "、"))
+	}
+	if photoCount > 1 {
+		parts = append(parts, fmt.Sprintf("共 %d 張圖片", photoCount))
+	}
+	return strings.Join(parts, "，") + "。"
 }
 
 func fetchNekomaidArtworkMetaFromAPI(site string, authorID string, artworkID string) (nekomaidArtworkMeta, string, bool) {
@@ -619,6 +598,9 @@ var htmlTemplate = template.Must(template.New("sns").Parse(`<!doctype html>
   <link rel="canonical" href="{{ .Canonical }}">
   <meta name="description" content="{{ .Description }}">
   <meta name="robots" content="{{ .Robots }}">
+  {{- if .Adult }}
+  <meta name="rating" content="adult">
+  {{- end }}
   <meta name="theme-color" content="#1976d2">
   <meta property="og:type" content="{{ .Type }}">
   <meta property="og:site_name" content="{{ .SiteName }}">
@@ -653,6 +635,7 @@ var htmlTemplate = template.Must(template.New("sns").Parse(`<!doctype html>
   <main>
     <h1>{{ .Title }}</h1>
     <p>{{ .Description }}</p>
+    {{- .Body }}
     {{- if .RedirectURL }}
     <p><a href="{{ .RedirectURL }}">前往頁面</a></p>
     {{- end }}

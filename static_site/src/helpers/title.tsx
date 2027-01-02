@@ -153,22 +153,23 @@ function toAbsoluteUrl(value: string, origin = getCanonicalOrigin()) {
   return new URL(value, origin).toString();
 }
 
-// faryne.dev/storyteller/* 跟 steamloom.works 是同一份內容，canonical 一律指回 steamloom.works
-// 並拿掉 /storyteller 前綴，避免兩個網域重複收錄（後端 service/sns 的社群預覽也是同一套規則）
+// faryne.dev/storyteller/* 跟 steamloom.works、faryne.dev/nekomaid/* 跟 neko.maid.tw 是同一份內容，
+// canonical 一律指回獨立網域並拿掉前綴，避免兩個網域重複收錄（後端 service/sns 的社群預覽也是同一套規則）
 function toCanonicalUrl(value: string) {
   const url = new URL(value, getCanonicalOrigin());
   const { pathname } = url;
-  if (
-    pathname !== STEAMLOOM_PATH_PREFIX &&
-    !pathname.startsWith(`${STEAMLOOM_PATH_PREFIX}/`)
-  ) {
-    return url.toString();
+  for (const [prefix, origin] of [
+    [STEAMLOOM_PATH_PREFIX, steamloomOrigin],
+    ["/nekomaid", nekomaid.origin],
+  ]) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+      return new URL(
+        `${pathname.slice(prefix.length) || "/"}${url.search}`,
+        origin,
+      ).toString();
+    }
   }
-  const steamloomPathname = pathname.slice(STEAMLOOM_PATH_PREFIX.length) || "/";
-  return new URL(
-    `${steamloomPathname}${url.search}`,
-    steamloomOrigin,
-  ).toString();
+  return url.toString();
 }
 
 export function setMetaByName(name: string, content: string) {

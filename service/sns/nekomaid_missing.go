@@ -36,16 +36,7 @@ func nekomaidMissingMeta(status int) modelSNS.Meta {
 	if status == http.StatusGone {
 		title, description = "頁面已移除", "這個頁面已經移除。"
 	}
-	return modelSNS.Meta{
-		Status:      status,
-		Title:       fullTitleForSite(title, nekomaidSiteName),
-		SiteName:    nekomaidSiteName,
-		Description: description,
-		Canonical:   absoluteURL(frontendOrigin(), "/nekomaid"),
-		Image:       absoluteURL(frontendOrigin(), defaultImagePath),
-		Robots:      "noindex, nofollow",
-		Type:        "website",
-		SiteURL:     frontendOrigin(),
-		SchemaType:  "WebPage",
-	}
+	meta := nekomaidMeta(status, title, description)
+	meta.Robots = "noindex, nofollow"
+	return meta
 }

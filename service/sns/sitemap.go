@@ -18,7 +18,8 @@ import (
 // public/ 底下那份是 faryne.dev 的，所以由 nginx 把這兩個路徑轉來後端動態產生。
 
 const (
-	// sitemapMaxURLs 是單一 sitemap 檔的規格上限；目前規模用不到 sitemap index，超過就截斷並記 log
+	sitemapXMLNS = "http://www.sitemaps.org/schemas/sitemap/0.9"
+	// sitemapMaxURLs 是單一 sitemap 檔的規格上限；SteamLoom 目前規模用不到 sitemap index，超過就截斷並記 log
 	sitemapMaxURLs  = 50000
 	sitemapCacheKey = "sns:steamloom:sitemap:v1"
 	sitemapCacheTTL = time.Hour
@@ -105,7 +106,12 @@ func buildSteamLoomSitemap(data *storyteller.SitemapData) (string, error) {
 		log.Logger().Warn("SteamLoom sitemap truncated", zap.Int("total", len(urls)), zap.Int("limit", sitemapMaxURLs))
 		urls = urls[:sitemapMaxURLs]
 	}
-	out, err := xml.MarshalIndent(sitemapURLSet{XMLNS: "http://www.sitemaps.org/schemas/sitemap/0.9", URLs: urls}, "", "  ")
+	return marshalSitemap(sitemapURLSet{XMLNS: sitemapXMLNS, URLs: urls})
+}
+
+// marshalSitemap sitemap 與 sitemap 索引共用的輸出格式
+func marshalSitemap(content any) (string, error) {
+	out, err := xml.MarshalIndent(content, "", "  ")
 	if err != nil {
 		return "", err
 	}
