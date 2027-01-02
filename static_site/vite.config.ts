@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 
+import { nekomaidEntryPlugin } from "./vite-plugins/nekomaidEntry.ts";
 import { siteBrandingPlugin } from "./vite-plugins/siteBranding.ts";
 
 function getPackageName(id: string) {
@@ -190,6 +191,8 @@ export default defineConfig(({ mode }) => {
       contactEncoderPlugin(env.VITE_SECRET_KEY),
       // 獨立站 build（VITE_SITE=steamloom／joyu／galgame／nekomaid）把 index.html 換成該站品牌
       siteBrandingPlugin(env.VITE_SITE),
+      // neko.maid.tw：只含 neko 頁面的進入點，並預先下載首頁要用的東西
+      nekomaidEntryPlugin(env.VITE_SITE, env.VITE_API_BASE),
       react({
         babel: {
           plugins: [["babel-plugin-react-compiler"]],

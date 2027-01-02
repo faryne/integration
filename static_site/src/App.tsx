@@ -1,9 +1,8 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense } from "react";
 import {
   BrowserRouter,
   Routes,
   Route,
-  useLocation,
   useParams,
   Navigate,
 } from "react-router-dom";
@@ -14,7 +13,6 @@ import { GalgameLayout } from "./layouts/GalgameLayout.tsx";
 import { LabLayout } from "./layouts/LabLayout.tsx";
 import { StorytellerLayout } from "./layouts/StorytellerLayout.tsx";
 import { ErrorPage } from "@/pages/ErrorPage.tsx";
-import { trackPageView } from "@/lib/analytics.ts";
 import { isGalgameSite } from "@/helpers/galgame.ts";
 import { isJoyuSite } from "@/helpers/joyu.ts";
 import { isNekomaidSite } from "@/helpers/nekomaid.ts";
@@ -24,25 +22,10 @@ import { useMaintenanceState } from "@/apis/maintenanceStore.ts";
 import { loadStorytellerProjectWorkspace } from "@/pages/storyteller/storytellerRoutePreload.ts";
 import { backendAdminRoutes } from "@/pages/backendAdmin/routes.tsx";
 import { LegacyGalgameAdminRedirect } from "@/components/backendAdmin/LegacyGalgameAdminRedirect.tsx";
-import { NekomaidAccountGate } from "@/components/nekomaid/account/NekomaidAccountGate.tsx";
+import { AnalyticsTracker } from "@/components/common/AnalyticsTracker.tsx";
+import { MaintenancePage } from "@/components/common/MaintenancePage.tsx";
 import { joyuRoutes } from "@/routes/joyuRoutes.tsx";
-
-function formatMaintenanceRetryMessage(retryAt: string | null) {
-  if (!retryAt) {
-    return undefined;
-  }
-  const retryDate = new Date(retryAt);
-  if (Number.isNaN(retryDate.getTime())) {
-    return undefined;
-  }
-  const formatted = retryDate.toLocaleString("zh-TW", {
-    month: "long",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  return `預計 ${formatted} 恢復服務，請稍後再回來看看。`;
-}
+import { nekomaidPageRoutes } from "@/routes/nekomaidRoutes.tsx";
 
 // const Home = lazy(() => import("@/pages/Home.tsx"));
 const LabHome = lazy(() => import("@/pages/LabHome.tsx"));
@@ -181,26 +164,6 @@ const TwseEtfFavorites = lazy(() => import("@/pages/etfs/twse_favorites.tsx"));
 const Userscripts = lazy(() => import("@/pages/tools/userscripts.tsx"));
 const Webshot = lazy(() => import("@/pages/tools/webshot.tsx"));
 const McpTools = lazy(() => import("@/pages/tools/mcp.tsx"));
-const Nekomaid = lazy(() => import("@/pages/nekomaid"));
-const NekomaidCopyrightClaims = lazy(
-  () => import("@/pages/nekomaid/CopyrightClaims.tsx"),
-);
-const NekomaidCopyrightClaimNew = lazy(
-  () => import("@/pages/nekomaid/CopyrightClaimNew.tsx"),
-);
-const NekomaidTools = lazy(() => import("@/pages/nekomaid/Tools.tsx"));
-// neko 帳號與我的追蹤（開關見 nekomaidAccountEnabled；沒開時 NekomaidAccountGate 回 404）
-const NekomaidLogin = lazy(() => import("@/pages/nekomaid/account/Login.tsx"));
-const NekomaidRegister = lazy(
-  () => import("@/pages/nekomaid/account/Register.tsx"),
-);
-const NekomaidForgotPassword = lazy(
-  () => import("@/pages/nekomaid/account/ForgotPassword.tsx"),
-);
-const NekomaidAuthAction = lazy(
-  () => import("@/pages/nekomaid/account/AuthAction.tsx"),
-);
-const NekomaidMe = lazy(() => import("@/pages/nekomaid/account/Me.tsx"));
 const GalgameHome = lazy(() => import("@/pages/galgame"));
 const GalgameBrand = lazy(() => import("@/pages/galgame/brand.tsx"));
 const GalgameBrands = lazy(() => import("@/pages/galgame/brands.tsx"));
@@ -212,16 +175,6 @@ const GalgameSubmitBrand = lazy(
 const GalgameSubmitVideo = lazy(
   () => import("@/pages/galgame/submit-video.tsx"),
 );
-
-function AnalyticsTracker() {
-  const location = useLocation();
-
-  useEffect(() => {
-    trackPageView(`${location.pathname}${location.search}${location.hash}`);
-  }, [location]);
-
-  return null;
-}
 
 // storyteller 閱讀頁的路由前綴從 story/ 改名成 work/ 之後，舊的 story/... 網址
 // 一律導向對應的新網址，不能直接讓人踩到 404（怕有人存了舊連結或分享連結還在流通）。
@@ -565,12 +518,7 @@ function App() {
   const maintenanceState = useMaintenanceState();
 
   if (maintenanceState.active) {
-    return (
-      <ErrorPage
-        code={503}
-        message={formatMaintenanceRetryMessage(maintenanceState.retryAt)}
-      />
-    );
+    return <MaintenancePage retryAt={maintenanceState.retryAt} />;
   }
 
   return (
@@ -595,68 +543,7 @@ function App() {
 
           {standaloneNekomaid && (
             <Route path={""} element={<NekomaidLayout />}>
-              <Route path={"/"} element={<Nekomaid />} />
-              {/* 靜態路徑優先於 /:site、/:site/:authorId，不會被當成搜尋頁 */}
-              <Route
-                path={"/copyright-claim"}
-                element={<NekomaidCopyrightClaims />}
-              />
-              <Route
-                path={"/copyright-claim/new"}
-                element={<NekomaidCopyrightClaimNew />}
-              />
-              <Route
-                path={"/copyright-claim/:hash"}
-                element={<NekomaidCopyrightClaims />}
-              />
-              <Route path={"/tools/:tool?"} element={<NekomaidTools />} />
-              <Route
-                path={"/login"}
-                element={
-                  <NekomaidAccountGate>
-                    <NekomaidLogin />
-                  </NekomaidAccountGate>
-                }
-              />
-              <Route
-                path={"/register"}
-                element={
-                  <NekomaidAccountGate>
-                    <NekomaidRegister />
-                  </NekomaidAccountGate>
-                }
-              />
-              <Route
-                path={"/forgot-password"}
-                element={
-                  <NekomaidAccountGate>
-                    <NekomaidForgotPassword />
-                  </NekomaidAccountGate>
-                }
-              />
-              <Route
-                path={"/auth/action"}
-                element={
-                  <NekomaidAccountGate>
-                    <NekomaidAuthAction />
-                  </NekomaidAccountGate>
-                }
-              />
-              <Route
-                path={"/me"}
-                element={
-                  <NekomaidAccountGate>
-                    <NekomaidMe />
-                  </NekomaidAccountGate>
-                }
-              />
-              <Route path={"/:site"} element={<Nekomaid />} />
-              <Route path={"/:site/:authorId"} element={<Nekomaid />} />
-              <Route
-                path={"/:site/:authorId/:artworkId"}
-                element={<Nekomaid />}
-              />
-              <Route path={"*"} element={<ErrorPage code={404} />} />
+              {nekomaidPageRoutes}
             </Route>
           )}
 
@@ -709,67 +596,7 @@ function App() {
                 </Route>
 
                 <Route path={"/nekomaid"} element={<NekomaidLayout />}>
-                  <Route path={""} element={<Nekomaid />} />
-                  <Route
-                    path={"copyright-claim"}
-                    element={<NekomaidCopyrightClaims />}
-                  />
-                  <Route
-                    path={"copyright-claim/new"}
-                    element={<NekomaidCopyrightClaimNew />}
-                  />
-                  <Route
-                    path={"copyright-claim/:hash"}
-                    element={<NekomaidCopyrightClaims />}
-                  />
-                  <Route path={"tools/:tool?"} element={<NekomaidTools />} />
-                  <Route
-                    path={"login"}
-                    element={
-                      <NekomaidAccountGate>
-                        <NekomaidLogin />
-                      </NekomaidAccountGate>
-                    }
-                  />
-                  <Route
-                    path={"register"}
-                    element={
-                      <NekomaidAccountGate>
-                        <NekomaidRegister />
-                      </NekomaidAccountGate>
-                    }
-                  />
-                  <Route
-                    path={"forgot-password"}
-                    element={
-                      <NekomaidAccountGate>
-                        <NekomaidForgotPassword />
-                      </NekomaidAccountGate>
-                    }
-                  />
-                  <Route
-                    path={"auth/action"}
-                    element={
-                      <NekomaidAccountGate>
-                        <NekomaidAuthAction />
-                      </NekomaidAccountGate>
-                    }
-                  />
-                  <Route
-                    path={"me"}
-                    element={
-                      <NekomaidAccountGate>
-                        <NekomaidMe />
-                      </NekomaidAccountGate>
-                    }
-                  />
-                  <Route path={":site"} element={<Nekomaid />} />
-                  <Route path={":site/:authorId"} element={<Nekomaid />} />
-                  <Route
-                    path={":site/:authorId/:artworkId"}
-                    element={<Nekomaid />}
-                  />
-                  <Route path={"*"} element={<ErrorPage code={404} />} />
+                  {nekomaidPageRoutes}
                 </Route>
 
                 <Route path={"/"} element={<LabLayout />}>

@@ -15,10 +15,8 @@ import {
   nekomaidPath,
   nekomaidToolsPath,
 } from "@/helpers/nekomaid.ts";
-import {
-  nekomaidFontUrl,
-  nekomaidTheme,
-} from "@/components/nekomaid/nekomaidTheme.ts";
+import { nekomaidTheme } from "@/components/nekomaid/nekomaidTheme.ts";
+import { nekomaidFontUrls } from "@/data/nekomaidFonts.ts";
 import { copyrightClaimNewPath } from "@/helpers/nekomaidForbidden.ts";
 import { MASCOT_ASSET_CDN_BASE } from "@/helpers/mascotAssets.ts";
 import { HeaderSearch } from "@/components/nekomaid/HeaderSearch.tsx";
@@ -50,7 +48,9 @@ export function NekomaidLayout() {
   return (
     <ThemeProvider theme={nekomaidTheme}>
       {/* 不加 precedence：加了 React 會等字體樣式載完才顯示整頁 */}
-      <link href={nekomaidFontUrl} rel="stylesheet" />
+      {nekomaidFontUrls.map((href) => (
+        <link href={href} key={href} rel="stylesheet" />
+      ))}
       <GlobalStyles
         styles={(theme) => ({
           // 蓋過 index.css 的深色底與跟隨系統的 color-scheme

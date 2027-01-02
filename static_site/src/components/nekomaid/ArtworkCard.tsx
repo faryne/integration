@@ -42,10 +42,13 @@ function R18Badge() {
 export function ArtworkCard({
   item,
   forceBlur = false,
+  priority = false,
   sx,
 }: {
   item: NekomaidArtwork;
   forceBlur?: boolean;
+  /** 一進頁面就看得到的卡片：圖片優先載入，不延遲 */
+  priority?: boolean;
   sx?: SxProps<Theme>;
 }) {
   const site = itemSite(item);
@@ -128,7 +131,8 @@ export function ArtworkCard({
               component="img"
               src={thumb}
               alt={item.title}
-              loading="lazy"
+              fetchPriority={priority ? "high" : undefined}
+              loading={priority ? "eager" : "lazy"}
               sx={{
                 display: "block",
                 filter: isR18 ? "blur(10px)" : "none",

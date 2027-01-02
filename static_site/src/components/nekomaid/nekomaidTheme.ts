@@ -1,10 +1,6 @@
 import { alpha, createTheme } from "@mui/material/styles";
 import type { ViewerTone } from "@/components/common/viewerTone.ts";
 
-/** neko.maid.tw 的字體，跟 App 同一套圓體 */
-export const nekomaidFontUrl =
-  "https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;500;700;900&display=swap";
-
 /** 圖片後面的底色、推廣區塊的淡粉色 */
 export const nekomaidSurface = { well: "#F5ECE9", soft: "#F9E1E8" } as const;
 

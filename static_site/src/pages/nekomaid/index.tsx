@@ -250,7 +250,13 @@ function DetailPage({
   });
 
   if (detail.isLoading) {
-    return <Skeleton height={420} variant="rounded" />;
+    return isNekomaidSite() ? (
+      <Box sx={{ minHeight: "100vh" }}>
+        <Skeleton height={420} variant="rounded" />
+      </Box>
+    ) : (
+      <Skeleton height={420} variant="rounded" />
+    );
   }
 
   if (detail.isError || !artwork) {
@@ -290,6 +296,26 @@ function DetailPage({
         open={requiresAgeConfirmation && !r18Confirmed}
       />
     </Stack>
+  );
+}
+
+/** 一進頁面就看得到的卡片數：電腦版第一排最多 6 張左右 */
+const priorityCards = 6;
+const skeletonCards = 12;
+
+/** neko.maid.tw 載入中的卡片：大小跟 ArtworkCard 一樣 */
+function ArtworkCardSkeleton() {
+  return (
+    <Box>
+      <Skeleton
+        sx={{ aspectRatio: "3 / 4", height: "auto" }}
+        variant="rounded"
+      />
+      <Box sx={{ p: 1.5 }}>
+        <Skeleton variant="text" />
+        <Skeleton variant="text" width="60%" />
+      </Box>
+    </Box>
   );
 }
 
@@ -335,6 +361,12 @@ function ListPage({
     },
     { enabled: !limit },
   );
+  const loadingCards =
+    isNekomaidSite() &&
+    search.isLoading &&
+    Array.from({ length: skeletonCards }, (_, index) => (
+      <ArtworkCardSkeleton key={index} />
+    ));
   const payload = search.data?.data;
   const artworks = payload?.artworks ?? payload?.items ?? [];
   const total = search.data?.total;
@@ -513,7 +545,7 @@ function ListPage({
           {search.isError && (
             <Alert severity="error">搜尋發生錯誤，請稍後再試。</Alert>
           )}
-          {search.isLoading && (
+          {search.isLoading && !isNekomaidSite() && (
             <Grid container spacing={2}>
               {Array.from({ length: 8 }).map((_, index) => (
                 <Grid key={index} size={{ xs: 6, sm: 4, md: 3 }}>
@@ -531,6 +563,9 @@ function ListPage({
 
           <Box
             sx={{
+              // 載入中就把頁尾擋在畫面外，作品出來時才不會跳動
+              ...(loadingCards && { minHeight: "100vh" }),
+              alignContent: "start",
               display: "grid",
               gap: 2,
               gridTemplateColumns: {
@@ -539,12 +574,14 @@ function ListPage({
               },
             }}
           >
-            {artworks.map((item) => (
+            {artworks.map((item, index) => (
               <ArtworkCard
                 key={`${itemSite(item)}-${item.author_id}-${item.artwork_id}`}
                 item={item}
+                priority={isNekomaidSite() && index < priorityCards}
               />
             ))}
+            {loadingCards}
           </Box>
 
           {!!search.data && total !== undefined && total > 0 && (
